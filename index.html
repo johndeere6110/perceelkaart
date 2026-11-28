@@ -578,7 +578,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 173</div>
+  <div class="voet" id="voetVersie">versie 174</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -2670,6 +2670,7 @@ function start() {
     say(naam + " toegevoegd: " + lijst.length + (lijst.length === 1 ? " perceel" : " percelen") + ". Tik het bedrijf aan om ze te zien; zoek daar het water opnieuw." +
       (mis.length ? " Niet gevonden: perceel " + mis.join(", ") + "." : "") + (oeverMis ? " Bij " + oeverMis + " perceel is de grens anders, de zelf aangewezen oevers zijn niet overgenomen." : ""), !!(mis.length || oeverMis));
   }
+  const waLink = () => "https://wa.me/?text=" + encodeURIComponent("Percelen van " + naamActief + " (Perceelkaart): " + deelLink());
   async function deel(btn) {
     const url = deelLink(), titel = "Percelen van " + naamActief;
     try {
@@ -3166,6 +3167,11 @@ function start() {
         r2.appendChild(kn("Naam wijzigen", () => { hernoemOpen = !hernoemOpen; teken(); if (hernoemOpen) setTimeout(() => { const i = $("hernoemNaam"); if (i) { i.focus(); i.select(); } }, 0); }, hernoemOpen));
         r2.appendChild(kn("Boerderij", () => { erfOpen = !erfOpen; erfModus = null; teken(); }, erfOpen));
         r2.appendChild(kn("Delen", e => deel(e.currentTarget)));
+        { // WhatsApp meteen open met de link erin (telefoon: de app; pc: WhatsApp Desktop of Web). Link pas bij het tikken maken: dan is hij actueel.
+          const a = document.createElement("a"); a.className = "btn"; a.id = "bDeelWa"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Delen via WhatsApp"; a.href = "https://wa.me/";
+          a.addEventListener("click", () => { a.href = waLink(); say("WhatsApp gaat open. Kies het gesprek en verstuur; de ontvanger tikt de link aan en krijgt " + naamActief + " in zijn lijst."); });
+          r2.appendChild(a);
+        }
         { const b = kn(offlineLabel(naamActief), () => bewaarOffline(naamActief)); b.id = "bOffline"; r2.appendChild(b); }
         r2.appendChild(kn("Bedrijf weghalen", e => {
           if (!armed(e.currentTarget, "Tik nog eens om " + naamActief + " weg te halen")) return;

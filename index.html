@@ -295,6 +295,7 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 .leaflet-tooltip.kml::before { display: none; }
 /* Ver uitgezoomd (onder 15) geen liters op de kaart: inzoomen om ze te zien */
 #map.verKm .leaflet-tooltip.kml { display: none; }
+.routerij { display: flex; flex-wrap: wrap; gap: 0 6px; }
 a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: none; }
 #paneelKm a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .af { color: var(--ink); font-weight: 600; margin-top: 2px; }
@@ -578,7 +579,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 176</div>
+  <div class="voet" id="voetVersie">versie 177</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -1622,7 +1623,11 @@ function start() {
       go.append(nm, mt);
       // Staat dit perceel al onder een (andere) naam: kopje met van wie het is
       { const wie = eigenaars(q); if (wie.length) go.insertBefore(Object.assign(document.createElement("div"), { className: "van", textContent: "Van " + wie.join(", ") }), nm); }
-      { const rk = routeKnop(q); if (rk) { const d = document.createElement("div"); d.appendChild(rk); maakDetail().appendChild(d); } }
+      { const rk = routeKnop(q); if (rk) {
+        const d = document.createElement("div"); d.className = "routerij"; d.appendChild(rk);
+        const wa = perceelWaKnop(q, (naamActief ? naamActief + ", perceel " : "Perceel ") + (i + 1) + " (" + (q.gewas || "onbekend gewas") + ", " + haTxt(q.ha) + " ha)"); if (wa) d.appendChild(wa);
+        maakDetail().appendChild(d);
+      } }
       go.addEventListener("click", () => naamActief ? toonPerceel(i, true) : map.fitBounds(L.geoJSON(q.geometry).getBounds(), { padding: [24, 24], maxZoom: 17 }));
       // Bruto groot (zoals RVO), klein eronder de netto en wat eraf (bufferstrook) of erbij (langs water) gaat
       const w = document.createElement("div"); w.className = "w num"; w.textContent = haTxt(q.ha) + " ha";
@@ -2031,6 +2036,7 @@ function start() {
     });
     kn.appendChild(g);
     { const rk = routeKnop(leden[0]); if (rk) { rk.style.marginTop = "0"; kn.appendChild(rk); } }
+    { const wa = perceelWaKnop(leden[0], n.naam + ", " + (kv ? kv.naam + " (perceel " + nrs + ")" : "perceel " + nrs + " (" + (leden[0].gewas || "onbekend gewas") + ")") + ", " + haTxt(ha) + " ha"); if (wa) { wa.style.marginTop = "0"; kn.appendChild(wa); } }
     box.append(kop, vk, foutEl, lit, kn);
     return box;
   }
@@ -2512,6 +2518,15 @@ function start() {
     const a = document.createElement("a"); a.className = "btn klein"; a.target = "_blank"; a.rel = "noopener";
     a.href = "https://www.google.com/maps/dir/?api=1&destination=" + m[1].toFixed(6) + "," + m[0].toFixed(6);
     a.textContent = "Route ernaartoe (Maps)";
+    return a;
+  }
+  // Perceel doorsturen (collega: hier moet je zijn): WhatsApp open met wie/welk perceel en de routelink
+  function perceelWaKnop(q, titel) {
+    const m = Perceel.binnenPunt(q.geometry);
+    if (!m) return null;
+    const a = document.createElement("a"); a.className = "btn klein"; a.target = "_blank"; a.rel = "noopener";
+    a.href = "https://wa.me/?text=" + encodeURIComponent(titel + "\nRoute: https://www.google.com/maps/dir/?api=1&destination=" + m[1].toFixed(6) + "," + m[0].toFixed(6));
+    a.textContent = "Doorsturen (WhatsApp)";
     return a;
   }
   // Kaart zonder bereik: kaart en luchtfoto rond de percelen van een naam in een eigen cache; de service worker

@@ -1,7 +1,7 @@
 // Perceelkaart service worker: nodig om als app te installeren, en de app zelf werkt ook zonder bereik.
 // PDOK-gegevens gaan er niet doorheen; percelen bewaart perceel.js zelf.
 // Kaarttegels: alleen als ze offline bewaard zijn (knop bij een naam), komen ze uit de eigen tegelcache.
-const CACHE = "perceelkaart-v186";
+const CACHE = "perceelkaart-v187";
 // Begint bewust niet met "perceelkaart-" of "zaaihulp-": die caches worden bij een update opgeruimd
 const TEGELS = "tegels-perceelkaart";
 const TEGEL = /^https:\/\/service\.pdok\.nl\/.*\/EPSG:3857\/\d+\/\d+\/\d+\.(png|jpeg)$/;
@@ -46,7 +46,7 @@ async function toonBeheer() {
       const res = await fetch(cfg.url + "?beheer=" + encodeURIComponent(cfg.beheer) + "&berichten=" + (cfg.laatst || 0), { cache: "no-store" });
       const j = await res.json();
       for (const b of (j && j.berichten || []).slice(-4)) {
-        await self.registration.showNotification(b.titel || "Perceelkaart-groep", { body: b.tekst || "", tag: b.id, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./beheer.html" } });
+        await self.registration.showNotification(b.titel || "Groepsbeheer", { body: b.tekst || "", tag: b.id, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./beheer.html" + (b.app ? "?app=" + encodeURIComponent(b.app) : "") } });
         getoond++; cfg.laatst = Math.max(cfg.laatst || 0, b.t || 0);
       }
       if (getoond) await c.put("config", new Response(JSON.stringify(cfg), { headers: { "Content-Type": "application/json" } }));
@@ -58,7 +58,7 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const doel = new URL((e.notification.data && e.notification.data.url) || "./beheer.html", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(lijst => {
-    const w = lijst.find(c => c.url.split("?")[0] === doel);
-    return w ? w.focus() : self.clients.openWindow(doel);
+    const w = lijst.find(c => c.url.split("?")[0] === doel.split("?")[0]);
+    return w ? w.navigate(doel).then(x => (x || w).focus()).catch(() => w.focus()) : self.clients.openWindow(doel);
   }));
 });

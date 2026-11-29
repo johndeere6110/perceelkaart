@@ -96,6 +96,12 @@ pas echt met goedkeuren: alleen de groepscode is dan niet meer genoeg om bij de 
   *Alleen kijken*: nieuwe telefoons zien de bedrijven dan al, maar wat ze veranderen blijft op hun telefoon tot jij ze
   toestaat (dan gaat het alsnog mee).
 
+### Groepen van de andere apps (Zaaihulp, Werkplaatsbord, Meetmaat)
+De beheerapp kan ook de groepen van je andere apps beheren: **+ Groep** → app kiezen (de URL staat er al) → de
+beheercode van die groep. Elke groep krijgt een eigen tabblad met een teller voor wie er wacht. De pushmeldingen van
+alle apps lopen via dit Perceelkaart-script (het meldpunt): hun script stuurt hier een seintje heen. Hoe die scripts dat
+moeten doen staat in [`BEHEER-AFSPRAAK.md`](BEHEER-AFSPRAAK.md).
+
 ### Overgangstijd
 Na het overstappen komen de eerste 14 dagen ook onbekende telefoons vanzelf op **toegestaan**: zo wordt niemand die
 al meedeed (maar nog niks had veranderd) ineens buitengesloten. Je krijgt wel per telefoon een melding. Doet iedereen

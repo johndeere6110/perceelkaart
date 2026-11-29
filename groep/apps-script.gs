@@ -15,6 +15,8 @@
  *   Nieuwe telefoons komen op "wacht" en krijgen niks (of alleen kijken, zie beheer) tot de beheerder ze toestaat.
  *   Beheer via de pagina beheer.html van de app (met de BEHEERCODE uit de scripteigenschappen), of hier met de hand
  *   in de kolom status. Blad "beheer": de telefoons van de beheerder die een pushmelding krijgen.
+ * Dit script is ook het meldpunt voor de andere apps (Zaaihulp, Werkplaatsbord, Meetmaat): hun script stuurt
+ *   POST {beheer: <deze BEHEERCODE>, actie: "melding", app, titel, tekst, mail} en dit script doet de push en de mail.
  *
  * @OnlyCurrentDoc
  */
@@ -98,7 +100,7 @@ function toegang_(info, schrijven) {
 function meldNieuw_(naam, toestel, status) {
   const wie = (naam || 'Iemand zonder naam') + (toestel ? ' (' + toestel + ')' : '');
   const wat = status === 'toegestaan' ? 'vanzelf toegestaan (overgangstijd)' : nieuwStand_() === 'kijken' ? 'mag alleen kijken tot jij hem toestaat' : 'wacht op jouw goedkeuring';
-  bericht_('Nieuwe telefoon in de groep', wie + ': ' + wat + '.');
+  bericht_('Perceelkaart: nieuwe telefoon', wie + ': ' + wat + '.', 'Perceelkaart');
   try { pushBeheer_(); } catch (x) { /* melding mag het bijwerken nooit tegenhouden */ }
   if (props_().getProperty('MAIL') !== 'nee') {
     try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Perceelkaart: nieuwe telefoon in de groep', wie + ': ' + wat + '.\n\nToestaan of blokkeren: ' + SITE_URL + 'beheer.html'); } catch (x) {}
@@ -168,6 +170,16 @@ function doPost(e) {
 // ---------- Beheer (beheer.html, met de BEHEERCODE) ----------
 function beheer_(b) {
   if (!beheerOk_(b.beheer)) return antwoord_({ ok: false, fout: props_().getProperty('BEHEERCODE') ? 'beheercode' : 'geenbeheercode' });
+  // Meldpunt voor de andere apps: bericht + push (+ mail), geen lijst terug
+  if (b.actie === 'melding') {
+    const app = String(b.app || '').trim().slice(0, 30), titel = String(b.titel || 'Melding').slice(0, 80), tekst = String(b.tekst || '').slice(0, 300);
+    bericht_((app ? app + ': ' : '') + titel, tekst, app);
+    try { pushBeheer_(); } catch (x) {}
+    if (b.mail && props_().getProperty('MAIL') !== 'nee') {
+      try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), (app || 'Groep') + ': ' + titel, tekst + '\n\nBeheer: ' + SITE_URL + 'beheer.html'); } catch (x) {}
+    }
+    return antwoord_({ ok: true });
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -193,7 +205,7 @@ function beheer_(b) {
       const bs = blad_(BEHBLAD, BEHKOP), v = bs.getDataRange().getValues();
       for (let i = v.length - 1; i >= 1; i--) if (String(v[i][0]) === String(b.endpoint || '')) bs.deleteRow(i + 1);
     } else if (actie === 'test') {
-      bericht_('Testmelding', 'De meldingen van de Perceelkaart-groep werken.');
+      bericht_('Testmelding', 'De meldingen van het groepsbeheer werken.', '');
       pushBeheer_();
     }
     // Altijd de lijst terug
@@ -211,10 +223,10 @@ function beheer_(b) {
   } finally { lock.releaseLock(); }
 }
 // Berichten voor de pushmelding (de push zelf is leeg; de beheerapp haalt de tekst hier op). Laatste 20, max. 7 dagen.
-function bericht_(titel, tekst) {
+function bericht_(titel, tekst, app) {
   const p = props_(), nu = Date.now();
   let l = []; try { l = JSON.parse(p.getProperty('BERICHTEN') || '[]'); } catch (x) {}
-  l.push({ id: 'b' + nu + Math.floor(Math.random() * 1000), t: nu, titel: titel, tekst: tekst });
+  l.push({ id: 'b' + nu + Math.floor(Math.random() * 1000), t: nu, titel: titel, tekst: tekst, app: app || '' });
   p.setProperty('BERICHTEN', JSON.stringify(l.filter(function (x) { return nu - x.t < 7 * DAG; }).slice(-20)));
 }
 function berichtenSinds_(sinds) {

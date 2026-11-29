@@ -579,7 +579,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 177</div>
+  <div class="voet" id="voetVersie">versie 178</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -1507,11 +1507,13 @@ function start() {
       // Bufferstrook- en spuituitleg onder de regel, over de volle breedte
       let detail = null;
       const maakDetail = () => detail || (detail = Object.assign(document.createElement("div"), { className: "detail" }));
-      // Andere grens: ophalen op de achtergrond, met één tik wisselen
-      if (!q.alt && !altGeprobeerd.has(q.key)) haalAlt(q);
+      // Andere grens: alleen bij een referentieperceel de weg terug naar het BRP-perceel (een BRP-perceel naar referentie
+      // zetten per stuk gaf rommel; samen nemen gaat met Percelen koppelen, alles omzetten met de knop Grenzen)
+      if (q.ref && !q.alt && !altGeprobeerd.has(q.key)) haalAlt(q);
       {
         const andere = q.ref ? "BRP-perceel" : "referentieperceel", g = document.createElement("div");
-        if (q.alt && !q.alt.geen) {
+        if (!q.ref) {}
+        else if (q.alt && !q.alt.geen) {
           const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn klein";
           const vs = q.alt.ha - q.ha;
           bt.textContent = "Wissel naar " + andere + ": " + haTxt(q.alt.ha) + " ha (" + (vs >= 0 ? "+" : "−") + haTxt(Math.abs(vs)) + ")";
@@ -1523,7 +1525,7 @@ function start() {
           });
           g.appendChild(bt);
         } else g.textContent = q.alt ? "Geen " + andere + " op deze plek." : altBezig.has(q.key) ? andere[0].toUpperCase() + andere.slice(1) + " ophalen…" : andere[0].toUpperCase() + andere.slice(1) + " niet opgehaald (geen verbinding?).";
-        maakDetail().appendChild(g);
+        if (g.childNodes.length) maakDetail().appendChild(g);
         const ov = binnenAnder(q);
         // Nieuwere BRP-intekening gevonden bij het openen
         const nw = q.nieuwer, bv = brpVan(q);
@@ -1539,9 +1541,9 @@ function start() {
             bewaar(); teken();
             say("Perceel " + (i + 1) + ": nu BRP " + nw.jaar + " (" + haTxt(nw.ha) + " ha)." + (water ? " Oevers en water horen bij de oude grens: zoek het water opnieuw." : ""));
           });
-          box.append(t, bt); detail.appendChild(box);
+          box.append(t, bt); maakDetail().appendChild(box);
         }
-        if (ov >= 0) { const x = document.createElement("div"); x.className = "warn4"; x.textContent = "Ligt binnen perceel " + (ov + 1) + ": telt dubbel. Haal er één weg of wissel terug."; detail.appendChild(x); }
+        if (ov >= 0) { const x = document.createElement("div"); x.className = "warn4"; x.textContent = "Ligt binnen perceel " + (ov + 1) + ": telt dubbel. Haal er één weg of wissel terug."; maakDetail().appendChild(x); }
       }
       if (bf.lengte) {
         // Dicht: één regel met de strook die telt; open: oevers, tabel per stap, uitleg over het water

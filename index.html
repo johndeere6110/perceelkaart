@@ -579,7 +579,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 178</div>
+  <div class="voet" id="voetVersie">versie 179</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3896,11 +3896,22 @@ function start() {
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
   const trekLaag = L.layerGroup();
-  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf }); };
+  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "" }); };
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
-  const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
+  // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort het perceel op dit punt (naam, veld = perceel n of kavelnaam)
+  function eigenaarBij(c) {
+    for (const n of namen) {
+      const lijst = n.sel || [], i = lijst.findIndex(q => Perceel.bevatPunt(q.geometry, c[0], c[1]));
+      if (i < 0) continue;
+      const kv = (n.kavels || []).find(k => (k.leden || []).includes(lijst[i].key));
+      return { naam: n.naam, veld: kv ? kv.naam : "perceel " + (i + 1) };
+    }
+    return null;
+  }
+  const veldBij = c => { if (!naamActief) { const e = eigenaarBij(c); if (e) return e.veld; } const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
+  const lijnMidden = l => l.pts && l.pts.length ? l.pts[Math.floor(l.pts.length / 2)] : [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2];
   function trekErbij(a, b, veld, naam, pts) {
     veld = veld || veldBij([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
     const al = trek.lijnen.filter(l => l.veld === veld);
@@ -3988,8 +3999,14 @@ function start() {
   }
   function trekPaneel() {
     // Klant = het bedrijf op de kaart, bedrijf = de plaats van de boerderij; tenzij je ze zelf hebt aangepast
-    if (naamActief && !trek.klantZelf) trek.klant = naamActief;
-    if (naamActief && !trek.bedrijfZelf) trek.bedrijf = plaatsVan(naamActief) || naamActief;
+    // Zelf ingetypt geldt voor het bedrijf dat toen op de kaart stond (oud: zonder zelfVoor = vergeten)
+    if ((trek.klantZelf || trek.bedrijfZelf) && (trek.zelfVoor === undefined || trek.zelfVoor !== (naamActief || ""))) { trek.klantZelf = trek.bedrijfZelf = false; bewaarTrek(); }
+    // Geen bedrijf op de kaart: het bedrijf waar de eerste lijn bij hoort
+    const wie = naamActief || (() => { for (const l of trek.lijnen) { const e = eigenaarBij(lijnMidden(l)); if (e) return e.naam; } return ""; })();
+    if (wie && !trek.klantZelf) trek.klant = wie;
+    if (wie && !trek.bedrijfZelf) trek.bedrijf = plaatsVan(wie) || wie;
+    if (!wie && !trek.klantZelf) trek.klant = "";
+    if (!wie && !trek.bedrijfZelf) trek.bedrijf = "";
     if (!trek.klant) trek.klant = "perceelkaart";
     if (!trek.bedrijf) trek.bedrijf = "perceelkaart";
     ["klant", "bedrijf", "breedte"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
@@ -4246,7 +4263,7 @@ function start() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
-  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") trek[k + "Zelf"] = !!e.target.value.trim(); bewaarTrek(); }));
+  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); }));
   $("trekAlle").addEventListener("click", () => {
     let erbij = 0, geen = 0;
     trekObjs().forEach(o => { const ab = abKantVan(o); if (!ab) { geen++; return; } if (trekErbij(ab[0], ab[1], o.naam, "AB-kant")) erbij++; });

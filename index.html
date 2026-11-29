@@ -584,7 +584,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 182</div>
+  <div class="voet" id="voetVersie">versie 183</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4155,9 +4155,13 @@ function start() {
   function krapTxt(pts) {
     const R = krapsteStraal(pts);
     if (!isFinite(R) || R > 2000) return "";
-    const b = breedteM(), n = Math.floor(R / b);
-    const bt = String(b).replace(".", ",");
-    return " · krapste bocht ± " + Math.round(R).toLocaleString("nl-NL") + " m straal" + (n >= 30 ? "" : n === 0 ? ": te krap om met " + bt + " m naar de binnenkant te verschuiven" : ": aan de binnenkant daarvan gaat verschuiven met " + bt + " m na " + n + (n === 1 ? " gang" : " gangen") + " mis");
+    // Gangen naar de binnenkant die nog te rijden zijn: de straal moet minstens een halve werkbreedte blijven
+    // (anders draait het binnenste eind van de machine achteruit)
+    const b = breedteM(), n = Math.max(0, Math.floor((R - b / 2) / b)), bt = String(b).replace(".", ",");
+    const rest = Math.round(R - n * b).toLocaleString("nl-NL");
+    return " · krapste bocht ± " + Math.round(R).toLocaleString("nl-NL") + " m straal" + (n >= 30 ? "" : n === 0
+      ? ": te krap om met " + bt + " m naar de binnenkant te verschuiven (buitenkant gaat wel)"
+      : ": met " + bt + " m werkbreedte gaan aan de binnenkant " + n + (n === 1 ? " gang" : " gangen") + " goed (bocht dan nog " + rest + " m straal), de volgende wordt te krap; buitenkant gaat altijd");
   }
   // Aan welke kant van de lijn ligt het perceel: +1 = rechts, -1 = links, 0 = weet niet
   function perceelKant(l) {

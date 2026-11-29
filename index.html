@@ -596,7 +596,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 184</div>
+  <div class="voet" id="voetVersie">versie 185</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4094,10 +4094,21 @@ function start() {
       const go = el("div", "trekonder"); go.append(m);
       const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Lijn weghalen");
       x.addEventListener("click", () => { trek.lijnen = trek.lijnen.filter(y => y !== l); bewaarTrek(); trekPaneel(); trekTeken(); });
-      const kanPas = !l.pts || l.knopen, pas = el("button", "pas", trekEdit === l.id ? "✓" : "✎");
+      const pas = el("button", "pas", trekEdit === l.id ? "✓" : "✎");
       pas.type = "button"; pas.setAttribute("aria-label", trekEdit === l.id ? "Klaar met aanpassen" : "Lijn aanpassen"); pas.setAttribute("aria-pressed", trekEdit === l.id);
-      if (!kanPas) { pas.disabled = true; pas.title = "Bocht langs de rand: maak hem opnieuw of tik Andere kant om"; }
-      pas.addEventListener("click", () => { if (trekEdit === l.id) { trekEdit = null; trekSay("Klaar met aanpassen."); } else { zetTrekModus(""); trekEdit = l.id; trekSay("Sleep de punten van " + l.naam + " op de kaart."); window.scrollTo(0, 0); } trekPaneel(); trekTeken(); });
+      pas.addEventListener("click", () => {
+        if (trekEdit === l.id) { trekEdit = null; trekSay("Klaar met aanpassen."); trekPaneel(); trekTeken(); return; }
+        let extra = "";
+        if (l.pts && !l.knopen) { // bocht langs de rand of verschoven: eerst omzetten naar versleepbare punten
+          const r = naarKnopen(l); if (!r) return;
+          l.knopen = r.knopen; l.pts = r.pts; l.a = l.pts[0].slice(); l.b = l.pts[l.pts.length - 1].slice();
+          if (r.recht.some(Boolean)) l.recht = r.recht; else delete l.recht;
+          if (bochtAlt && bochtAlt.id === l.id) bochtAlt = null; // Andere kant om kan dan niet meer
+          bewaarTrek();
+          extra = " De bocht is omgezet in " + r.knopen.length + " punten (wijkt hooguit " + nlGetal(Math.max(0.01, r.afw)) + " m af van hoe hij was).";
+        }
+        zetTrekModus(""); trekEdit = l.id; trekSay("Sleep de punten van " + l.naam + " op de kaart." + extra); window.scrollTo(0, 0); trekPaneel(); trekTeken();
+      });
       if (trekEdit === l.id) li.className = "bewerk";
       const oz = el("button", "oz", "⇆"); oz.type = "button"; oz.title = "Opzij verschuiven"; oz.setAttribute("aria-label", "Lijn opzij verschuiven"); oz.setAttribute("aria-pressed", trekOpzij === l.id);
       oz.addEventListener("click", () => { trekOpzij = trekOpzij === l.id ? null : l.id; trekPaneel(); if (trekOpzij) setTimeout(() => { const i = $("trekOpzijM"); if (i) i.focus(); }, 0); });
@@ -4289,6 +4300,27 @@ function start() {
   // Lijn door de punten. recht[i] = het stuk van punt i naar i+1 is recht; de andere stukken zijn bochten (Hermite, glad door
   // de punten). Waar een bocht aan een recht stuk vastzit gaat hij in de richting van dat rechte stuk verder (geen knik).
   // Om de ~2 m een punt, zoals de bochten van de FmX.
+  // Bocht zonder knopen (langs de rand, of verschoven) aanpasbaar maken: punten weglaten waar dat kan (Douglas-Peucker), stukken
+  // die recht waren blijven recht, de rest wordt een gladde bocht door de punten. Zo dicht mogelijk bij de oude lijn (< ~0,5 m).
+  function naarKnopen(l) {
+    const L = lokaal(l.pts[0]), P = l.pts.map(L.naar);
+    const dp = (i, j, tol, uit) => {
+      let best = -1, bd = 0; const a = P[i], b = P[j], dx = b[0] - a[0], dy = b[1] - a[1], ll = Math.hypot(dx, dy) || 1e-9;
+      for (let k = i + 1; k < j; k++) { const d = Math.abs((P[k][0] - a[0]) * dy - (P[k][1] - a[1]) * dx) / ll; if (d > bd) { bd = d; best = k; } }
+      if (best > 0 && bd > tol) { dp(i, best, tol, uit); uit.push(best); dp(best, j, tol, uit); }
+    };
+    let res = null;
+    for (const tol of [0.4, 0.2, 0.1, 0.05]) {
+      const idx = [0]; dp(0, P.length - 1, tol, idx); idx.push(P.length - 1);
+      const knopen = idx.map(i => l.pts[i].slice());
+      const recht = idx.slice(0, -1).map((i, s) => { const j = idx[s + 1], a = P[i], b = P[j], dx = b[0] - a[0], dy = b[1] - a[1], ll = Math.hypot(dx, dy) || 1e-9; let m = 0; for (let k = i + 1; k < j; k++) m = Math.max(m, Math.abs((P[k][0] - a[0]) * dy - (P[k][1] - a[1]) * dx) / ll); return m < 0.15 || j - i < 2; });
+      const pts = gladdeBocht(knopen, recht), Q = pts.map(L.naar);
+      const afw = Math.max(...Q.map(q => afstPadM(P, q)));
+      res = { knopen, recht, pts, afw };
+      if (afw <= 0.5) break;
+    }
+    return res;
+  }
   function gladdeBocht(pts, recht) {
     recht = recht || [];
     if (pts.length < 2) return pts.slice();

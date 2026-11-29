@@ -610,7 +610,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 193</div>
+  <div class="voet" id="voetVersie">versie 194</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4267,7 +4267,7 @@ function start() {
   // Vaste machines voor de bochtcontrole (kaartMachines): past de bocht voor zoveel rondes naar binnen?
   // var/function: trekPaneel (eerder in de code) gebruikt ze via krapTxt
   var machines = store.get("kaartMachines", null);
-  if (!Array.isArray(machines)) machines = [{ naam: "Maaier", breedte: 9.5, rondes: 3 }, { naam: "Spuit", breedte: 27, rondes: 1 }, { naam: "Maiszaaier", breedte: 6, rondes: 1 }, { naam: "Smal", breedte: 3, rondes: 6 }];
+  if (!Array.isArray(machines)) machines = [{ naam: "trippel", breedte: 9.5, rondes: 3 }, { naam: "Spuit", breedte: 27, rondes: 1 }, { naam: "Maiszaaier", breedte: 6, rondes: 3 }, { naam: "div 3 meter", breedte: 3, rondes: 5 }];
   function getal(v) { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : null; }
   function nlGetal(x) { return String(Math.round(x * 100) / 100).replace(".", ","); }
   function machTeken() {

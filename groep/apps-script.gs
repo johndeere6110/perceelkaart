@@ -17,6 +17,7 @@
  *   in de kolom status. Blad "beheer": de telefoons van de beheerder die een pushmelding krijgen.
  * Dit script is ook het meldpunt voor de andere apps (Zaaihulp, Werkplaatsbord, Meetmaat): hun script stuurt
  *   POST {beheer: <deze BEHEERCODE>, actie: "melding", app, titel, tekst, mail} en dit script doet de push en de mail.
+ * Slot: na 10 verkeerde beheercodes binnen een uur is het beheer een uur dicht (fout "dicht", met tot) en komt er een mail.
  *
  * @OnlyCurrentDoc
  */
@@ -27,6 +28,7 @@ const APPKOP = ['apparaat', 'naam', 'toestel', 'status', 'eerst gezien', 'laatst
 const BEHBLAD = 'beheer';
 const BEHKOP = ['endpoint', 'p256dh', 'auth', 'sinds', 'laatste push'];
 const SITE_URL = 'https://johndeere6110.github.io/perceelkaart/';
+const BEHEER_URL = 'https://johndeere6110.github.io/groepsbeheer/'; // de beheerapp (eigen adres, los van de Perceelkaart-app)
 const DAG = 86400000;
 const OVERGANG_DAGEN = 14; // na het overstappen: zolang worden onbekende telefoons vanzelf toegestaan (wie al meedeed)
 const STATUSSEN = ['toegestaan', 'wacht', 'geblokkeerd'];
@@ -46,6 +48,30 @@ function codeOk_(c) {
 function beheerOk_(c) {
   const b = props_().getProperty('BEHEERCODE'), g = props_().getProperty('GROEPSCODE');
   return !!b && b.trim().length >= 6 && String(c || '').trim() === b.trim() && (!g || b.trim() !== g.trim());
+}
+// Slot op de beheercode: na SLOT_POGINGEN verkeerde codes binnen een uur gaat het beheer SLOT_UUR uur dicht (ook met de
+// goede code) en krijgt de eigenaar een mail. Zo is raden kansloos. Telt ook voor het meldpunt.
+const SLOT_POGINGEN = 10, SLOT_UUR = 1;
+function slotDicht_() { const t = Number(props_().getProperty('BEHEER_DICHT_TOT') || 0); return t > Date.now() ? t : 0; }
+function beheerToegang_(c) {
+  const dicht = slotDicht_();
+  if (dicht) return { fout: 'dicht', tot: dicht };
+  if (beheerOk_(c)) return {};
+  if (!props_().getProperty('BEHEERCODE')) return { fout: 'geenbeheercode' };
+  const p = props_(), nu = Date.now();
+  let f = {}; try { f = JSON.parse(p.getProperty('BEHEER_FOUT') || '{}') || {}; } catch (x) {}
+  if (!f.t0 || nu - f.t0 > 3600000) f = { t0: nu, n: 0 };
+  f.n++;
+  if (f.n >= SLOT_POGINGEN) {
+    const tot = nu + SLOT_UUR * 3600000;
+    p.setProperty('BEHEER_DICHT_TOT', String(tot)); p.deleteProperty('BEHEER_FOUT');
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Perceelkaart-groep: beheer een uur dicht',
+      SLOT_POGINGEN + ' keer een verkeerde beheercode binnen een uur. Het beheer is tot ' + Utilities.formatDate(new Date(tot), 'Europe/Amsterdam', 'HH:mm') +
+      ' dicht (ook met de goede code). Was jij dat niet, verander dan de BEHEERCODE in de scripteigenschappen.'); } catch (x) {}
+    return { fout: 'dicht', tot: tot };
+  }
+  p.setProperty('BEHEER_FOUT', JSON.stringify(f));
+  return { fout: 'beheercode' };
 }
 function antwoord_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -103,7 +129,7 @@ function meldNieuw_(naam, toestel, status) {
   bericht_('Perceelkaart: nieuwe telefoon', wie + ': ' + wat + '.', 'Perceelkaart');
   try { pushBeheer_(); } catch (x) { /* melding mag het bijwerken nooit tegenhouden */ }
   if (props_().getProperty('MAIL') !== 'nee') {
-    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Perceelkaart: nieuwe telefoon in de groep', wie + ': ' + wat + '.\n\nToestaan of blokkeren: ' + SITE_URL + 'beheer.html'); } catch (x) {}
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Perceelkaart: nieuwe telefoon in de groep', wie + ': ' + wat + '.\n\nToestaan of blokkeren: ' + BEHEER_URL); } catch (x) {}
   }
 }
 
@@ -112,7 +138,8 @@ function meldNieuw_(naam, toestel, status) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.beheer != null) {
-    if (!beheerOk_(p.beheer)) return antwoord_({ ok: false, fout: 'beheercode' });
+    const bt = beheerToegang_(p.beheer);
+    if (bt.fout) return antwoord_({ ok: false, fout: bt.fout, tot: bt.tot });
     return antwoord_({ ok: true, berichten: berichtenSinds_(Number(p.berichten || 0)) });
   }
   if (!codeOk_(p.code)) return antwoord_({ ok: false, fout: 'code' });
@@ -169,14 +196,15 @@ function doPost(e) {
 
 // ---------- Beheer (beheer.html, met de BEHEERCODE) ----------
 function beheer_(b) {
-  if (!beheerOk_(b.beheer)) return antwoord_({ ok: false, fout: props_().getProperty('BEHEERCODE') ? 'beheercode' : 'geenbeheercode' });
+  const bt = beheerToegang_(b.beheer);
+  if (bt.fout) return antwoord_({ ok: false, fout: bt.fout, tot: bt.tot });
   // Meldpunt voor de andere apps: bericht + push (+ mail), geen lijst terug
   if (b.actie === 'melding') {
     const app = String(b.app || '').trim().slice(0, 30), titel = String(b.titel || 'Melding').slice(0, 80), tekst = String(b.tekst || '').slice(0, 300);
     bericht_((app ? app + ': ' : '') + titel, tekst, app);
     try { pushBeheer_(); } catch (x) {}
     if (b.mail && props_().getProperty('MAIL') !== 'nee') {
-      try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), (app || 'Groep') + ': ' + titel, tekst + '\n\nBeheer: ' + SITE_URL + 'beheer.html'); } catch (x) {}
+      try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), (app || 'Groep') + ': ' + titel, tekst + '\n\nBeheer: ' + BEHEER_URL); } catch (x) {}
     }
     return antwoord_({ ok: true });
   }

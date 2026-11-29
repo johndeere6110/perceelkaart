@@ -181,7 +181,8 @@ select { width: 100%; min-height: 46px; border: 1px solid var(--line); border-ra
       const sub = g.id === HUB.id ? await pushSub() : null;
       const a = await vraag(g, Object.assign(sub ? { endpoint: sub.endpoint } : {}, body || {}));
       if (!a || !a.ok) {
-        fouten[g.id] = a && a.fout === "beheercode" ? "De beheercode van " + g.naam + " klopt niet." : a && a.fout === "geenbeheercode" ? "In het groepsscript van " + g.naam + " staat nog geen BEHEERCODE." : g.naam + ": het groepsscript heeft nog geen beheer (nog niet bijgewerkt?).";
+        fouten[g.id] = a && a.fout === "dicht" ? "Het beheer van " + g.naam + " is dicht tot " + new Date(a.tot || Date.now()).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) + ": te vaak een verkeerde beheercode. Je hebt een mail gekregen. Was jij dat niet, verander dan de BEHEERCODE."
+          : a && a.fout === "beheercode" ? "De beheercode van " + g.naam + " klopt niet." : a && a.fout === "geenbeheercode" ? "In het groepsscript van " + g.naam + " staat nog geen BEHEERCODE." : g.naam + ": het groepsscript heeft nog geen beheer (nog niet bijgewerkt?).";
         return false;
       }
       delete fouten[g.id]; standen[g.id] = a; return true;

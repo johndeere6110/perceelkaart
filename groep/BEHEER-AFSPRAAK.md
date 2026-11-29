@@ -1,6 +1,6 @@
 # Groepsbeheer: afspraak voor alle apps
 
-Eén beheerapp (`https://johndeere6110.github.io/perceelkaart/beheer.html`) beheert de groepen van alle apps:
+Eén beheerapp (`https://johndeere6110.github.io/groepsbeheer/`, repo johndeere6110/groepsbeheer) beheert de groepen van alle apps:
 Perceelkaart, Zaaihulp, Werkplaatsbord en Meetmaat. Elke app heeft een eigen groepsscript (Google Apps Script + Sheet).
 De beheerapp praat met elk script via dezelfde **beheer-API**. Pushmeldingen lopen allemaal via het script van de
 Perceelkaart (het **meldpunt**): de andere scripts sturen daar alleen een seintje heen.
@@ -53,6 +53,9 @@ in de body, dan is het de beheerapp:
   - `weg` `{apparaat}` (rij weghalen; komt hij terug, dan is hij weer nieuw);
   - `instelling` `{nieuw: "wacht"|"kijken"}` en/of `{mail: "ja"|"nee"}` → scripteigenschappen `NIEUW` / `MAIL`;
   - `overgangStop` → `OVERGANG_TOT` = nu − 1.
+- **Slot**: na 10 verkeerde beheercodes binnen een uur is het beheer een uur dicht, ook met de goede code
+  (`{ok: false, fout: "dicht", tot: <ms>}`), en krijgt de eigenaar een mail. Telling in scripteigenschap `BEHEER_FOUT`,
+  dicht-tijd in `BEHEER_DICHT_TOT` (zie `beheerToegang_` in het Perceelkaart-script). De app zelf (groepscode) werkt gewoon door.
 - Antwoord **altijd** (ook na zet/weg/…) de lijst:
   `{ok: true, apparaten: [{apparaat, naam, toestel, status, eerst, laatst, opmerking, namen}], nieuw: "wacht"|"kijken", mail: true|false, overgangTot, nu}`
   (`eerst`, `laatst`, `overgangTot`, `nu` in ms; `namen` = hoe vaak dit apparaat in de gegevens als laatste wijziger

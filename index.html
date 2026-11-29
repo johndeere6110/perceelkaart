@@ -152,6 +152,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .leaflet-tooltip.trekl { background: #1f6feb; color: #fff; border-color: #1f6feb; }
 .stukk { font: 600 12px/20px "Barlow", system-ui, sans-serif; text-align: center; border-radius: 10px; background: #fff; color: #e8590c; border: 1.5px solid #e8590c; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
 .stukk.recht { background: #e8590c; color: #fff; }
+.knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+#trekLijst .knelknop { grid-column: 1 / -1; justify-self: start; margin-top: 6px; min-height: 36px; font-size: 14px; padding: 0 12px; border-color: #e03131; }
 .leaflet-tooltip.trekl.bocht { background: #e8590c; border-color: #e8590c; }
 .vrij .kort { display: grid; gap: 4px; margin: 10px 0 6px; font-size: 18px; }
 .vrij .kort div { display: grid; grid-template-columns: 8em 1fr; gap: 8px; align-items: baseline; }
@@ -596,7 +598,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 186</div>
+  <div class="voet" id="voetVersie">versie 187</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3990,6 +3992,9 @@ function start() {
     trekLaag.clearLayers(); trekPoly = {};
     trek.lijnen.forEach(l => {
       if (l.pts) { // bocht: precies de punten, geen doorgetrokken stuk
+        const kn = knelStukken(l.pts); // te krap voor de machines: rood eronder, met de straal erbij
+        kn.stukken.forEach(st => trekLaag.addLayer(L.polyline(st.map(p => [p[1], p[0]]), { color: "#e03131", weight: 12, opacity: .55, interactive: false })));
+        if (kn.min) trekLaag.addLayer(L.marker([kn.min.c[1], kn.min.c[0]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="knel">knelt · ± ' + Math.round(kn.min.R) + " m straal</div>", iconSize: [0, 0] }) }));
         trekPoly[l.id] = L.polyline(l.pts.map(p => [p[1], p[0]]), { color: "#e8590c", weight: 4, interactive: false })
           .bindTooltip(l.veld + " · " + l.naam, { permanent: true, direction: "center", className: "pnr trekl bocht" });
         trekLaag.addLayer(trekPoly[l.id]);
@@ -4114,6 +4119,14 @@ function start() {
       const oz = el("button", "oz", "⇆"); oz.type = "button"; oz.title = "Offset: lijn opzij verschuiven"; oz.setAttribute("aria-label", "Lijn opzij verschuiven"); oz.setAttribute("aria-pressed", trekOpzij === l.id);
       oz.addEventListener("click", () => { trekOpzij = trekOpzij === l.id ? null : l.id; trekPaneel(); if (trekOpzij) setTimeout(() => { const i = $("trekOpzijM"); if (i) i.focus(); }, 0); });
       go.append(oz, pas, x); li.append(vk, go);
+      if (l.pts) { const kn = knelStukken(l.pts); if (kn.stukken.length) {
+        const kb = el("button", "btn knelknop", "Toon waar het knelt"); kb.type = "button";
+        kb.addEventListener("click", () => {
+          map.fitBounds(L.latLngBounds(kn.stukken.flat().map(p => [p[1], p[0]])), { padding: [60, 60], maxZoom: 18 }); window.scrollTo(0, 0);
+          trekSay("Rood op de kaart: hier is " + l.naam + " te krap (± " + Math.round(kn.min.R) + " m straal, nodig ± " + Math.round(kn.grens) + " m). Maak de bocht daar ruimer met ✎ (sleep de punten het veld in), of laat de lijn vóór dat stuk eindigen.");
+        });
+        li.appendChild(kb);
+      } }
       if (trekOpzij === l.id) li.appendChild(opzijRij(l));
       ul.appendChild(li);
     });
@@ -4164,16 +4177,38 @@ function start() {
     for (let r = 0; r < 3; r++) Q = Q.map((q, i) => i === 0 || i === Q.length - 1 ? q : [(Q[i - 1][0] + 2 * q[0] + Q[i + 1][0]) / 4, (Q[i - 1][1] + 2 * q[1] + Q[i + 1][1]) / 4]);
     return herbemonster(Q, 2).map(q => { const c = L.terug(q); return [Math.round(c[0] * 1e8) / 1e8, Math.round(c[1] * 1e8) / 1e8]; });
   }
-  // Krapste bocht: kleinste straal (cirkel door punten 10 m voor en na; korter meten ziet elk knikje tussen twee punten als bocht)
-  function krapsteStraal(pts) {
-    const L = lokaal(pts[0]), K = 10; let min = Infinity, P = herbemonster(pts.map(L.naar), 1);
-    for (let r = 0; r < 4; r++) P = P.map((q, i) => i === 0 || i === P.length - 1 ? q : [(P[i - 1][0] + 2 * q[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * q[1] + P[i + 1][1]) / 4]); // knikjes tussen punten wat glad
-    for (let i = K; i + K < P.length; i++) {
-      const a = P[i - K], b = P[i], c = P[i + K], ab = Math.hypot(b[0] - a[0], b[1] - a[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]), ca = Math.hypot(a[0] - c[0], a[1] - c[1]);
-      const opp2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
-      if (opp2 > 1e-6) min = Math.min(min, ab * bc * ca / (2 * opp2));
-    }
-    return min;
+  // Straal langs de bocht: om de 1 m (wat glad, anders telt elk knikje tussen twee punten als bocht) de cirkel door de punten
+  // 10 m ervoor en erna. [{c: [lon, lat], R}], aan de uiteinden R = Infinity.
+  function straalProfiel(pts) {
+    const L = lokaal(pts[0]), K = 10; let P = herbemonster(pts.map(L.naar), 1);
+    for (let r = 0; r < 4; r++) P = P.map((q, i) => i === 0 || i === P.length - 1 ? q : [(P[i - 1][0] + 2 * q[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * q[1] + P[i + 1][1]) / 4]);
+    return P.map((b, i) => {
+      let R = Infinity;
+      if (i >= K && i + K < P.length) {
+        const a = P[i - K], c = P[i + K], ab = Math.hypot(b[0] - a[0], b[1] - a[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]), ca = Math.hypot(a[0] - c[0], a[1] - c[1]);
+        const opp2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+        if (opp2 > 1e-6) R = ab * bc * ca / (2 * opp2);
+      }
+      return { c: L.terug(b), R };
+    });
+  }
+  function krapsteStraal(pts) { let min = Infinity; straalProfiel(pts).forEach(x => { if (x.R < min) min = x.R; }); return min; }
+  // Waar knelt de bocht: stukken met een kleinere straal dan de strengste machine nodig heeft ((rondes − 1)·b + b/2);
+  // zonder machines: één gang naar binnen met het vakje Breedte (1,5·b)
+  function knelGrens() {
+    const ms = machines.filter(m => m.breedte > 0 && m.rondes >= 1);
+    return ms.length ? Math.max(...ms.map(m => (m.rondes - 1) * m.breedte + m.breedte / 2)) : 1.5 * breedteM();
+  }
+  function knelStukken(pts) {
+    const g = knelGrens(), prof = straalProfiel(pts), stukken = []; let min = null, cur = null;
+    prof.forEach((x, i) => {
+      if (x.R < g) {
+        if (!cur) { cur = prof.slice(Math.max(0, i - 3), i).map(y => y.c); stukken.push(cur); }
+        cur.push(x.c);
+        if (!min || x.R < min.R) min = x;
+      } else if (cur) { prof.slice(i, i + 3).forEach(y => cur.push(y.c)); cur = null; }
+    });
+    return { stukken, min, grens: g };
   }
   const breedteM = () => { const b = parseFloat(String(trek.breedte || "").replace(",", ".")); return b > 0 ? b : 3; };
   // Vaste machines voor de bochtcontrole (kaartMachines): past de bocht voor zoveel rondes naar binnen?
@@ -4187,9 +4222,9 @@ function start() {
     if (machines.length) { const k = el("div", "machkop"); ["Machine", "Breedte (m)", "Rondes", ""].forEach(t => k.appendChild(el("span", "", t))); box.appendChild(k); }
     machines.forEach((m, i) => {
       const r = el("div", "machrij");
-      const veld = (w, lbl, set, num) => { const inp = el("input", num ? "num" : ""); inp.type = "text"; inp.autocomplete = "off"; inp.value = w; inp.setAttribute("aria-label", lbl); if (num) inp.inputMode = "decimal"; else inp.maxLength = 20; inp.addEventListener("input", () => { set(inp.value); store.set("kaartMachines", machines); trekPaneel(); }); return inp; };
+      const veld = (w, lbl, set, num) => { const inp = el("input", num ? "num" : ""); inp.type = "text"; inp.autocomplete = "off"; inp.value = w; inp.setAttribute("aria-label", lbl); if (num) inp.inputMode = "decimal"; else inp.maxLength = 20; inp.addEventListener("input", () => { set(inp.value); store.set("kaartMachines", machines); trekPaneel(); trekTeken(); }); return inp; };
       const x = el("button", "pas", "×"); x.type = "button"; x.setAttribute("aria-label", "Machine weghalen");
-      x.addEventListener("click", () => { machines.splice(i, 1); store.set("kaartMachines", machines); machTeken(); trekPaneel(); });
+      x.addEventListener("click", () => { machines.splice(i, 1); store.set("kaartMachines", machines); machTeken(); trekPaneel(); trekTeken(); });
       r.append(veld(m.naam, "Naam machine", v => { m.naam = v; }), veld(m.breedte > 0 ? nlGetal(m.breedte) : "", "Breedte in m", v => { m.breedte = getal(v); }, true), veld(m.rondes > 0 ? String(m.rondes) : "", "Rondes naar binnen", v => { const g = getal(v); m.rondes = g == null ? null : Math.round(g); }, true), x);
       box.appendChild(r);
     });
@@ -4481,7 +4516,7 @@ function start() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
-  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); if (k === "breedte") trekPaneel(); }));
+  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); if (k === "breedte") { trekPaneel(); trekTeken(); } }));
   $("trekAlle").addEventListener("click", () => {
     let erbij = 0, geen = 0;
     trekObjs().forEach(o => { const ab = abKantVan(o); if (!ab) { geen++; return; } if (trekErbij(ab[0], ab[1], o.naam, "AB-kant")) erbij++; });

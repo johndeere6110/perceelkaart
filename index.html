@@ -579,7 +579,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 180</div>
+  <div class="voet" id="voetVersie">versie 181</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3270,7 +3270,7 @@ function start() {
     if (naamActief && !wijzigen) {
       const i = sel.findIndex(q => Perceel.bevatPunt(q.geometry, lon, lat));
       if (i >= 0) toonPerceel(i);
-      else say("Dit perceel hoort niet bij " + naamActief + ". Tik Percelen wijzigen om het toe te voegen.", true);
+      else say("Dit perceel hoort niet bij " + naamActief + ". Erbij zetten: tik eerst op de knop Percelen wijzigen en daarna weer op dit perceel.", true);
       return;
     }
     // Tik in een perceel dat al gekozen is: weghalen, zonder internet

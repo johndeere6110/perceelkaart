@@ -579,7 +579,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 179</div>
+  <div class="voet" id="voetVersie">versie 180</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3900,19 +3900,44 @@ function start() {
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
-  // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort het perceel op dit punt (naam, veld = perceel n of kavelnaam)
-  function eigenaarBij(c) {
-    for (const n of namen) {
-      const lijst = n.sel || [], i = lijst.findIndex(q => Perceel.bevatPunt(q.geometry, c[0], c[1]));
-      if (i < 0) continue;
-      const kv = (n.kavels || []).find(k => (k.leden || []).includes(lijst[i].key));
-      return { naam: n.naam, veld: kv ? kv.naam : "perceel " + (i + 1) };
+  // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort de lijn (naam, veld = perceel n of kavelnaam). Een lijn op de rand
+  // (Rand volgen, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
+  // perceel met de meeste punten wint (bij gelijk: de meeste echt binnen).
+  const RAND_MARGE = 2;
+  function bijGrens(geom, c) {
+    if (Perceel.bevatPunt(geom, c[0], c[1])) return 2;
+    const kx = 111320 * Math.cos(c[1] * Math.PI / 180), ky = 110574, ringen = geom.type === "Polygon" ? geom.coordinates : geom.coordinates.flat();
+    for (const r of ringen) for (let k = 0; k + 1 < r.length; k++) {
+      const ax = (r[k][0] - c[0]) * kx, ay = (r[k][1] - c[1]) * ky, bx = (r[k + 1][0] - c[0]) * kx, by = (r[k + 1][1] - c[1]) * ky;
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      if (Math.hypot(ax + t * dx, ay + t * dy) <= RAND_MARGE) return 1;
     }
-    return null;
+    return 0;
   }
-  const veldBij = c => { if (!naamActief) { const e = eigenaarBij(c); if (e) return e.veld; } const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
-  const lijnMidden = l => l.pts && l.pts.length ? l.pts[Math.floor(l.pts.length / 2)] : [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2];
+  const grensVak = new WeakMap(); // geometry → [w, z, o, n] in graden, ~RAND_MARGE ruimer
+  const vakVan = g => { if (!grensVak.has(g)) { let w = 180, z = 90, o = -180, n = -90; (g.type === "Polygon" ? g.coordinates : g.coordinates.flat()).forEach(r => r.forEach(c => { if (c[0] < w) w = c[0]; if (c[0] > o) o = c[0]; if (c[1] < z) z = c[1]; if (c[1] > n) n = c[1]; })); const d = 0.00005; grensVak.set(g, [w - d, z - d, o + d, n + d]); } return grensVak.get(g); };
+  function eigenaarBij(punten) {
+    const pt = punten.length > 9 ? punten.filter((_, k) => k % Math.ceil(punten.length / 9) === 0 || k === punten.length - 1) : punten;
+    let best = null;
+    for (const n of namen) (n.sel || []).forEach((q, i) => {
+      if (!q.geometry) return;
+      const v = vakVan(q.geometry);
+      if (!pt.some(c => c[0] >= v[0] && c[0] <= v[2] && c[1] >= v[1] && c[1] <= v[3])) return;
+      let raak = 0, binnen = 0;
+      pt.forEach(c => { const w = bijGrens(q.geometry, c); if (w) raak++; if (w === 2) binnen++; });
+      if (raak * 2 < pt.length) return;
+      if (!best || raak > best.raak || (raak === best.raak && binnen > best.binnen)) {
+        const kv = (n.kavels || []).find(k => (k.leden || []).includes(q.key));
+        best = { naam: n.naam, veld: kv ? kv.naam : "perceel " + (i + 1), raak, binnen };
+      }
+    });
+    return best;
+  }
+  const lijnPunten = l => l.pts && l.pts.length ? l.pts : [l.a, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], l.b];
+  const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
   function trekErbij(a, b, veld, naam, pts) {
+    // Geen bedrijf op de kaart: veld zoals het perceel bij zijn bedrijf heet (anders het nummer in de losse keuze)
+    if (!naamActief) { const e = eigenaarBij(pts || [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]); if (e) veld = e.veld; }
     veld = veld || veldBij([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
     const al = trek.lijnen.filter(l => l.veld === veld);
     if (al.some(l => Math.abs(l.a[0] - a[0]) + Math.abs(l.a[1] - a[1]) + Math.abs(l.b[0] - b[0]) + Math.abs(l.b[1] - b[1]) < 2e-7)) return false; // staat er al
@@ -4002,7 +4027,7 @@ function start() {
     // Zelf ingetypt geldt voor het bedrijf dat toen op de kaart stond (oud: zonder zelfVoor = vergeten)
     if ((trek.klantZelf || trek.bedrijfZelf) && (trek.zelfVoor === undefined || trek.zelfVoor !== (naamActief || ""))) { trek.klantZelf = trek.bedrijfZelf = false; bewaarTrek(); }
     // Geen bedrijf op de kaart: het bedrijf waar de eerste lijn bij hoort
-    const wie = naamActief || (() => { for (const l of trek.lijnen) { const e = eigenaarBij(lijnMidden(l)); if (e) return e.naam; } return ""; })();
+    const wie = naamActief || (() => { for (const l of trek.lijnen) { const e = eigenaarBij(lijnPunten(l)); if (e) return e.naam; } return ""; })();
     if (wie && !trek.klantZelf) trek.klant = wie;
     if (wie && !trek.bedrijfZelf) trek.bedrijf = plaatsVan(wie) || wie;
     if (!wie && !trek.klantZelf) trek.klant = "";

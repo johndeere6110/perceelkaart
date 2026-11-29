@@ -126,13 +126,18 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #paneelTrek .knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #paneelTrek .knoppen[hidden] { display: none; }
 #paneelTrek .keus .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-#trekLijst .pas { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 17px; margin-left: 8px; }
-#trekLijst .pas[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#trekLijst .pas, #trekLijst .oz { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 17px; margin-left: 0; }
+#trekLijst .pas[aria-pressed="true"], #trekLijst .oz[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #trekLijst li.bewerk { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 #paneelTrek .knoppen .btn { flex: 1 1 auto; }
-#trekLijst li { grid-template-columns: 1fr auto auto; }
+#trekLijst li { grid-template-columns: 1fr; }
+#trekLijst .trekonder { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+#trekLijst .trekonder .meta { flex: 1; min-width: 0; margin: 0; }
+#trekLijst .opzijrij { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+#trekLijst .opzijrij input { width: 6em; flex: none; }
+#trekLijst .opzijrij .btn { flex: none; min-height: 40px; font-size: 15px; padding: 0 12px; }
 #trekLijst li > div:first-child { flex: 1; min-width: 0; }
-#paneelTrek .trekkop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 96px 0 0; font-size: 13px; color: var(--muted); }
+#paneelTrek .trekkop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 0 0; font-size: 13px; color: var(--muted); }
 #paneelTrek .trekkop[hidden] { display: none; }
 #trekLijst .trekrij { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #trekLijst input { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; padding: 0 8px; }
@@ -579,7 +584,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 181</div>
+  <div class="voet" id="voetVersie">versie 182</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3270,7 +3275,7 @@ function start() {
     if (naamActief && !wijzigen) {
       const i = sel.findIndex(q => Perceel.bevatPunt(q.geometry, lon, lat));
       if (i >= 0) toonPerceel(i);
-      else say("Dit perceel hoort niet bij " + naamActief + ". Erbij zetten: tik eerst op de knop Percelen wijzigen en daarna weer op dit perceel.", true);
+      else say("Dit perceel hoort niet bij " + naamActief + ". Erbij zetten: tik eerst op de knop Percelen wijzigen en daarna weer op dit perceel. Alleen bekijken: tik Klaar met " + naamActief + ".", true);
       return;
     }
     // Tik in een perceel dat al gekozen is: weghalen, zonder internet
@@ -3896,7 +3901,7 @@ function start() {
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
   const trekLaag = L.layerGroup();
-  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "" }); };
+  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "" }); };
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
@@ -4072,9 +4077,9 @@ function start() {
       const iv = inp(l.veld, "Veld", v => { l.veld = v; }, TRIM_NAAM); iv.setAttribute("list", "trekVelden");
       iv.addEventListener("input", () => trekTelBij()); // telling en keuzelijst bijwerken (niet de hele lijst: dan valt een tik op × of ✎ weg)
       vk.append(iv, inp(l.naam, "Lijnnaam", v => { l.naam = v; }, TRIM_LIJN));
-      const m = el("div", "meta", l.pts ? "bocht · " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m (" + l.pts.length + " punten)"
+      const m = el("div", "meta", l.pts ? "bocht · " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m (" + l.pts.length + " punten)" + krapTxt(l.pts)
         : "koers " + k.koers.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "° · " + Math.round(k.afstand).toLocaleString("nl-NL") + " m");
-      const go = el("div"); go.append(vk, m);
+      const go = el("div", "trekonder"); go.append(m);
       const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Lijn weghalen");
       x.addEventListener("click", () => { trek.lijnen = trek.lijnen.filter(y => y !== l); bewaarTrek(); trekPaneel(); trekTeken(); });
       const kanPas = !l.pts || l.knopen, pas = el("button", "pas", trekEdit === l.id ? "✓" : "✎");
@@ -4082,13 +4087,121 @@ function start() {
       if (!kanPas) { pas.disabled = true; pas.title = "Bocht langs de rand: maak hem opnieuw of tik Andere kant om"; }
       pas.addEventListener("click", () => { if (trekEdit === l.id) { trekEdit = null; trekSay("Klaar met aanpassen."); } else { zetTrekModus(""); trekEdit = l.id; trekSay("Sleep de punten van " + l.naam + " op de kaart."); window.scrollTo(0, 0); } trekPaneel(); trekTeken(); });
       if (trekEdit === l.id) li.className = "bewerk";
-      li.append(go, pas, x); ul.appendChild(li);
+      const oz = el("button", "oz", "⇆"); oz.type = "button"; oz.title = "Opzij verschuiven"; oz.setAttribute("aria-label", "Lijn opzij verschuiven"); oz.setAttribute("aria-pressed", trekOpzij === l.id);
+      oz.addEventListener("click", () => { trekOpzij = trekOpzij === l.id ? null : l.id; trekPaneel(); if (trekOpzij) setTimeout(() => { const i = $("trekOpzijM"); if (i) i.focus(); }, 0); });
+      go.append(oz, pas, x); li.append(vk, go);
+      if (trekOpzij === l.id) li.appendChild(opzijRij(l));
+      ul.appendChild(li);
     });
     $("trekLeeg").hidden = trek.lijnen.length > 0;
     $("trekUitBox").hidden = !trek.lijnen.length;
     trekTelBij();
     let kanDelen = false; try { kanDelen = !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "x.zip", { type: "application/zip" })] })); } catch (e) {}
     $("trekDeel").hidden = !kanDelen;
+  }
+  // ---------- Lijn opzij (bijv. eerste spoor van de spuit: halve breedte + bufferstrook van de rand af) ----------
+  let trekOpzij = null; // id van de lijn waarvan de opzij-rij open is
+  // Lokaal in meters rond een punt
+  const lokaal = c0 => { const kx = 111320 * Math.cos(c0[1] * Math.PI / 180), ky = 110574; return { naar: c => [(c[0] - c0[0]) * kx, (c[1] - c0[1]) * ky], terug: p => [c0[0] + p[0] / kx, c0[1] + p[1] / ky] }; };
+  function herbemonster(P, stap) {
+    const uit = [P[0]]; let rest = 0;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = stap - rest;
+      while (t <= L) { uit.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); t += stap; }
+      rest = L - (t - stap);
+    }
+    const z = P[P.length - 1], y = uit[uit.length - 1];
+    if (Math.hypot(z[0] - y[0], z[1] - y[1]) > stap * 0.3) uit.push(z); else uit[uit.length - 1] = z;
+    return uit;
+  }
+  const afstPadM = (P, q) => { let d = Infinity; for (let k = 0; k + 1 < P.length; k++) { const a = P[k], b = P[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0; d = Math.min(d, Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1])); } return d; };
+  function snijpunt(a, b, c, e) {
+    const r = [b[0] - a[0], b[1] - a[1]], s2 = [e[0] - c[0], e[1] - c[1]], n = r[0] * s2[1] - r[1] * s2[0];
+    if (Math.abs(n) < 1e-12) return null;
+    const t = ((c[0] - a[0]) * s2[1] - (c[1] - a[1]) * s2[0]) / n, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / n;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + t * r[0], a[1] + t * r[1]] : null;
+  }
+  // Bocht d meter opzij (positief = rechts van de rijrichting). Aan de binnenkant van een krappe bocht (straal < d) bestaat de
+  // verschoven lijn niet: die stukken (te dicht bij de oude lijn, lussen) gaan eruit, daarna glad en om de 2 m een punt.
+  function bochtOpzij(pts, d) {
+    const L = lokaal(pts[0]), P = herbemonster(pts.map(L.naar), 1), n = P.length, k = 3, ad = Math.abs(d);
+    let Q = P.map((p, i) => {
+      const a = P[Math.max(0, i - k)], b = P[Math.min(n - 1, i + k)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+      return [p[0] + ty / l * d, p[1] - tx / l * d];
+    });
+    Q = Q.filter(q => afstPadM(P, q) >= ad - 0.3);
+    for (let ronde = 0; ronde < 50; ronde++) { // lussen eruit
+      let raak = null;
+      for (let i = 0; i + 1 < Q.length && !raak; i++) for (let j = Q.length - 2; j > i + 1; j--) { const x = snijpunt(Q[i], Q[i + 1], Q[j], Q[j + 1]); if (x) { raak = [i, j, x]; break; } }
+      if (!raak) break;
+      Q = Q.slice(0, raak[0] + 1).concat([raak[2]], Q.slice(raak[1] + 1));
+    }
+    if (Q.length < 2) return null;
+    for (let r = 0; r < 3; r++) Q = Q.map((q, i) => i === 0 || i === Q.length - 1 ? q : [(Q[i - 1][0] + 2 * q[0] + Q[i + 1][0]) / 4, (Q[i - 1][1] + 2 * q[1] + Q[i + 1][1]) / 4]);
+    return herbemonster(Q, 2).map(q => { const c = L.terug(q); return [Math.round(c[0] * 1e8) / 1e8, Math.round(c[1] * 1e8) / 1e8]; });
+  }
+  // Krapste bocht: kleinste straal (cirkel door punten 10 m voor en na; korter meten ziet elk knikje tussen twee punten als bocht)
+  function krapsteStraal(pts) {
+    const L = lokaal(pts[0]), K = 10; let min = Infinity, P = herbemonster(pts.map(L.naar), 1);
+    for (let r = 0; r < 4; r++) P = P.map((q, i) => i === 0 || i === P.length - 1 ? q : [(P[i - 1][0] + 2 * q[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * q[1] + P[i + 1][1]) / 4]); // knikjes tussen punten wat glad
+    for (let i = K; i + K < P.length; i++) {
+      const a = P[i - K], b = P[i], c = P[i + K], ab = Math.hypot(b[0] - a[0], b[1] - a[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]), ca = Math.hypot(a[0] - c[0], a[1] - c[1]);
+      const opp2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+      if (opp2 > 1e-6) min = Math.min(min, ab * bc * ca / (2 * opp2));
+    }
+    return min;
+  }
+  const breedteM = () => { const b = parseFloat(String(trek.breedte || "").replace(",", ".")); return b > 0 ? b : 3; };
+  function krapTxt(pts) {
+    const R = krapsteStraal(pts);
+    if (!isFinite(R) || R > 2000) return "";
+    const b = breedteM(), n = Math.floor(R / b);
+    const bt = String(b).replace(".", ",");
+    return " · krapste bocht ± " + Math.round(R).toLocaleString("nl-NL") + " m straal" + (n >= 30 ? "" : n === 0 ? ": te krap om met " + bt + " m naar de binnenkant te verschuiven" : ": aan de binnenkant daarvan gaat verschuiven met " + bt + " m na " + n + (n === 1 ? " gang" : " gangen") + " mis");
+  }
+  // Aan welke kant van de lijn ligt het perceel: +1 = rechts, -1 = links, 0 = weet niet
+  function perceelKant(l) {
+    const geoms = trekObjs().map(o => o.geom);
+    if (!naamActief) { const e = eigenaarBij(lijnPunten(l)); if (e) { const n = namen.find(x => x.naam === e.naam); (n && n.sel || []).forEach(q => q.geometry && geoms.push(q.geometry)); } }
+    if (!geoms.length) return 0;
+    const P = l.pts || [l.a, l.b]; let r = 0, li = 0;
+    for (let i = 0; i + 1 < P.length; i += Math.max(1, Math.floor(P.length / 12))) {
+      const m = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2], [ra] = Perceel.verschuifLijn(m, P[i + 1], 3), [lb] = Perceel.verschuifLijn(m, P[i + 1], -3);
+      if (geoms.some(g => Perceel.bevatPunt(g, ra[0], ra[1]))) r++;
+      if (geoms.some(g => Perceel.bevatPunt(g, lb[0], lb[1]))) li++;
+    }
+    return r > li ? 1 : li > r ? -1 : 0;
+  }
+  function lijnOpzij(l, d) {
+    const naam = (l.naam + " " + String(Math.abs(d)).replace(".", ",") + " m").slice(0, TRIM_LIJN);
+    let nw;
+    if (l.pts) { const pts = bochtOpzij(l.pts, d); if (!pts) return null; nw = { a: pts[0], b: pts[pts.length - 1], pts }; }
+    else { const [a, b] = Perceel.verschuifLijn(l.a, l.b, d); nw = { a, b }; }
+    const al = trek.lijnen.filter(x => x.veld === l.veld); let nm = naam, i = 2;
+    while (al.some(x => x.naam === nm)) nm = naam.slice(0, TRIM_LIJN - 4) + " (" + i++ + ")";
+    const uit = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), veld: l.veld, naam: nm }, nw);
+    trek.lijnen.splice(trek.lijnen.indexOf(l) + 1, 0, uit);
+    return uit;
+  }
+  function opzijRij(l) {
+    const r = el("div", "opzijrij"), kant = perceelKant(l);
+    const inp = el("input", "num"); inp.id = "trekOpzijM"; inp.type = "text"; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.placeholder = "m"; inp.value = trek.opzij || ""; inp.setAttribute("aria-label", "Hoeveel meter opzij");
+    inp.addEventListener("input", () => { trek.opzij = inp.value; store.set("kaartTrimble", Object.assign(store.get("kaartTrimble", {}), { opzij: inp.value })); });
+    const doe = teken => {
+      const d = parseFloat(String(inp.value).replace(",", "."));
+      if (!(d > 0) || d > 500) { trekSay("Vul in hoeveel meter opzij, bijv. 16,5.", true); inp.focus(); return; }
+      const nw = lijnOpzij(l, teken * d);
+      if (!nw) { trekSay("Zo ver opzij lukt bij deze bocht niet: de bocht is daar te krap.", true); return; }
+      trekOpzij = null; bewaarTrek(); trekPaneel(); trekTeken();
+      trekSay(nw.naam + " erbij: " + String(d).replace(".", ",") + " m " + (kant ? (teken === kant ? "naar binnen" : "naar buiten") : teken > 0 ? "naar rechts" : "naar links") + "." + (nw.pts ? krapTxt(nw.pts).replace(/^ · k/, " K") + (krapTxt(nw.pts) ? "." : "") : ""));
+    };
+    const k1 = el("button", "btn", kant ? "Naar binnen" : "Links"), k2 = el("button", "btn", kant ? "Naar buiten" : "Rechts");
+    k1.type = k2.type = "button";
+    k1.addEventListener("click", () => doe(kant ? kant : -1)); k2.addEventListener("click", () => doe(kant ? -kant : 1));
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") k1.click(); });
+    r.append(el("span", "", "Opzij"), inp, el("span", "", "m"), k1, k2);
+    if (!kant) r.appendChild(el("span", "meta", "(links/rechts gezien van A naar B)"));
+    return r;
   }
   // ---------- Experimenteel: bocht langs de perceelrand ----------
   var expBochten = !!store.get("kaartExpBochten", false), bochtStart = null, bochtAlt = null;
@@ -4288,7 +4401,7 @@ function start() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
-  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); }));
+  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); if (k === "breedte") trekPaneel(); }));
   $("trekAlle").addEventListener("click", () => {
     let erbij = 0, geen = 0;
     trekObjs().forEach(o => { const ab = abKantVan(o); if (!ab) { geen++; return; } if (trekErbij(ab[0], ab[1], o.naam, "AB-kant")) erbij++; });

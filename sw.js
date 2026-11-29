@@ -1,14 +1,14 @@
 // Perceelkaart service worker: nodig om als app te installeren, en de app zelf werkt ook zonder bereik.
 // PDOK-gegevens gaan er niet doorheen; percelen bewaart perceel.js zelf.
 // Kaarttegels: alleen als ze offline bewaard zijn (knop bij een naam), komen ze uit de eigen tegelcache.
-const CACHE = "perceelkaart-v187";
+const CACHE = "perceelkaart-v188";
 // Begint bewust niet met "perceelkaart-" of "zaaihulp-": die caches worden bij een update opgeruimd
 const TEGELS = "tegels-perceelkaart";
 const TEGEL = /^https:\/\/service\.pdok\.nl\/.*\/EPSG:3857\/\d+\/\d+\/\d+\.(png|jpeg)$/;
 const SHELL = ["./", "./index.html", "./installeren.html", "./vendor/qrcodejs/qrcode.min.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./perceel.js",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css", "./vendor/polygon-clipping/polygon-clipping.umd.min.js",
   "./fonts/barlow-latin-400-normal.woff2", "./fonts/barlow-latin-500-normal.woff2", "./fonts/barlow-latin-600-normal.woff2",
-  "./fonts/barlow-semi-condensed-latin-500-normal.woff2", "./fonts/barlow-semi-condensed-latin-700-normal.woff2", "./beheer.html", "./beheer.webmanifest"];
+  "./fonts/barlow-semi-condensed-latin-500-normal.woff2", "./fonts/barlow-semi-condensed-latin-700-normal.woff2", "./beheer.html", "./beheer.webmanifest", "./beheer-192.png", "./beheer-512.png", "./beheer-touch.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -46,13 +46,13 @@ async function toonBeheer() {
       const res = await fetch(cfg.url + "?beheer=" + encodeURIComponent(cfg.beheer) + "&berichten=" + (cfg.laatst || 0), { cache: "no-store" });
       const j = await res.json();
       for (const b of (j && j.berichten || []).slice(-4)) {
-        await self.registration.showNotification(b.titel || "Groepsbeheer", { body: b.tekst || "", tag: b.id, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./beheer.html" + (b.app ? "?app=" + encodeURIComponent(b.app) : "") } });
+        await self.registration.showNotification(b.titel || "Groepsbeheer", { body: b.tekst || "", tag: b.id, icon: "beheer-192.png", badge: "beheer-192.png", data: { url: "./beheer.html" + (b.app ? "?app=" + encodeURIComponent(b.app) : "") } });
         getoond++; cfg.laatst = Math.max(cfg.laatst || 0, b.t || 0);
       }
       if (getoond) await c.put("config", new Response(JSON.stringify(cfg), { headers: { "Content-Type": "application/json" } }));
     }
   } catch (err) {}
-  if (!getoond) await self.registration.showNotification("Perceelkaart-groep", { body: "Er is iets nieuws in de groep. Tik om te kijken.", tag: "pk-beheer", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./beheer.html" } });
+  if (!getoond) await self.registration.showNotification("Perceelkaart-groep", { body: "Er is iets nieuws in de groep. Tik om te kijken.", tag: "pk-beheer", icon: "beheer-192.png", badge: "beheer-192.png", data: { url: "./beheer.html" } });
 }
 self.addEventListener("notificationclick", e => {
   e.notification.close();

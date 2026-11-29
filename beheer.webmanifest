@@ -2,14 +2,14 @@
   "id": "/perceelkaart/beheer/",
   "name": "Groepsbeheer Perceelkaart",
   "short_name": "Groepsbeheer",
-  "description": "Wie doet mee met de Perceelkaart-groep: nieuwe telefoons toestaan of blokkeren",
+  "description": "Wie doet mee met de groepen van je apps: nieuwe telefoons toestaan of blokkeren",
   "start_url": "./beheer.html",
   "scope": "./beheer",
   "display": "standalone",
   "background_color": "#141912",
   "theme_color": "#2F5A2B",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "beheer-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "beheer-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Groepsbeheer: geel schild met een persoon en een vinkje (toegestaan), zelfde groen als de Perceelkaart.
+       Alles binnen de veilige cirkel (80 %) voor ronde/maskable iconen. -->
+  <rect width="512" height="512" fill="#2F5A2B"/>
+  <!-- schild -->
+  <path d="M256 92 L384 138 C384 252 342 342 256 404 C170 342 128 252 128 138 Z" fill="#E8B400" stroke="#1C2318" stroke-width="10" stroke-linejoin="round"/>
+  <!-- persoon -->
+  <circle cx="256" cy="200" r="40" fill="#1C2318"/>
+  <path d="M184 318 C184 268 214 246 256 246 C298 246 328 268 328 318 Z" fill="#1C2318"/>
+  <!-- vinkje rechtsonder -->
+  <circle cx="352" cy="352" r="62" fill="#8DBA6A" stroke="#2F5A2B" stroke-width="14"/>
+  <polyline points="322,352 344,375 384,330" fill="none" stroke="#12180F" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -610,7 +610,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 189</div>
+  <div class="voet" id="voetVersie">versie 190</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -2745,6 +2745,7 @@ function start() {
   let groepBasis = store.get("kaartGroepBasis", {});
   if (!groepBasis || typeof groepBasis !== "object" || !groepBasis.n) groepBasis = { bron: "", n: {} };
   const groepInfo = store.get("kaartGroepData", {}) || {};
+  let groepAlleenKijken = false; // beheerder heeft deze telefoon nog niet toegestaan, maar nieuwe telefoons mogen kijken
   let groepBezig = false, groepFout = "", groepWaarschuwing = "", groepLaatst = groepInfo.ts || 0, groepVan = groepInfo.van || {}, groepTimer = null, groepStil = false, groepNieuw = 0;
   const groepActief = () => !!(groep.aan && String(groep.naam || "").trim());
   const groepOk = () => !!(groepUrl() && groepActief() && String(groep.code || "").trim());
@@ -2798,9 +2799,23 @@ function start() {
     const deel = soort => metSoort(soort, () => { const k = n[KV] || {}, t = naamTot(n); return t.l || k.wat ? [(soort === "mest" ? "mest " : "") + (k.wat || ""), t.l ? hv(n, t.l) : "", gedaanTxt(t)].filter(x => x.trim()).join(" ") : ""; });
     return [n.naam, aantal + (aantal === 1 ? " perceel" : " percelen") + ", " + haTxt(haGeheel(lijst)) + " ha", deel("km"), deel("mest")].filter(Boolean).join(" · ");
   };
+  // Toestel kort omschreven, zodat de beheerder ziet wie er bij komt ("Android 14 · SM-S911B", "iPhone · iOS 18", "Windows · pc")
+  let toestelModel = "";
+  try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then(v => { toestelModel = String(v.model || "").trim(); }).catch(() => {}); } catch (e) {}
+  function toestelTxt() {
+    const ua = navigator.userAgent || "";
+    let m = /Android (\d+(\.\d+)?)/.exec(ua);
+    if (m) return ("Android " + m[1] + (toestelModel ? " · " + toestelModel : "")).slice(0, 60);
+    if (/iPhone|iPad/.test(ua)) { m = /OS (\d+)[_\d]* like Mac/.exec(ua); return (/iPad/.test(ua) ? "iPad" : "iPhone") + (m ? " · iOS " + m[1] : ""); }
+    if (/Macintosh/.test(ua)) return navigator.maxTouchPoints > 1 ? "iPad" : "Mac";
+    if (/Windows/.test(ua)) return "Windows · pc";
+    return /Linux/.test(ua) ? "Linux" : "onbekend";
+  }
+  const wieIk = () => ({ apparaat: groep.apparaat, naam: String(groep.naam || "").trim(), toestel: toestelTxt() });
   async function groepVraag(opts) {
     const ac = typeof AbortController === "function" ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 20000) : null;
-    try { const res = await fetch(groepUrl() + (opts ? "" : "?code=" + encodeURIComponent(groep.code.trim())), Object.assign({ signal: ac ? ac.signal : undefined, cache: "no-store" }, opts || {})); return await res.json(); }
+    const w = wieIk(), q = opts ? "" : "?code=" + encodeURIComponent(groep.code.trim()) + "&apparaat=" + encodeURIComponent(w.apparaat) + "&naam=" + encodeURIComponent(w.naam) + "&toestel=" + encodeURIComponent(w.toestel);
+    try { const res = await fetch(groepUrl() + q, Object.assign({ signal: ac ? ac.signal : undefined, cache: "no-store" }, opts || {})); return await res.json(); }
     finally { if (t) clearTimeout(t); }
   }
   // Is er hier iets veranderd sinds de vorige keer? (dan meteen bijwerken; anders wacht het tot de volgende ronde)
@@ -2827,7 +2842,11 @@ function start() {
       const bron = groepUrl() + "|" + groep.code.trim();
       if (groepBasis.bron !== bron) groepBasis = { bron, n: {}, m: {} }; // andere sheet of code: alles opnieuw samenvoegen
       const a = await groepVraag();
-      if (!a || !a.ok || !Array.isArray(a.rijen)) throw new Error(a && a.fout === "code" ? "code" : "server");
+      if (!a || !a.ok || !Array.isArray(a.rijen)) throw new Error(a && ["code", "wacht", "geblokkeerd", "kijken"].includes(a.fout) ? a.fout : "server");
+      groepAlleenKijken = !!a.alleenKijken;
+      // Stand van vóór het samenvoegen: lukt het versturen niet (of mag het nog niet), dan zetten we die terug voor wat niet
+      // verstuurd is. Anders denkt de app de volgende keer dat het al in de groep staat, en draait hij je wijziging terug.
+      const basisVoor = JSON.parse(JSON.stringify(groepBasis));
       const remote = {}, van = {};
       a.rijen.forEach(r => { if (r.soort !== "naam") return; let d = r.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } } if (d && typeof d.n === "string" && d.p) { remote[r.id] = d; van[r.id] = r.van || ""; } });
       // Samenvoegen (synchroon: wat je intussen aanpast, gaat de volgende keer mee)
@@ -2912,9 +2931,19 @@ function start() {
       binnen += metBinnen;
       zetNamen(); store.set("kaartGroepBasis", groepBasis);
       groepStil = false;
+      const herstel = lijst => {
+        lijst.forEach(r => {
+          const isM = String(r.id).startsWith("meting:"), doel = isM ? (groepBasis.m = groepBasis.m || {}) : groepBasis.n, oud = isM ? (basisVoor.m || {})[r.id] : basisVoor.n[r.id];
+          if (oud === undefined) delete doel[r.id]; else doel[r.id] = oud;
+        });
+        store.set("kaartGroepBasis", groepBasis);
+      };
+      if (groepAlleenKijken) { if (stuur.length) herstel(stuur); stuur.length = 0; } // nog niet toegestaan: niks versturen, wel bewaren
       for (let i = 0; i < stuur.length; i += 100) {
-        const b = await groepVraag({ method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ code: groep.code.trim(), rijen: stuur.slice(i, i + 100) }) });
-        if (!b || !b.ok) throw new Error(b && b.fout === "code" ? "code" : "server");
+        let b = null;
+        try { b = await groepVraag({ method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ code: groep.code.trim(), rijen: stuur.slice(i, i + 100) }, wieIk())) }); }
+        catch (e) { herstel(stuur.slice(i)); throw e; }
+        if (!b || !b.ok) { herstel(stuur.slice(i)); throw new Error(b && ["code", "wacht", "geblokkeerd", "kijken"].includes(b.fout) ? b.fout : "server"); }
       }
       stuur.forEach(r => { if (!r.weg) van[r.id] = r.van; });
       groepLaatst = Date.now(); groepVan = van; groepNieuw = binnen;
@@ -2923,7 +2952,13 @@ function start() {
       haalWacht();
     } catch (e) {
       groepStil = false;
-      groepFout = e && e.message === "code" ? "De groepscode klopt niet." : "Bijwerken lukte niet (geen verbinding of de groep is even niet bereikbaar). Later opnieuw.";
+      const f = e && e.message;
+      groepFout = f === "code" ? "De groepscode klopt niet."
+        : f === "wacht" ? "Wacht op goedkeuring van de beheerder: die heeft een melding gekregen. Zodra hij je toestaat, haalt de app de groep vanzelf op."
+        : f === "geblokkeerd" ? "Deze telefoon mag niet (meer) meedoen met de groep. Vraag het de beheerder."
+        : f === "kijken" ? "Je mag nog alleen kijken: wat je hier verandert gaat pas naar de groep als de beheerder je toestaat."
+        : "Bijwerken lukte niet (geen verbinding of de groep is even niet bereikbaar). Later opnieuw.";
+      if (f === "wacht" || f === "geblokkeerd") groepAlleenKijken = false;
     }
     groepBezig = false; renderGroep();
   }
@@ -2972,8 +3007,9 @@ function start() {
     if (!String(groep.code || "").trim()) { st.textContent = "Vul de groepscode in (of open de groepslink die je kreeg)."; st.className = "hint warn"; return; }
     const tijd = groepLaatst ? new Date(groepLaatst).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
     const wacht = namen.reduce((t, n) => t + (n.wacht || []).length, 0);
-    if (groepFout || groepWaarschuwing) st.className = "hint warn";
+    if (groepFout || groepWaarschuwing || groepAlleenKijken) st.className = "hint warn";
     st.textContent = groepBezig ? "Bezig met bijwerken…" : (groepFout ? groepFout + " " : "") + (groepWaarschuwing ? groepWaarschuwing + " " : "") +
+      (groepAlleenKijken && !groepFout ? "Alleen kijken: de beheerder heeft je nog niet toegestaan. Wat je hier verandert blijft op deze telefoon en gaat mee zodra je toegestaan bent. " : "") +
       (groepLaatst ? "Bijgewerkt " + tijd + ": " + namen.length + (namen.length === 1 ? " bedrijf" : " bedrijven") + (metingen.length ? " en " + metingen.length + (metingen.length === 1 ? " meting" : " metingen") : "") + " in de groep." + (groepNieuw ? " " + groepNieuw + (groepNieuw === 1 ? " bedrijf" : " bedrijven") + " bijgewerkt uit de groep." : "") : "Nog niet bijgewerkt.") +
       (wacht ? " " + wacht + (wacht === 1 ? " perceel wordt" : " percelen worden") + " nog opgehaald." : "");
   }

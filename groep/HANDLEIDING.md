@@ -62,3 +62,45 @@ telefoon zelf), offline kaarten en de instellingen (spuitbreedte, tank enz.).
   Zo blijft de URL hetzelfde.
 - **Code veranderen:** pas `GROEPSCODE` aan bij de scripteigenschappen. Iedereen moet dan de nieuwe code invullen
   (of een nieuwe groepslink krijgen).
+
+## Groepsbeheer: wie doet er mee (toestaan, alleen kijken, blokkeren)
+Elke telefoon (eigenlijk elke installatie van de app) heeft een eigen nummer. Het script houdt in het blad **apparaten**
+bij wie er met de groep praat, met een status:
+- **toegestaan**: doet gewoon mee;
+- **wacht**: nieuwe telefoon, nog niet door jou toegestaan. Krijgt niks en kan niks (of: alleen kijken, zie hieronder);
+- **geblokkeerd**: krijgt niks meer en kan niks meer.
+
+Wie de app wist en opnieuw installeert, krijgt een nieuw nummer en komt dus weer op **wacht**. Daarom werkt het
+pas echt met goedkeuren: alleen de groepscode is dan niet meer genoeg om bij de klantgegevens te komen.
+
+### Eenmalig instellen (bestaande groep)
+1. Open de sheet → **Uitbreidingen → Apps Script**. Vervang alles door de nieuwe [`apps-script.gs`](apps-script.gs) en sla op.
+2. **Projectinstellingen** (tandwiel) → **Scripteigenschappen** → **Scripteigenschap toevoegen**:
+   - Eigenschap: `BEHEERCODE`
+   - Waarde: een code die alleen jij weet, minstens 6 tekens en **anders dan de groepscode**. Geef hem aan niemand.
+3. Terug naar de editor, kies bovenin de functie **beheerInstellen** en klik **Uitvoeren**. Google vraagt opnieuw
+   toestemming (nu ook voor mail versturen en voor externe verzoeken, nodig voor de pushmelding): kies je account →
+   *Geavanceerd* → *Ga naar … (onveilig)* → *Toestaan*. Er komt een blad **apparaten** bij met iedereen die al meedeed.
+4. **Implementeren → Implementaties beheren** → potloodje bij de bestaande implementatie → bij *Versie* **Nieuwe versie**
+   → **Implementeren**. Zo blijft de URL hetzelfde en hoeft niemand iets te doen. (Niet *Nieuwe implementatie*: dan
+   krijg je een nieuwe URL.)
+
+### De beheerapp
+- Open op je eigen telefoon **https://johndeere6110.github.io/perceelkaart/beheer.html**, vul de beheercode in en zet
+  hem op je beginscherm (Android: ⋮ → *Toevoegen aan startscherm*; iPhone: Deel → *Zet op beginscherm*). Het is een
+  eigen appje (**Groepsbeheer**), los van de Perceelkaart.
+- **Meldingen aan**: je krijgt een melding als er een nieuwe telefoon bij komt. Op een iPhone kan dat alleen vanuit
+  het appje op het beginscherm. Daarnaast krijg je een mail (uit te zetten in de beheerapp).
+- Bovenaan staat wie er **wacht**, met **Toestaan** en **Blokkeren**. Daaronder iedereen die toegestaan of geblokkeerd is.
+- **Nieuwe telefoons: Niks / Alleen kijken.** Standaard *Niks*. Weet je dat je even geen tijd hebt, zet hem dan op
+  *Alleen kijken*: nieuwe telefoons zien de bedrijven dan al, maar wat ze veranderen blijft op hun telefoon tot jij ze
+  toestaat (dan gaat het alsnog mee).
+
+### Overgangstijd
+Na het overstappen komen de eerste 14 dagen ook onbekende telefoons vanzelf op **toegestaan**: zo wordt niemand die
+al meedeed (maar nog niks had veranderd) ineens buitengesloten. Je krijgt wel per telefoon een melding. Doet iedereen
+weer mee, tik dan in de beheerapp op **Overgang nu stoppen**.
+
+### Met de hand
+In het blad **apparaten** kun je de kolom *status* ook zelf veranderen (toegestaan, wacht of geblokkeerd). Een rij
+weghalen mag: komt die telefoon terug, dan staat hij weer bij de nieuwe telefoons.

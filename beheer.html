@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Groepsbeheer</title>
+<meta name="theme-color" content="#2F5A2B">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="beheer.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Groepsbeheer">
+<style>
+/* Groepsbeheer van de Perceelkaart: alleen voor de beheerder (werkt met de BEHEERCODE uit het groepsscript) */
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+:root {
+  --bg: #E9EDE6; --surface: #F8FAF6; --ink: #1C2318; --muted: #5B6653; --line: #C9D1C2;
+  --accent: #2F5A2B; --accent-ink: #F3F7EF; --warn: #A3401F; --wacht: #B7791F;
+  color-scheme: light; box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141912; --surface: #1D241A; --ink: #E6ECE0; --muted: #9BA892; --line: #34402F;
+    --accent: #8DBA6A; --accent-ink: #12180F; --warn: #F08A5F; --wacht: #E8B400; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141912; --surface: #1D241A; --ink: #E6ECE0; --muted: #9BA892; --line: #34402F;
+  --accent: #8DBA6A; --accent-ink: #12180F; --warn: #F08A5F; --wacht: #E8B400; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.4 "Barlow", system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { font-size: 24px; margin: 4px 0 0; }
+h2 { font-size: 18px; margin: 0 0 6px; }
+.sub { color: var(--muted); margin-bottom: 14px; }
+.kaart { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.kaart.wacht { border-color: var(--wacht); border-width: 2px; }
+.meta { color: var(--muted); font-size: 14px; }
+.hint { margin-top: 8px; font-size: 15px; color: var(--muted); min-height: 1em; }
+.hint.warn { color: var(--warn); }
+.btn { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 16px "Barlow", system-ui, sans-serif; padding: 0 14px; cursor: pointer; }
+.btn.hoofd { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.rood { color: var(--warn); border-color: var(--warn); }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .5; }
+.rij { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+input[type=password], input[type=text] { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: 16px "Barlow", system-ui, sans-serif; padding: 0 10px; }
+ul.lijst { list-style: none; margin: 0; padding: 0; }
+ul.lijst li { border-top: 1px solid var(--line); padding: 10px 0; }
+ul.lijst li:first-child { border-top: 0; }
+.naam { font-weight: 600; font-size: 17px; }
+.teller { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 999px; padding: 0 6px; background: var(--wacht); color: #12180F; font-weight: 600; font-size: 14px; margin-left: 6px; }
+.leeg { color: var(--muted); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Groepsbeheer</h1>
+  <div class="sub">Perceelkaart-groep: wie doet er mee</div>
+
+  <section class="kaart" id="inlog" hidden>
+    <h2>Beheercode</h2>
+    <div class="meta">De beheercode staat in het groepsscript (Scripteigenschappen → BEHEERCODE). Hij blijft alleen op deze telefoon.</div>
+    <div class="rij"><input type="password" id="code" autocomplete="off" placeholder="Beheercode" aria-label="Beheercode"></div>
+    <div class="rij"><button type="button" class="btn hoofd" id="bInlog">Openen</button></div>
+    <div class="hint" id="inlogHint"></div>
+  </section>
+
+  <div id="beheer" hidden>
+    <div class="rij"><button type="button" class="btn" id="bVernieuw">Vernieuwen</button><span class="meta" id="tijd"></span></div>
+    <div class="hint" id="hint"></div>
+
+    <section class="kaart wacht" id="wachtBox">
+      <h2>Wachten op jou<span class="teller" id="wachtTel">0</span></h2>
+      <ul class="lijst" id="wachtLijst"></ul>
+    </section>
+
+    <section class="kaart" id="overgangBox" hidden>
+      <h2>Overgangstijd</h2>
+      <div class="meta" id="overgangTxt"></div>
+      <div class="rij"><button type="button" class="btn" id="bOvergang">Overgang nu stoppen</button></div>
+    </section>
+
+    <section class="kaart">
+      <h2>Nieuwe telefoons</h2>
+      <div class="meta">Wat mag een nieuwe telefoon zolang jij hem nog niet hebt toegestaan?</div>
+      <div class="rij"><button type="button" class="btn" id="bNiks" aria-pressed="false">Niks</button><button type="button" class="btn" id="bKijken" aria-pressed="false">Alleen kijken</button></div>
+      <div class="meta" id="nieuwTxt" style="margin-top:6px"></div>
+      <div class="rij"><button type="button" class="btn" id="bMail" aria-pressed="false">Mail: aan</button><span class="meta">bij een nieuwe telefoon, naar het Google-account van de sheet</span></div>
+    </section>
+
+    <section class="kaart">
+      <h2>Meldingen op deze telefoon</h2>
+      <div class="meta" id="pushTxt">Krijg een melding als er een nieuwe telefoon bij de groep komt.</div>
+      <div class="rij"><button type="button" class="btn hoofd" id="bPush">Meldingen aan</button><button type="button" class="btn" id="bTest" hidden>Testmelding</button></div>
+      <div class="hint" id="pushHint"></div>
+    </section>
+
+    <section class="kaart">
+      <h2>Toegestaan<span class="meta" id="okTel"></span></h2>
+      <ul class="lijst" id="okLijst"></ul>
+    </section>
+
+    <section class="kaart" id="blokBox">
+      <h2>Geblokkeerd<span class="meta" id="blokTel"></span></h2>
+      <ul class="lijst" id="blokLijst"></ul>
+    </section>
+
+    <div class="rij" style="margin-top:20px"><button type="button" class="btn" id="bUit">Beheercode vergeten op deze telefoon</button></div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  // Zelfde groep als de app (GROEP_URL_VAST in index.html)
+  const GROEP_URL = "https://script.google.com/macros/s/AKfycbwvpJ9aJ9BlLKfXnX-a8X6Hk7NOIiJP6vvBKVMMVMqVA5obgfalAXxWQtTRpVGwgNUptQ/exec";
+  const SLEUTEL = "pkBeheer"; // eigen sleutel: niet kaart* (gaat anders mee in de back-up van de app)
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, tekst) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; };
+  const lees = () => { try { return JSON.parse(localStorage.getItem(SLEUTEL) || "{}") || {}; } catch (e) { return {}; } };
+  const schrijf = o => { try { localStorage.setItem(SLEUTEL, JSON.stringify(o)); } catch (e) {} };
+  let code = lees().code || "", stand = null, bezig = false, swReg = null;
+  const zeg = (t, warn, id) => { const h = $(id || "hint"); h.textContent = t || ""; h.className = "hint" + (warn ? " warn" : ""); };
+  // Twee keer tikken voor iets wat je niet per ongeluk wilt (geen confirm())
+  function armed(b, tekst) {
+    if (b.dataset.armed) { clearTimeout(+b.dataset.armed); delete b.dataset.armed; b.textContent = b.dataset.tekst; return true; }
+    b.dataset.tekst = b.textContent; b.textContent = tekst;
+    b.dataset.armed = setTimeout(() => { delete b.dataset.armed; b.textContent = b.dataset.tekst; }, 4000);
+    return false;
+  }
+  async function vraag(body) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+    try {
+      const res = await fetch(GROEP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ beheer: code }, body)), signal: ac.signal, cache: "no-store" });
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+  const tijdTxt = ms => {
+    if (!ms) return "nooit";
+    const d = Date.now() - ms;
+    if (d < 90 * 1000) return "net";
+    if (d < 3600 * 1000) return Math.round(d / 60000) + " min geleden";
+    if (d < 36 * 3600 * 1000) return Math.round(d / 3600000) + " uur geleden";
+    return new Date(ms).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  };
+  async function doe(body, melding) {
+    if (bezig) return;
+    bezig = true; $("bVernieuw").disabled = true;
+    try {
+      const sub = await pushSub();
+      const a = await vraag(Object.assign({ endpoint: sub ? sub.endpoint : "" }, body));
+      if (!a || !a.ok) {
+        if (a && (a.fout === "beheercode" || a.fout === "geenbeheercode")) {
+          code = ""; schrijf({}); toon();
+          zeg(a.fout === "geenbeheercode" ? "In het groepsscript staat nog geen BEHEERCODE (zie de handleiding)." : "Deze beheercode klopt niet.", true, "inlogHint");
+          return;
+        }
+        throw new Error(a && a.fout || "server");
+      }
+      stand = a; teken(); if (melding) zeg(melding);
+      $("tijd").textContent = "bijgewerkt " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      zeg("Lukte niet (geen verbinding, of het groepsscript is nog niet bijgewerkt naar de versie met beheer). Probeer het zo nog eens.", true);
+    } finally { bezig = false; $("bVernieuw").disabled = false; }
+  }
+  function rij(a) {
+    const li = el("li");
+    li.appendChild(el("div", "naam", a.naam || "(geen naam)"));
+    const m = [a.toestel || "toestel onbekend", "erbij " + tijdTxt(a.eerst), "laatst " + tijdTxt(a.laatst)];
+    if (a.namen) m.push(a.namen + (a.namen === 1 ? " bedrijf" : " bedrijven") + " als laatste aangepast");
+    if (a.opmerking) m.push(a.opmerking);
+    li.appendChild(el("div", "meta", m.join(" · ")));
+    const r = el("div", "rij");
+    const knop = (tekst, cls, status) => { const b = el("button", "btn " + cls, tekst); b.type = "button"; b.addEventListener("click", () => doe({ actie: "zet", apparaat: a.apparaat, status }, (a.naam || "Telefoon") + ": " + (status === "toegestaan" ? "toegestaan." : status === "geblokkeerd" ? "geblokkeerd." : "weer op wacht."))); return b; };
+    if (a.status !== "toegestaan") r.appendChild(knop("Toestaan", "hoofd", "toegestaan"));
+    if (a.status !== "geblokkeerd") r.appendChild(knop("Blokkeren", "rood", "geblokkeerd"));
+    if (a.status !== "wacht") {
+      const w = el("button", "btn", "Weghalen"); w.type = "button";
+      w.addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; doe({ actie: "weg", apparaat: a.apparaat }, (a.naam || "Telefoon") + " weggehaald. Komt hij terug, dan staat hij weer bij nieuwe telefoons."); });
+      r.appendChild(w);
+    }
+    li.appendChild(r);
+    return li;
+  }
+  function teken() {
+    if (!stand) return;
+    const l = stand.apparaten || [], per = s => l.filter(a => a.status === s).sort((x, y) => (y.laatst || 0) - (x.laatst || 0));
+    const vul = (id, lijst, leeg) => { const ul = $(id); ul.innerHTML = ""; lijst.forEach(a => ul.appendChild(rij(a))); if (!lijst.length) ul.appendChild(el("li", "leeg", leeg)); };
+    const w = per("wacht");
+    $("wachtTel").textContent = w.length; $("wachtBox").hidden = !w.length;
+    vul("wachtLijst", w, "Niemand.");
+    vul("okLijst", per("toegestaan"), "Nog niemand.");
+    const b = per("geblokkeerd"); $("blokBox").hidden = !b.length; vul("blokLijst", b, "Niemand.");
+    $("okTel").textContent = " (" + per("toegestaan").length + ")"; $("blokTel").textContent = " (" + b.length + ")";
+    $("bNiks").setAttribute("aria-pressed", stand.nieuw !== "kijken"); $("bKijken").setAttribute("aria-pressed", stand.nieuw === "kijken");
+    $("nieuwTxt").textContent = stand.nieuw === "kijken" ? "Nu: nieuwe telefoons zien de bedrijven al, maar kunnen niks veranderen tot jij ze toestaat. Handig als je even geen tijd hebt." : "Nu: nieuwe telefoons zien niks en kunnen niks tot jij ze toestaat.";
+    $("bMail").setAttribute("aria-pressed", !!stand.mail); $("bMail").textContent = "Mail: " + (stand.mail ? "aan" : "uit");
+    const og = stand.overgangTot > (stand.nu || Date.now());
+    $("overgangBox").hidden = !og;
+    if (og) $("overgangTxt").textContent = "Tot " + new Date(stand.overgangTot).toLocaleDateString("nl-NL", { day: "numeric", month: "long" }) + " komen telefoons die al meededen (en oudere app-versies) vanzelf op toegestaan, zodat niemand ineens buitengesloten wordt. Je krijgt wel een melding per telefoon. Doet iedereen weer mee, dan kun je de overgang stoppen.";
+    pushTeken();
+    document.title = (w.length ? "(" + w.length + ") " : "") + "Groepsbeheer";
+  }
+  // ---------- Pushmeldingen ----------
+  const kanPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const iosBrowser = () => /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
+  async function reg() {
+    if (!("serviceWorker" in navigator)) return null;
+    if (!swReg) swReg = await navigator.serviceWorker.register("sw.js", { scope: "./beheer" }).catch(() => null);
+    return swReg;
+  }
+  async function pushSub() { try { const r = await reg(); return r && r.pushManager ? await r.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  const b64uBytes = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  async function pushConfig(laatst) {
+    try { const c = await caches.open("pk-beheer-push"); await c.put("config", new Response(JSON.stringify({ url: GROEP_URL, beheer: code, laatst: laatst || Date.now() }), { headers: { "Content-Type": "application/json" } })); } catch (e) {}
+  }
+  async function pushTeken() {
+    const sub = await pushSub(), aan = !!(sub && stand && stand.aangemeld);
+    $("bPush").textContent = aan ? "Meldingen uit" : "Meldingen aan"; $("bPush").className = "btn" + (aan ? "" : " hoofd"); $("bTest").hidden = !aan;
+    if (!kanPush()) { $("bPush").disabled = true; $("pushTxt").textContent = iosBrowser() ? "Op een iPhone kan dat alleen als je deze pagina eerst op je beginscherm zet: Deel (of ••• → Deel) → Zet op beginscherm, en hem daarvandaan opent." : "Deze browser kan geen meldingen geven. Je krijgt wel de mail."; return; }
+    $("pushTxt").textContent = aan ? "Aan: je krijgt een melding als er een nieuwe telefoon bij de groep komt." : "Krijg een melding als er een nieuwe telefoon bij de groep komt.";
+    if (aan) pushConfig(lees().laatst);
+  }
+  $("bPush").addEventListener("click", async () => {
+    const sub0 = await pushSub();
+    if (sub0 && stand && stand.aangemeld) {
+      await sub0.unsubscribe().catch(() => {});
+      await doe({ actie: "afmelden", endpoint: sub0.endpoint }, "Meldingen uit.");
+      return;
+    }
+    try {
+      if (!stand || !stand.vapid) throw new Error("geen sleutel");
+      const toestemming = await Notification.requestPermission();
+      if (toestemming !== "granted") { zeg("Meldingen zijn niet toegestaan. Zet ze aan in de instellingen van de telefoon (bij deze app of de browser) en probeer het opnieuw.", true, "pushHint"); return; }
+      const r = await reg();
+      let sub = await r.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe().catch(() => {});
+      sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(stand.vapid) });
+      await pushConfig(Date.now());
+      await doe({ actie: "abonnement", abonnement: sub.toJSON(), endpoint: sub.endpoint }, "");
+      zeg("Meldingen aan. Tik op Testmelding om het te proberen.", false, "pushHint");
+    } catch (e) { zeg("Meldingen aanzetten lukte niet: " + ((e && e.message) || e) + ".", true, "pushHint"); }
+  });
+  $("bTest").addEventListener("click", () => { doe({ actie: "test" }, ""); zeg("Testmelding verstuurd: die komt binnen een paar seconden.", false, "pushHint"); });
+  // ---------- Knoppen ----------
+  $("bVernieuw").addEventListener("click", () => doe({}, ""));
+  $("bNiks").addEventListener("click", () => doe({ actie: "instelling", nieuw: "wacht" }, "Nieuwe telefoons zien niks tot jij ze toestaat."));
+  $("bKijken").addEventListener("click", () => doe({ actie: "instelling", nieuw: "kijken" }, "Nieuwe telefoons mogen alvast kijken (niks veranderen) tot jij ze toestaat."));
+  $("bMail").addEventListener("click", () => doe({ actie: "instelling", mail: stand && stand.mail ? "nee" : "ja" }, ""));
+  $("bOvergang").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens: overgang stoppen")) return; doe({ actie: "overgangStop" }, "Overgang gestopt: nieuwe telefoons moeten nu door jou toegestaan worden."); });
+  $("bUit").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; code = ""; schrijf({}); stand = null; toon(); });
+  $("bInlog").addEventListener("click", () => { const c = $("code").value.trim(); if (!c) { zeg("Vul de beheercode in.", true, "inlogHint"); return; } code = c; schrijf({ code }); toon(); doe({}, ""); });
+  $("code").addEventListener("keydown", e => { if (e.key === "Enter") $("bInlog").click(); });
+  function toon() { $("inlog").hidden = !!code; $("beheer").hidden = !code; if (!code) setTimeout(() => $("code").focus(), 0); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && code) doe({}, ""); });
+  toon();
+  if (code) doe({}, "");
+  reg();
+})();
+</script>
+</body>
+</html>

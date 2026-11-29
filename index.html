@@ -81,8 +81,10 @@ header h1 { margin: 0; font: 700 22px "Barlow Semi Condensed", "Barlow", system-
 .namen { margin-top: 8px; }
 .tabs { display: flex; gap: 4px; margin: -4px 0 12px; border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1; min-width: 0; padding: 0 2px; min-height: 46px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: 600 17px "Barlow", system-ui, sans-serif; }
+.tabs button[hidden] { display: none; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 @media (max-width: 480px) { .tabs button { font-size: 15px; } }
+@media (max-width: 420px) { .tabs.vijf button { font-size: 14px; letter-spacing: -0.01em; } }
 #paneelNamen .lbl2 { margin-top: 4px; }
 #namenHint:empty { display: none; }
 .groep { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -389,6 +391,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <button type="button" role="tab" id="tabNamen" aria-selected="false">Bedrijven</button>
     <button type="button" role="tab" id="tabKm" aria-selected="false">Bemesten</button>
     <button type="button" role="tab" id="tabMet" aria-selected="false">Meten</button>
+    <button type="button" role="tab" id="tabTrek" aria-selected="false" hidden>AB‑lijnen</button>
   </div>
   <div id="paneelPerc">
   <div class="row mijnrij">
@@ -477,7 +480,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <div class="vk tankrij"><label for="kmTank" id="kmTankLbl">Tank (l)</label><input id="kmTank" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="bijv. 3000"></div>
   </div>
   <div id="paneelTrek" hidden>
-    <div class="instkop"><h2>AB-lijnen exporteren</h2><button type="button" class="btn" id="trekTerug">Terug</button></div>
+    <div class="instkop"><h2>AB-lijnen voor de trekker</h2><button type="button" class="btn" id="trekTerug" hidden>Terug</button></div>
     <div class="hint" id="trekHint">Voor de trekker (Trimble FmX). Zet de lijnen hieronder in de lijst en exporteer ze in één keer.</div>
     <div class="advice vrij trek">
       <div class="vrow"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
@@ -578,10 +581,11 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       </details>
     </div>
     <div class="blok">
-      <div class="lbl2">Experimenteel</div>
-      <div class="meta">Bochten voor de trekker (Trimble FmX): een lijn die de rand van een perceel volgt. Nog niet op de trekker getest.</div>
-      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bExpBocht">Bochten maken</button><button type="button" class="btn" id="bExpUit" hidden>Bochten verbergen</button></div>
-      <div class="lbl2" style="margin-top:14px">Tekening over de kaart</div>
+      <div class="lbl2">Expert</div>
+      <div class="meta">Lijnen voor de trekker (Trimble FmX): AB-lijnen en bochten maken, verschuiven en op de USB-stick zetten. Aan = een eigen tabblad AB-lijnen. Geldt alleen voor dit apparaat.</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bExpert" aria-pressed="false">Expert: uit</button></div>
+      <div class="lbl2" style="margin-top:14px">Experimenteel</div>
+      <div class="lbl2" style="margin-top:6px">Tekening over de kaart</div>
       <div class="meta" id="tekInfo">Een tekening (bijv. een groenplan) als kaartlaag over de luchtfoto. Laad een .kaartlaag-bestand; het blijft alleen op dit apparaat en werkt ook zonder internet.</div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bTekLaad">Tekening laden</button><button type="button" class="btn" id="bTekAan" aria-pressed="true" hidden>Tekening: aan</button><button type="button" class="btn" id="bTekWeg" hidden>Weghalen</button></div>
       <div class="vk" id="tekDoorRij" hidden><label for="tekDoor">Zichtbaarheid</label><input type="range" id="tekDoor" min="15" max="100" step="5" value="75"></div>
@@ -598,7 +602,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 187</div>
+  <div class="voet" id="voetVersie">versie 188</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -824,6 +828,10 @@ function start() {
   const stijl = () => ({ color: getComputedStyle(document.documentElement).getPropertyValue("--hl").trim() || "#E8B400", weight: 3, fillOpacity: .2 });
   // Bron van de perceelgrenzen: BRP-gewasperceel (ingetekend) of referentieperceel (RVO, uit de BGT)
   let bronRef = store.get("kaartBronRef", false);
+  // Expert (Instellingen): de lijnen voor de trekker (tabblad AB-lijnen, bochten). Vroeg gezet: het bedrijf-paneel gebruikt het al.
+  // Bestaande gebruikers met bochten aan of lijnen in de lijst: vanzelf aan.
+  var expert = store.get("kaartExpert", null);
+  if (typeof expert !== "boolean") expert = !!store.get("kaartExpBochten", false) || (store.get("kaartTrekLijnen", []) || []).length > 0;
   const zetBron = () => {
     $("bBron").setAttribute("aria-pressed", bronRef);
     $("bBron").textContent = "Grenzen: " + (bronRef ? "referentieperceel (BGT)" : "BRP-gewasperceel");
@@ -3022,13 +3030,13 @@ function start() {
     if (t === "inst" && was !== "inst") tabVoorInst = was;
     if (t === "trek" && was !== "trek" && was !== "inst") tabVoorTrek = was;
     [["perc", "tabPerc", "paneelPerc"], ["namen", "tabNamen", "paneelNamen"], ["km", "tabKm", "paneelKm"], ["met", "tabMet", "paneelMet"]].forEach(([k, tab, pan]) => { $(tab).setAttribute("aria-selected", k === t); $(pan).hidden = k !== t; });
-    $("paneelTrek").hidden = t !== "trek"; // AB-lijnen exporteren: geen eigen tabblad, open via het bedrijf of AB-lijn meten
+    $("paneelTrek").hidden = t !== "trek"; $("tabTrek").setAttribute("aria-selected", t === "trek"); // tabblad AB-lijnen (alleen met Expert aan)
     $("paneelInst").hidden = t !== "inst"; $("bInst").setAttribute("aria-expanded", t === "inst");
     // Bemesten en Meten hebben een eigen kaartlaag: de gewone lagen (percelen op de kaart, sporen) dan even weg
     if (was === t) return;
     // Trekker: lijnen op de kaart; tikken op de kaart zet A en B (de gewone lagen blijven)
     if (t === "trek") { if (vrijModus) setVrij(false); if (abModus) setAB(false); if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); trekLaag.addTo(map); trekPaneel(); trekTeken(); }
-    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat bij AB-lijnen exporteren."); } map.removeLayer(trekLaag); trekModus = ""; trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
+    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); trekModus = ""; trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
     const eigen = x => x === "km" || x === "met";
     if (was === "km") map.removeLayer(kmLaag);
     if (was === "met") map.removeLayer(metLaag);
@@ -3041,6 +3049,7 @@ function start() {
   $("tabNamen").addEventListener("click", () => toonTab("namen"));
   $("tabKm").addEventListener("click", () => toonTab("km"));
   $("tabMet").addEventListener("click", () => toonTab("met"));
+  $("tabTrek").addEventListener("click", () => toonTab("trek"));
   $("trekTerug").addEventListener("click", () => toonTab(tabVoorTrek));
   // Tandwiel rechtsboven: instellingen open/dicht (dicht = terug naar het tabblad van daarvoor)
   $("bInst").addEventListener("click", () => { if (tabNu === "inst") toonTab(tabVoorInst); else { toonTab("inst"); renderGroep(); } });
@@ -3193,7 +3202,7 @@ function start() {
         wijzigen = !wijzigen; (uitgelicht.clear(), keuzeVolg.length = 0); teken();
         say(wijzigen ? "Tik percelen aan om ze toe te voegen of weg te halen." : "Klaar met wijzigen. " + naamActief + " is bewaard.");
       }, wijzigen));
-      r.appendChild(kn("AB-lijnen exporteren", () => { toonTab("trek"); window.scrollTo(0, 0); }));
+      if (expert) r.appendChild(kn("AB-lijnen exporteren", () => { toonTab("trek"); window.scrollTo(0, 0); }));
       const nA = namen.find(x => x.naam === naamActief), e = nA && erfSchoon(nA.erf);
       if (e) {
         const a = document.createElement("a"); a.className = "btn"; a.id = "erfRoute"; a.href = erfRoute(e); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Route naar de boerderij";
@@ -4078,7 +4087,7 @@ function start() {
     $("trekUitleg").innerHTML = (n ? "<b>Rand</b>: per perceel een lijn op de langste rechte kant (of de kant / AB-lijn die je bij Percelen koos). " : "") +
       (n ? "<b>Kanten aantikken</b>: tik bij een kant van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten ? "<b>Zelf tikken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf tikken</b>: tik A en B op de kaart.") +
-      (expBochten && n ? " <b>Rand volgen</b> (experimenteel): tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
+      (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
@@ -4298,7 +4307,7 @@ function start() {
   $("trekMachErbij").addEventListener("click", () => { machines.push({ naam: "", breedte: null, rondes: 1 }); store.set("kaartMachines", machines); machTeken(); const r = $("trekMach").lastElementChild; if (r) r.querySelector("input").focus(); });
   machTeken();
   // ---------- Experimenteel: bocht langs de perceelrand ----------
-  var expBochten = !!store.get("kaartExpBochten", false), bochtStart = null, bochtAlt = null;
+  var expBochten = expert, bochtStart = null, bochtAlt = null;
   const padLengte = pts => pts.slice(1).reduce((t, p, j) => t + Perceel.koers(pts[j], p).afstand, 0);
   // Buitenrand (van het grootste deel) zonder dubbel eindpunt
   function randRing(geom) {
@@ -4579,10 +4588,15 @@ function start() {
   $("tekDoor").addEventListener("input", e => { const st = tekStand(); st.door = +e.target.value; store.set("kaartTekeningStand", st); if (tekLaag) tekLaag.setOpacity(st.door / 100); });
   $("bTekWeg").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; Opslag.removeItem("kaartTekening"); tekToon(false); $("tekHint").textContent = "Tekening weggehaald."; });
   tekToon(false);
-  const zetExp = aan => { expBochten = aan; store.set("kaartExpBochten", aan); $("bExpUit").hidden = !aan; };
-  $("bExpUit").hidden = !expBochten;
-  $("bExpBocht").addEventListener("click", () => { zetExp(true); toonTab("trek"); window.scrollTo(0, 0); if (trekModus !== "bocht") zetTrekModus("bocht"); trekSay("Experimenteel: tik een beginpunt op de rand van een perceel, dan het eindpunt. De bocht komt in de lijst bij de AB-lijnen."); });
-  $("bExpUit").addEventListener("click", () => { zetExp(false); say("Bochten verborgen. Bochten die al in de lijst staan blijven staan."); });
+  // Expert (Instellingen): tabblad AB-lijnen, knoppen naar de trekker bij het bedrijf en bij AB-lijn meten, bochten. Alleen dit apparaat.
+  function zetExpert(aan, melden) {
+    expert = expBochten = aan; store.set("kaartExpert", aan);
+    $("tabTrek").hidden = !aan; document.querySelector(".tabs").classList.toggle("vijf", aan); $("bExpert").setAttribute("aria-pressed", aan); $("bExpert").textContent = "Expert: " + (aan ? "aan" : "uit");
+    if (!aan && tabNu === "trek") toonTab(tabVoorTrek && tabVoorTrek !== "trek" ? tabVoorTrek : "perc");
+    if (melden) say(aan ? "Expert aan: het tabblad AB-lijnen staat naast Meten." : "Expert uit. Lijnen die al in de lijst staan blijven bewaard.");
+  }
+  $("bExpert").addEventListener("click", () => { zetExpert(!expert, true); teken(); });
+  zetExpert(expert, false);
   $("trekTik").addEventListener("click", () => {
     if (trekModus === "ab" || trekModus === "vrijbocht") { const m = trekModus === "vrijbocht" ? vbOpslaan() : ""; zetTrekModus(""); trekSay(m || "Klaar met tikken."); return; }
     zetTrekModus(expBochten ? trekSoort : "ab"); tikHint();
@@ -4590,13 +4604,14 @@ function start() {
   $("trekWis").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; trek.lijnen = []; trek.klantZelf = trek.bedrijfZelf = false; bewaarTrek(); trekPaneel(); trekTeken(); trekSay("Lijst leeg."); });
   // In AB-lijn meten: knop om de lijn in de lijst te zetten
   function trimbleBlok(uit) {
+    if (!expert) return;
     const knop = document.createElement("button"); knop.type = "button"; knop.className = "btn"; knop.id = "trimKnop"; knop.style.width = "100%"; knop.style.marginTop = "10px";
     knop.textContent = "In de lijst voor de trekker";
     knop.addEventListener("click", () => {
       const sm = parse(vrij.s) || 0, ok = trekErbij(vrij.a, vrij.b);
       if (sm) { const [a2, b2] = Perceel.verschuifLijn(vrij.a, vrij.b, vrij.links ? -sm : sm); trekErbij(a2, b2, null, "AB, " + String(sm).replace(".", ",") + " m " + (vrij.links ? "L" : "R")); }
       bewaarTrek();
-      say((ok ? "In de lijst gezet" : "Staat al in de lijst") + " (" + trek.lijnen.length + (trek.lijnen.length === 1 ? " lijn" : " lijnen") + "). Exporteren: knop AB-lijnen exporteren hieronder.");
+      say((ok ? "In de lijst gezet" : "Staat al in de lijst") + " (" + trek.lijnen.length + (trek.lijnen.length === 1 ? " lijn" : " lijnen") + "). Exporteren: tabblad AB-lijnen (of de knop hieronder).");
       tekenVrij();
     });
     const naar = document.createElement("button"); naar.type = "button"; naar.className = "btn"; naar.id = "trimNaar"; naar.style.width = "100%"; naar.style.marginTop = "8px";

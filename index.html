@@ -154,6 +154,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .leaflet-tooltip.trekl { background: #1f6feb; color: #fff; border-color: #1f6feb; }
 .stukk { font: 600 12px/20px "Barlow", system-ui, sans-serif; text-align: center; border-radius: 10px; background: #fff; color: #e8590c; border: 1.5px solid #e8590c; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
 .stukk.recht { background: #e8590c; color: #fff; }
+.teklijst { list-style: none; margin: 8px 0 0; padding: 0; }
+.teklijst li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+.teklijst .tnaam { font-weight: 600; }
+.teklijst .meta { margin-top: 2px; }
+.teklijst .knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.teklijst .btn { flex: none; min-height: 40px; font-size: 15px; padding: 0 12px; }
+.teklijst .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 #trekLijst .knelknop { grid-column: 1 / -1; justify-self: start; margin-top: 6px; min-height: 36px; font-size: 14px; padding: 0 12px; border-color: #e03131; }
 .leaflet-tooltip.trekl.bocht { background: #e8590c; border-color: #e8590c; }
@@ -587,9 +594,10 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="lbl2" style="margin-top:14px">Experimenteel</div>
       <div class="lbl2" style="margin-top:6px">Tekening over de kaart</div>
       <div class="meta" id="tekInfo">Een tekening (bijv. een groenplan) als kaartlaag over de luchtfoto. Laad een .kaartlaag-bestand; het blijft alleen op dit apparaat en werkt ook zonder internet.</div>
-      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bTekLaad">Tekening laden</button><button type="button" class="btn" id="bTekAan" aria-pressed="true" hidden>Tekening: aan</button><button type="button" class="btn" id="bTekWeg" hidden>Weghalen</button></div>
+      <ul class="teklijst" id="tekLijst"></ul>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bTekLaad">Tekening laden</button></div>
       <div class="vk" id="tekDoorRij" hidden><label for="tekDoor">Zichtbaarheid</label><input type="range" id="tekDoor" min="15" max="100" step="5" value="75"></div>
-      <input type="file" id="tekBestand" accept=".kaartlaag,application/json" hidden>
+      <input type="file" id="tekBestand" accept=".kaartlaag,application/json" multiple hidden>
       <div class="hint" id="tekHint"></div>
     </div>
   </div>
@@ -602,7 +610,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 188</div>
+  <div class="voet" id="voetVersie">versie 189</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4554,40 +4562,64 @@ function start() {
     if (vbPunten.length < 3) return;
     trekSay(vbOpslaan() + " Tik punten voor de volgende bocht, of Klaar met tikken. Met ✎ pas je hem later aan.");
   });
-  // ---------- Tekening over de kaart ----------
+  // ---------- Tekeningen over de kaart ----------
   // .kaartlaag = JSON { app: "perceelkaart", soort: "kaartlaag", v: 1, naam, bron, grenzen: [[zuid, west], [noord, oost]], png: base64 }
-  // (de PNG is al rechtgezet op de kaart, wit doorzichtig). Bewaard in de database (kaartTekening), aan/uit en zichtbaarheid apart.
-  let tekLaag = null;
+  // (de PNG is al rechtgezet op de kaart, wit doorzichtig). Bewaard in de database onder kaartTekening: een lijst
+  // [{ id, naam, bron, grenzen, png, aan }] (vroeger één tekening als object: wordt zo nodig een lijst van één).
+  // Zichtbaarheid (door) voor allemaal samen in kaartTekeningStand. Later geladen = bovenop.
+  const tekLagen = new Map();
   const tekStand = () => Object.assign({ aan: true, door: 75 }, store.get("kaartTekeningStand", {}));
-  function tekToon(inzoomen) {
-    if (tekLaag) { map.removeLayer(tekLaag); tekLaag = null; }
+  function tekLees() {
     let t = null; try { t = JSON.parse(Opslag.getItem("kaartTekening") || "null"); } catch (e) {}
-    const st = tekStand();
-    $("bTekAan").hidden = $("bTekWeg").hidden = $("tekDoorRij").hidden = !t;
-    $("bTekLaad").textContent = t ? "Andere tekening laden" : "Tekening laden";
-    $("tekInfo").textContent = t ? "Geladen: " + t.naam + (t.bron ? " (" + t.bron + ")" : "") + "." : "Een tekening (bijv. een groenplan) als kaartlaag over de luchtfoto. Laad een .kaartlaag-bestand; het blijft alleen op dit apparaat en werkt ook zonder internet.";
-    $("bTekAan").setAttribute("aria-pressed", st.aan); $("bTekAan").textContent = "Tekening: " + (st.aan ? "aan" : "uit"); $("tekDoor").value = st.door;
-    if (!t) return;
-    tekLaag = L.imageOverlay("data:image/png;base64," + t.png, t.grenzen, { pane: "tekening", opacity: st.door / 100, interactive: false });
-    if (st.aan) tekLaag.addTo(map);
-    if (inzoomen) map.fitBounds(t.grenzen);
+    if (!t) return [];
+    if (!Array.isArray(t)) t = [Object.assign({ id: "t1", aan: tekStand().aan !== false }, t)];
+    return t.filter(x => x && typeof x.png === "string" && Array.isArray(x.grenzen));
+  }
+  const tekBewaar = lijst => { if (lijst.length) Opslag.setItem("kaartTekening", JSON.stringify(lijst)); else Opslag.removeItem("kaartTekening"); };
+  function tekToon(inzoomenId) {
+    tekLagen.forEach(l => map.removeLayer(l)); tekLagen.clear();
+    const lijst = tekLees(), st = tekStand(), ul = $("tekLijst"); ul.innerHTML = "";
+    $("tekDoorRij").hidden = !lijst.length; $("tekDoor").value = st.door;
+    $("bTekLaad").textContent = lijst.length ? "Nog een tekening laden" : "Tekening laden";
+    $("tekInfo").textContent = lijst.length ? lijst.length + (lijst.length === 1 ? " tekening" : " tekeningen") + " op dit apparaat. Aan = over de luchtfoto, onder de percelen." : "Een tekening (bijv. een groenplan) als kaartlaag over de luchtfoto. Laad een .kaartlaag-bestand (ook meer tegelijk); het blijft alleen op dit apparaat en werkt ook zonder internet.";
+    lijst.forEach(t => {
+      const laag = L.imageOverlay("data:image/png;base64," + t.png, t.grenzen, { pane: "tekening", opacity: st.door / 100, interactive: false });
+      tekLagen.set(t.id, laag);
+      if (t.aan !== false) laag.addTo(map);
+      const li = el("li"), kn = el("div", "knoppen");
+      const aan = el("button", "btn", t.aan !== false ? "Aan" : "Uit"); aan.type = "button"; aan.setAttribute("aria-pressed", t.aan !== false); aan.setAttribute("aria-label", t.naam + " aan of uit");
+      aan.addEventListener("click", () => { const l2 = tekLees(), x = l2.find(y => y.id === t.id); if (x) { x.aan = x.aan === false; tekBewaar(l2); } tekToon(); });
+      const zoom = el("button", "btn", "Ernaartoe"); zoom.type = "button";
+      zoom.addEventListener("click", () => { map.fitBounds(t.grenzen); window.scrollTo(0, 0); });
+      const weg = el("button", "btn", "Weghalen"); weg.type = "button";
+      weg.addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; tekBewaar(tekLees().filter(y => y.id !== t.id)); tekToon(); $("tekHint").textContent = t.naam + " weggehaald."; $("tekHint").className = "hint"; });
+      kn.append(aan, zoom, weg);
+      li.append(el("div", "tnaam", t.naam), el("div", "meta", t.bron || ""), kn);
+      ul.appendChild(li);
+    });
+    const z = inzoomenId && lijst.find(t => t.id === inzoomenId);
+    if (z) map.fitBounds(z.grenzen);
   }
   $("bTekLaad").addEventListener("click", () => { $("tekBestand").value = ""; $("tekBestand").click(); });
   $("tekBestand").addEventListener("change", async e => {
-    const f = e.target.files && e.target.files[0], hint = $("tekHint"); if (!f) return;
-    try {
-      const t = JSON.parse(await f.text());
-      const g = t && t.grenzen;
-      if (!t || t.soort !== "kaartlaag" || typeof t.png !== "string" || !Array.isArray(g) || g.length !== 2 || ![g[0][0], g[0][1], g[1][0], g[1][1]].every(Number.isFinite)) throw new Error("dit is geen kaartlaag-bestand");
-      Opslag.setItem("kaartTekening", JSON.stringify({ naam: String(t.naam || f.name).slice(0, 80), bron: String(t.bron || "").slice(0, 200), grenzen: g, png: t.png }));
-      store.set("kaartTekeningStand", Object.assign(tekStand(), { aan: true }));
-      tekToon(true); hint.textContent = "Tekening geladen: " + (t.naam || f.name) + ". De kaart staat erop ingezoomd."; hint.className = "hint";
-    } catch (er) { hint.textContent = "Laden lukte niet: " + ((er && er.message) || er) + "."; hint.className = "hint warn"; }
+    const fs = [...(e.target.files || [])], hint = $("tekHint"); if (!fs.length) return;
+    const lijst = tekLees(), goed = [], fout = []; let laatst = null;
+    for (const f of fs) {
+      try {
+        const t = JSON.parse(await f.text()), g = t && t.grenzen;
+        if (!t || t.soort !== "kaartlaag" || typeof t.png !== "string" || !Array.isArray(g) || g.length !== 2 || ![g[0][0], g[0][1], g[1][0], g[1][1]].every(Number.isFinite)) throw new Error("geen kaartlaag-bestand");
+        const naam = String(t.naam || f.name).slice(0, 80), bestaat = lijst.findIndex(x => x.naam === naam && JSON.stringify(x.grenzen) === JSON.stringify(g));
+        const nw = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), naam, bron: String(t.bron || "").slice(0, 200), grenzen: g, png: t.png, aan: true };
+        if (bestaat >= 0) lijst[bestaat] = nw; else lijst.push(nw); // zelfde tekening nog eens: vervangen
+        goed.push(naam); laatst = nw.id;
+      } catch (er) { fout.push(f.name + " (" + ((er && er.message) || er) + ")"); }
+    }
+    if (goed.length) { tekBewaar(lijst); tekToon(laatst); }
+    hint.textContent = (goed.length ? (goed.length === 1 ? "Tekening geladen: " + goed[0] + ". De kaart staat erop ingezoomd." : goed.length + " tekeningen geladen: " + goed.join(", ") + ".") : "") + (fout.length ? " Laden lukte niet: " + fout.join(", ") + "." : "");
+    hint.className = fout.length ? "hint warn" : "hint";
   });
-  $("bTekAan").addEventListener("click", () => { const st = tekStand(); st.aan = !st.aan; store.set("kaartTekeningStand", st); tekToon(false); });
-  $("tekDoor").addEventListener("input", e => { const st = tekStand(); st.door = +e.target.value; store.set("kaartTekeningStand", st); if (tekLaag) tekLaag.setOpacity(st.door / 100); });
-  $("bTekWeg").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; Opslag.removeItem("kaartTekening"); tekToon(false); $("tekHint").textContent = "Tekening weggehaald."; });
-  tekToon(false);
+  $("tekDoor").addEventListener("input", e => { const st = tekStand(); st.door = +e.target.value; store.set("kaartTekeningStand", st); tekLagen.forEach(l => l.setOpacity(st.door / 100)); });
+  tekToon();
   // Expert (Instellingen): tabblad AB-lijnen, knoppen naar de trekker bij het bedrijf en bij AB-lijn meten, bochten. Alleen dit apparaat.
   function zetExpert(aan, melden) {
     expert = expBochten = aan; store.set("kaartExpert", aan);

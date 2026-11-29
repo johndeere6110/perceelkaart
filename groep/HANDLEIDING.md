@@ -86,9 +86,9 @@ pas echt met goedkeuren: alleen de groepscode is dan niet meer genoeg om bij de 
    krijg je een nieuwe URL.)
 
 ### De beheerapp
-- Open op je eigen telefoon **https://johndeere6110.github.io/perceelkaart/beheer.html**, vul de beheercode in en zet
+- Open op je eigen telefoon **https://johndeere6110.github.io/groepsbeheer/**, vul de beheercode in en zet
   hem op je beginscherm (Android: ⋮ → *Toevoegen aan startscherm*; iPhone: Deel → *Zet op beginscherm*). Het is een
-  eigen appje (**Groepsbeheer**), los van de Perceelkaart.
+  eigen appje (**Groepsbeheer**, repo johndeere6110/groepsbeheer), los van de Perceelkaart.
 - **Meldingen aan**: je krijgt een melding als er een nieuwe telefoon bij komt. Op een iPhone kan dat alleen vanuit
   het appje op het beginscherm. Daarnaast krijg je een mail (uit te zetten in de beheerapp).
 - Bovenaan staat wie er **wacht**, met **Toestaan** en **Blokkeren**. Daaronder iedereen die toegestaan of geblokkeerd is.
@@ -101,6 +101,10 @@ De beheerapp kan ook de groepen van je andere apps beheren: **+ Groep** → app 
 beheercode van die groep. Elke groep krijgt een eigen tabblad met een teller voor wie er wacht. De pushmeldingen van
 alle apps lopen via dit Perceelkaart-script (het meldpunt): hun script stuurt hier een seintje heen. Hoe die scripts dat
 moeten doen staat in [`BEHEER-AFSPRAAK.md`](BEHEER-AFSPRAAK.md).
+
+### Slot
+Na 10 verkeerde beheercodes binnen een uur is het beheer een uur dicht (ook met de goede code) en krijg je een mail.
+Was jij dat niet, verander dan de `BEHEERCODE` in de scripteigenschappen (en vul de nieuwe in de beheerapp in).
 
 ### Overgangstijd
 Na het overstappen komen de eerste 14 dagen ook onbekende telefoons vanzelf op **toegestaan**: zo wordt niemand die

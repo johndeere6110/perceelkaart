@@ -154,6 +154,11 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .leaflet-tooltip.trekl { background: #1f6feb; color: #fff; border-color: #1f6feb; }
 .stukk { font: 600 12px/20px "Barlow", system-ui, sans-serif; text-align: center; border-radius: 10px; background: #fff; color: #e8590c; border: 1.5px solid #e8590c; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
 .stukk.recht { background: #e8590c; color: #fff; }
+.advice.dubbel .dubrij { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.advice.dubbel .dubrij .name { font-weight: 600; }
+.advice.dubbel .lijst { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.advice.dubbel .btn { flex: none; min-height: 40px; font-size: 15px; padding: 0 12px; }
+.advice.dubbel .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .teklijst { list-style: none; margin: 8px 0 0; padding: 0; }
 .teklijst li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
 .teklijst .tnaam { font-weight: 600; }
@@ -610,7 +615,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 195</div>
+  <div class="voet" id="voetVersie">versie 196</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -1760,6 +1765,7 @@ function start() {
     if (n.mest) o.mest = n.mest;
     if (n.wacht) o.wacht = n.wacht;
     if (n.erf) o.erf = n.erf;
+    if (n.lokaal) o.lokaal = true;
     return o;
   }
   function zetNamen() {
@@ -2840,15 +2846,25 @@ function start() {
     groepBezig = true; groepFout = ""; groepWaarschuwing = ""; renderGroep();
     try {
       const bron = groepUrl() + "|" + groep.code.trim();
-      if (groepBasis.bron !== bron) groepBasis = { bron, n: {}, m: {} }; // andere sheet of code: alles opnieuw samenvoegen
       const a = await groepVraag();
       if (!a || !a.ok || !Array.isArray(a.rijen)) throw new Error(a && ["code", "wacht", "geblokkeerd", "kijken"].includes(a.fout) ? a.fout : "server");
+      // Pas omzetten als de groep echt antwoordde: anders (bijv. "wacht op goedkeuring") telt de eerste echte keer niet meer als eerste
+      const eersteKeer = groepBasis.bron !== bron;
+      if (eersteKeer) groepBasis = { bron, n: {}, m: {} }; // andere sheet of code: alles opnieuw samenvoegen
       groepAlleenKijken = !!a.alleenKijken;
       // Stand van vóór het samenvoegen: lukt het versturen niet (of mag het nog niet), dan zetten we die terug voor wat niet
       // verstuurd is. Anders denkt de app de volgende keer dat het al in de groep staat, en draait hij je wijziging terug.
       const basisVoor = JSON.parse(JSON.stringify(groepBasis));
       const remote = {}, van = {};
       a.rijen.forEach(r => { if (r.soort !== "naam") return; let d = r.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } } if (d && typeof d.n === "string" && d.p) { remote[r.id] = d; van[r.id] = r.van || ""; } });
+      // Eerste keer in deze groep (en de groep heeft al bedrijven): eigen bedrijven met een naam die de groep niet kent
+      // gaan NIET vanzelf mee. Ze blijven "niet gedeeld" op deze telefoon; bij Bedrijven kies je samenvoegen, delen of weghalen.
+      // Zo zet iemand die al zelf aan het klikken was geen zooitje (dubbele bedrijven onder een andere naam) in de groep.
+      if (eersteKeer && Object.keys(remote).length) {
+        const eigen = namen.filter(n => !remote[naamId(n.naam)] && !n.lokaal);
+        eigen.forEach(n => { n.lokaal = true; });
+        if (eigen.length) setTimeout(() => say("Groep: je had " + eigen.length + (eigen.length === 1 ? " eigen bedrijf" : " eigen bedrijven") + " op deze telefoon. Die staan nog niet in de groep: kijk bij Bedrijven of je ze wilt samenvoegen, delen of weghalen."), 0);
+      }
       // Samenvoegen (synchroon: wat je intussen aanpast, gaat de volgende keer mee)
       const stuur = [], ids = new Set([...Object.keys(remote), ...Object.keys(groepBasis.n), ...namen.map(n => naamId(n.naam))]);
       let binnen = 0;
@@ -2865,6 +2881,7 @@ function start() {
       groepStil = true;
       ids.forEach(id => {
         const n = namen.find(x => naamId(x.naam) === id), R = remote[id], B = groepBasis.n[id];
+        if (n && n.lokaal) { if (!R) return; delete n.lokaal; } // niet gedeeld: niks mee doen (tenzij de groep dezelfde naam heeft: dan samenvoegen)
         if (!n && !R) { delete groepBasis.n[id]; return; }
         if (!n) {
           // Hier weggehaald? Dan bij de groep ook weg, tenzij een ander hem intussen aanpaste
@@ -3142,6 +3159,47 @@ function start() {
     if (ev.key === "Enter") { const over = namenFilter(); if (over.length === 1) { ev.preventDefault(); $("namenZoek").blur(); over[0].click(); } }
     if (ev.key === "Escape") { $("namenZoek").value = ""; namenFilter(); }
   });
+  // ---------- Dubbele bedrijven ----------
+  // Hoeveel percelen van n ook bij m horen: zelfde perceel (sleutel) of het midden van het perceel ligt in een perceel van m
+  // (zelfde stuk land, bv. BRP tegen referentieperceel). Percelen die nog opgehaald worden (n.wacht) tellen op sleutel.
+  function overlapMet(n, m) {
+    const A = percelenNaam(n), Bp = percelenNaam(m), Bk = new Set(Bp.map(q => q.key).concat((m.wacht || []).map(w => w.key)));
+    let gelijk = 0;
+    A.forEach(q => { const mid = midden(q); if (Bk.has(q.key) || (mid && Bp.some(x => x.geometry && Perceel.bevatPunt(x.geometry, mid[0], mid[1])))) gelijk++; });
+    (n.wacht || []).forEach(w => { if (Bk.has(w.key)) gelijk++; });
+    return { gelijk, van: A.length + (n.wacht || []).length };
+  }
+  // Het bedrijf waar n het meest op lijkt (minstens de helft van de percelen van n gelijk)
+  function lijktOp(n, kandidaten) {
+    let best = null;
+    kandidaten.forEach(m => {
+      if (m === n) return;
+      const o = overlapMet(n, m);
+      if (o.gelijk && o.gelijk * 2 >= o.van && (!best || o.gelijk / o.van > best.gelijk / best.van)) best = Object.assign({ m }, o);
+    });
+    return best;
+  }
+  // Bedrijf a samenvoegen in b: percelen die b nog niet heeft, en kunstmest/mest/boerderij/kavels die b nog niet heeft; daarna a weg
+  function voegBedrijfSamen(a, b) {
+    if (naamActief === a.naam || naamActief === b.naam) { say("Tik eerst op Klaar met " + naamActief + " (bij Percelen), dan kan het samenvoegen.", true); return; }
+    let erbij = 0;
+    (a.sel || []).forEach(q => {
+      const mid = midden(q), zelfde = (b.sel || []).find(x => x.key === q.key) || (mid && (b.sel || []).find(x => x.geometry && Perceel.bevatPunt(x.geometry, mid[0], mid[1])));
+      if (!zelfde) { (b.sel = b.sel || []).push(JSON.parse(JSON.stringify(q))); erbij++; return; }
+      ["km", "mest"].forEach(k => { if (q[k] && !zelfde[k]) zelfde[k] = JSON.parse(JSON.stringify(q[k])); });
+    });
+    (a.wacht || []).forEach(w => { if (!(b.sel || []).some(x => x.key === w.key) && !(b.wacht || []).some(x => x.key === w.key)) { (b.wacht = b.wacht || []).push(w); erbij++; } });
+    ["km", "mest", "erf"].forEach(k => { if (a[k] && !b[k]) b[k] = JSON.parse(JSON.stringify(a[k])); });
+    (a.kavels || []).forEach(kv => {
+      if (!kv.leden.every(k => (b.sel || []).some(x => x.key === k)) || (b.kavels || []).some(x => x.leden.some(k => kv.leden.includes(k)))) return;
+      const nw = JSON.parse(JSON.stringify(kv)); let nr = 2; while ((b.kavels || []).some(x => x.naam === nw.naam)) nw.naam = kv.naam + " (" + nr++ + ")";
+      (b.kavels = b.kavels || []).push(nw);
+    });
+    b.ts = Date.now();
+    namen = namen.filter(x => x !== a); zetNamen(); teken();
+    say(a.naam + " samengevoegd met " + b.naam + (erbij ? ": " + erbij + (erbij === 1 ? " perceel" : " percelen") + " erbij." : ": alles stond er al in."));
+  }
+  const paarId = (a, b) => [naamId(a.naam), naamId(b.naam)].sort().join("|");
   function renderNamen() {
     const box = $("namenBox"), lijstBox = $("namenLijstBox");
     box.innerHTML = ""; lijstBox.innerHTML = "";
@@ -3158,6 +3216,51 @@ function start() {
       kaart.append(t, r); lijstBox.appendChild(kaart);
     }
     if (namen.length) {
+      // Niet gedeeld met de groep (stonden al op deze telefoon toen hij in de groep kwam): per bedrijf samenvoegen, delen of weghalen
+      const lokaal = groepActief() ? namen.filter(n => n.lokaal) : [];
+      if (lokaal.length) {
+        const kaart = el("div", "advice dubbel"); kaart.id = "nietGedeeld";
+        kaart.append(el("div", "wie", "Niet gedeeld met de groep (" + lokaal.length + ")"),
+          el("div", "meta", "Deze bedrijven stonden al op deze telefoon toen je in de groep kwam. Ze blijven alleen hier tot je kiest. Lijkt er een op een bedrijf uit de groep, voeg ze dan samen; anders delen of weghalen."));
+        const gedeeld = namen.filter(n => !n.lokaal);
+        lokaal.forEach(n => {
+          const r = el("div", "dubrij"), lo = lijktOp(n, gedeeld), aantal = percelenNaam(n).length + (n.wacht || []).length;
+          r.append(el("div", "name", n.naam), el("div", "meta", aantal + (aantal === 1 ? " perceel" : " percelen") + (lo ? " · lijkt op " + lo.m.naam + " (" + lo.gelijk + " van " + lo.van + " percelen gelijk)" : " · lijkt op geen bedrijf uit de groep")));
+          const k = el("div", "lijst");
+          if (lo) { const b = kn("Samenvoegen met " + lo.m.naam, () => voegBedrijfSamen(n, lo.m)); b.setAttribute("aria-pressed", "true"); k.appendChild(b); }
+          k.appendChild(kn("Delen met de groep", () => { delete n.lokaal; zetNamen(); teken(); say(n.naam + " gaat mee naar de groep."); }));
+          k.appendChild(kn("Weghalen", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; if (naamActief === n.naam) { say("Tik eerst op Klaar met " + n.naam + ".", true); return; } namen = namen.filter(x => x !== n); zetNamen(); teken(); say(n.naam + " weggehaald (alleen op deze telefoon; de groep had hem niet)."); }));
+          r.appendChild(k); kaart.appendChild(r);
+        });
+        lijstBox.appendChild(kaart);
+      }
+      // Mogelijk dubbel: twee bedrijven met (bijna) dezelfde percelen (minstens 80 % van de kleinste)
+      {
+        const geen = new Set(store.get("kaartGeenDubbel", [])), paren = [], gezien = new Set(), lijst = namen.filter(n => !(n.lokaal && groepActief()));
+        lijst.forEach(a => lijst.forEach(b => {
+          if (a === b) return;
+          const id = paarId(a, b); if (gezien.has(id) || geen.has(id)) return;
+          const o = overlapMet(a, b); if (!o.van || o.gelijk * 5 < o.van * 4) return;
+          gezien.add(id);
+          const meer = (x, y) => percelenNaam(x).length - percelenNaam(y).length || (erfSchoon(x.erf) ? 1 : 0) - (erfSchoon(y.erf) ? 1 : 0) || (y.naam.length - x.naam.length);
+          const [klein, groot] = meer(a, b) > 0 ? [b, a] : [a, b]; // samenvoegen in het bedrijf met de meeste percelen (dan boerderij, dan de langste naam)
+          paren.push({ klein, groot, o: overlapMet(klein, groot), id });
+        }));
+        if (paren.length) {
+          const kaart = el("div", "advice dubbel"); kaart.id = "dubbelBox";
+          kaart.append(el("div", "wie", "Mogelijk dubbel (" + paren.length + ")"),
+            el("div", "meta", "Deze bedrijven hebben (bijna) dezelfde percelen. Samenvoegen haalt het ene weg" + (groepActief() ? ", ook uit de groep," : "") + " en zet wat het extra had bij het andere."));
+          paren.forEach(p => {
+            const r = el("div", "dubrij");
+            r.append(el("div", "name", p.klein.naam + " ↔ " + p.groot.naam), el("div", "meta", p.o.gelijk + " van de " + p.o.van + " percelen van " + p.klein.naam + " zitten ook in " + p.groot.naam));
+            const k = el("div", "lijst"), b1 = kn("Samenvoegen in " + p.groot.naam, () => voegBedrijfSamen(p.klein, p.groot)); b1.setAttribute("aria-pressed", "true");
+            k.append(b1, kn("Andersom (in " + p.klein.naam + ")", () => voegBedrijfSamen(p.groot, p.klein)),
+              kn("Geen dubbel", () => { const g = store.get("kaartGeenDubbel", []); g.push(p.id); store.set("kaartGeenDubbel", g); teken(); }));
+            r.appendChild(k); kaart.appendChild(r);
+          });
+          lijstBox.appendChild(kaart);
+        }
+      }
       // Per naam het aantal percelen en de ha; tik een regel om die percelen op de kaart te zetten (tabblad Percelen)
       const ul = document.createElement("ul"); ul.className = "log namenlijst";
       namen.slice().sort((a, b) => a.naam.localeCompare(b.naam, "nl")).forEach(n => {
@@ -3171,7 +3274,7 @@ function start() {
         const mt = document.createElement("div"); mt.className = "meta";
         const kv = (n.kavels || []).length;
         mt.textContent = n.sel.length + (n.sel.length === 1 ? " perceel" : " percelen") + (erfSchoon(n.erf) ? " · ⌂ boerderij" : "") + (kv ? ", " + kv + (kv === 1 ? " kavel" : " kavels") : "") + (actief ? " · nu op de kaart" : "") + (offline[n.naam] ? " · kaart offline" : "") +
-          ((n.wacht || []).length ? " · " + n.wacht.length + " nog ophalen" : "") + (groepActief() && groepVan[naamId(n.naam)] && groepVan[naamId(n.naam)] !== groep.naam.trim() ? " · laatst door " + groepVan[naamId(n.naam)] : "");
+          ((n.wacht || []).length ? " · " + n.wacht.length + " nog ophalen" : "") + (n.lokaal && groepActief() ? " · niet gedeeld" : "") + (groepActief() && groepVan[naamId(n.naam)] && groepVan[naamId(n.naam)] !== groep.naam.trim() ? " · laatst door " + groepVan[naamId(n.naam)] : "");
         go.append(nm, mt);
         [["km", "Kunstmest: "], ["mest", "Mest: "]].forEach(([soort, kop]) => { const t = metSoort(soort, () => kmKort(n)); if (t) { const k = document.createElement("div"); k.className = "meta"; k.textContent = kop + t; go.appendChild(k); } });
         const w = document.createElement("div"); w.className = "w num"; w.textContent = haTxt(haGeheel(n.sel)) + " ha";
@@ -3322,6 +3425,10 @@ function start() {
         if (!naam) { say("Vul eerst een bedrijf in.", true); inp.focus(); return; }
         const bestaat = namen.find(x => x.naam === naam);
         if (bestaat && !armed(e.currentTarget, naam + " overschrijven? Tik nog eens")) return;
+        if (!bestaat && !e.currentTarget.dataset.armed) {
+          const lo = lijktOp({ naam: naam, sel: sel, wacht: [] }, namen);
+          if (lo && !armed(e.currentTarget, "Toch apart bewaren")) { say("Deze percelen horen al bij " + lo.m.naam + " (" + lo.gelijk + " van " + lo.van + " gelijk). Zelfde bedrijf? Open dan " + lo.m.naam + " bij Bedrijven en voeg ze daar toe met Percelen wijzigen. Toch een apart bedrijf: tik nog eens.", true); return; }
+        }
         wijzigen = false; (uitgelicht.clear(), keuzeVolg.length = 0);
         const nw = { naam, sel: [], kavels: [], ts: Date.now() };
         if (bestaat && bestaat.km) nw.km = bestaat.km;

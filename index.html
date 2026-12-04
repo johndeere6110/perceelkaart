@@ -615,7 +615,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 197</div>
+  <div class="voet" id="voetVersie">versie 198</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3256,7 +3256,8 @@ function start() {
             // Zitten alle percelen al in het andere bedrijf, dan is samenvoegen gewoon weghalen: zeg dat dan ook zo
             const weg = (x, y) => x.naam + " weghalen (staat al in " + y.naam + ")", omgekeerd = overlapMet(p.groot, p.klein);
             const k = el("div", "lijst"), b1 = kn(p.o.gelijk === p.o.van ? weg(p.klein, p.groot) : "Samenvoegen in " + p.groot.naam, () => voegBedrijfSamen(p.klein, p.groot)); b1.setAttribute("aria-pressed", "true");
-            k.append(b1, kn(omgekeerd.van && omgekeerd.gelijk === omgekeerd.van ? weg(p.groot, p.klein) : "Andersom (in " + p.klein.naam + ")", () => voegBedrijfSamen(p.groot, p.klein)),
+            const extra = omgekeerd.van - omgekeerd.gelijk; // zoveel percelen heeft het grote bedrijf meer: die gaan bij andersom mee
+            k.append(b1, kn(extra > 0 ? p.groot.naam + " weghalen (" + extra + (extra === 1 ? " perceel gaat" : " percelen gaan") + " naar " + p.klein.naam + ")" : weg(p.groot, p.klein), () => voegBedrijfSamen(p.groot, p.klein)),
               kn("Geen dubbel", () => { const g = store.get("kaartGeenDubbel", []); g.push(p.id); store.set("kaartGeenDubbel", g); teken(); }));
             r.appendChild(k); kaart.appendChild(r);
           });

@@ -615,7 +615,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 198</div>
+  <div class="voet" id="voetVersie">versie 199</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3685,7 +3685,7 @@ function start() {
     });
   }
   renderTypes();
-  map.on("click", ev => erfModus ? (() => { const naam = erfModus; erfModus = null; erfOpen = false; $("map").classList.remove("oever"); erfOpPunt(naam, ev.latlng.lat, ev.latlng.lng); })() : tabNu === "trek" ? trekTik(ev.latlng) : tabNu === "met" ? metTik(ev.latlng) : tabNu === "km" ? kmTik(ev.latlng.lat, ev.latlng.lng) : vrijModus ? vrijTik(ev.latlng) : abModus ? abTik(ev.latlng) : koppelModus ? koppelTik(ev.latlng.lat, ev.latlng.lng) : oeverModus ? oeverTik(ev.latlng) : zoek(ev.latlng.lat, ev.latlng.lng));
+  map.on("click", ev => erfModus ? (() => { const naam = erfModus; erfModus = null; erfOpen = false; $("map").classList.remove("oever"); erfOpPunt(naam, ev.latlng.lat, ev.latlng.lng); })() : tabNu === "trek" ? trekTik(ev.latlng) : tabNu === "met" ? metTik(ev.latlng) : tabNu === "km" ? kmTik(ev.latlng.lat, ev.latlng.lng) : vrijModus ? vrijTik(ev.latlng, muisLaatst ? "a" : null) : abModus ? abTik(ev.latlng) : koppelModus ? koppelTik(ev.latlng.lat, ev.latlng.lng) : oeverModus ? oeverTik(ev.latlng) : zoek(ev.latlng.lat, ev.latlng.lng));
   teken();
   // Paneel eronder groeit/krimpt: kaart laten meeschalen
   if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe($("map"));
@@ -3940,7 +3940,7 @@ function start() {
       } else if (!vrijM[k]._sleept) vrijM[k].setLatLng([c[1], c[0]]);
     });
     if (!vrijModus) return;
-    if (!vrij.a || !vrij.b) { uit.textContent = vrij.a ? "Tik B op de kaart." : "Tik A op de kaart."; return; }
+    if (!vrij.a || !vrij.b) { uit.textContent = (vrij.a ? "Tik B op de kaart." : "Tik A op de kaart.") + (matchMedia("(pointer: fine)").matches ? " Met de muis: linkerknop = A, rechterknop = B." : ""); return; }
     const k = Perceel.koers(vrij.a, vrij.b), gr = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + "°";
     vrijLijn.addLayer(L.polyline([[vrij.a[1], vrij.a[0]], [vrij.b[1], vrij.b[0]]], { color: "#e8590c", weight: 3, interactive: false }));
     // Lijn doortrekken (zoals de GPS-kast hem oneindig doortrekt), om langs een rand of pad te controleren
@@ -4807,8 +4807,13 @@ function start() {
   const kies = k => { vrijKies = vrijKies === k ? null : k; markeerKies(); const t = k === "a" ? "A" : "B"; say(vrijKies ? t + " gekozen: tik op de kaart waar " + t + " moet komen." : t + " niet meer gekozen."); };
   $("kiesA").addEventListener("click", () => kies("a"));
   $("kiesB").addEventListener("click", () => kies("b"));
-  function vrijTik(ll) {
+  function vrijTik(ll, knop) {
     const c = [ll.lng, ll.lat];
+    // Met de muis: linkerknop = A, rechterknop = B (op de telefoon blijft tikken zoals het was)
+    if (knop && !vrijKies && parse(vrij.k) == null) {
+      vrij[knop] = c; if (knop === "a") zetAplus(); else vrij.k = "";
+      bewaarVrij(); tekenVrij(); return;
+    }
     // A of B gekozen (knop A/B in het paneel of het blokje op de kaart): dat punt komt hier, ook als het ver weg stond
     if (vrijKies) {
       const k = vrijKies; vrij[k] = c; if (k === "a") zetAplus(); else vrij.k = "";
@@ -4826,6 +4831,10 @@ function start() {
     }
     bewaarVrij(); tekenVrij();
   }
+  // Muis of vinger? (laatste pointerdown) Alleen met de muis: links = A, rechts = B
+  var muisLaatst = false;
+  document.addEventListener("pointerdown", e => { muisLaatst = e.pointerType === "mouse"; }, true);
+  map.on("contextmenu", ev => { if (vrijModus && muisLaatst && !erfModus && tabNu !== "km") vrijTik(ev.latlng, "b"); });
   function setVrij(aan) {
     if (aan) { if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); if (abModus) setAB(false); }
     vrijModus = aan; vrijKies = null; markeerKies();

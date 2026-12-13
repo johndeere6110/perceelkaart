@@ -506,7 +506,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
       <div class="vrow"><label for="trekBand">Werkbreedte</label><input id="trekBand" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="m (leeg = uit)"><span></span></div>
       <div class="knoppen bandkies" id="trekBandKies"></div>
-      <div class="meta" id="trekUitleg" style="margin-top:6px"></div>
+      <details class="machbox" id="trekUitlegBox"><summary>Uitleg</summary><div class="meta" id="trekUitleg" style="margin-top:6px"></div></details>
       <div class="meta" id="trekLeeg">Nog geen lijnen. Op de FmX heet het straks Klant → Bedrijf → Veld; het veld is het perceelnummer (pas het gerust aan). Kies veldnamen die nog niet op de FmX staan: een veld met precies dezelfde namen kan bij het kopiëren overschreven worden.</div>
       <div class="trekkop" id="trekKop" hidden><span>Veld (perceel)</span><span>Lijnnaam</span></div>
       <datalist id="trekVelden"></datalist>
@@ -620,7 +620,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 202</div>
+  <div class="voet" id="voetVersie">versie 203</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4516,6 +4516,9 @@ function start() {
   }
   function zetBand(v) { trek.band = v; bewaarTrek(); trekPaneel(); trekTeken(); }
   $("trekBand").addEventListener("input", e => zetBand(e.target.value));
+  // Uitleg in- en uitklappen; onthouden (kaartTrekUitleg, standaard dicht)
+  $("trekUitlegBox").open = !!store.get("kaartTrekUitleg", false);
+  $("trekUitlegBox").addEventListener("toggle", () => store.set("kaartTrekUitleg", $("trekUitlegBox").open));
   // Nieuwe lijn d m opzij; naam "<naam> offset <m> m" (past in TRIM_LIJN: de oude naam wordt zo nodig ingekort), l.offset = {van, m, kant}
   function lijnOpzij(l, d, kant) {
     const staart = " offset " + nlGetal(Math.abs(d)) + " m", naam = l.naam.slice(0, Math.max(1, TRIM_LIJN - staart.length)).trim() + staart;

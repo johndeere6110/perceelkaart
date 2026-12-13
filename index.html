@@ -504,7 +504,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
-      <div class="vrow"><label for="trekBand">Werkbreedte</label><input id="trekBand" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="m (leeg = uit)"><span></span></div>
+      <div class="vrow"><label for="trek_breedte">Werkbreedte</label><input id="trek_breedte" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="m (leeg = 3)"><span></span></div>
       <div class="knoppen bandkies" id="trekBandKies"></div>
       <details class="machbox" id="trekUitlegBox"><summary>Uitleg</summary><div class="meta" id="trekUitleg" style="margin-top:6px"></div></details>
       <div class="meta" id="trekLeeg">Nog geen lijnen. Op de FmX heet het straks Klant → Bedrijf → Veld; het veld is het perceelnummer (pas het gerust aan). Kies veldnamen die nog niet op de FmX staan: een veld met precies dezelfde namen kan bij het kopiëren overschreven worden.</div>
@@ -513,7 +513,6 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <ul class="log" id="trekLijst"></ul>
       <div id="trekUitBox" hidden>
         <div class="meta" id="trekTel"></div>
-        <div class="vrow"><label for="trek_breedte">Breedte (m)</label><input id="trek_breedte" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="leeg = 3"><span></span></div>
         <details class="machbox" id="trekMachBox"><summary>Machines voor de bochtcontrole</summary>
           <div class="meta">Bij elke bocht zie je per machine of hij past (✓) of te krap is (✗). Rondes = hoe vaak je naar de binnenkant van de bocht rijdt; de lijn zelf is de eerste. De buitenkant gaat altijd.</div>
           <div id="trekMach"></div>
@@ -620,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 203</div>
+  <div class="voet" id="voetVersie">versie 204</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4082,7 +4081,9 @@ function start() {
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
   const trekLaag = L.layerGroup();
-  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "", band: trek.band || "" }); };
+  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "", bandAan: !!trek.bandAan }); };
+  // Versie 201–203 had een los vakje voor de band (band = breedte): nu één werkbreedte, band aan/uit
+  if (trek.band !== undefined) { if (getal(trek.band) > 0) { if (!(getal(trek.breedte) > 0)) trek.breedte = trek.band; trek.bandAan = true; } delete trek.band; bewaarTrek(); }
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
@@ -4254,7 +4255,7 @@ function start() {
       (expBochten ? "<b>Zelf tikken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf tikken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
-      " <b>Werkbreedte</b>: vul hem in (of kies een machine), dan staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
+      " <b>Werkbreedte</b>: vul hem in of kies een machine (geldt ook voor de export en de bochtcontrole). Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij." : "");
@@ -4445,10 +4446,10 @@ function start() {
     return r > li ? 1 : li > r ? -1 : 0;
   }
   // ---------- Werkbreedte op de kaart: de machine als band om de lijn, en hoe ver de rand van de kant blijft ----------
-  // trek.band (kaartTrimble): breedte in m, leeg = uit. De band is een dikke lijn met de breedte in pixels (gaat live mee bij
+  // Werkbreedte = trek.breedte (ook voor de export en de bochtcontrole); band aan/uit = trek.bandAan (kaartTrimble). De band is een dikke lijn met de breedte in pixels (gaat live mee bij
   // slepen en volgt een bocht precies, ook waar hij aan de binnenkant over zichzelf valt); de randen zijn de lijn ± b/2.
   var trekBand = {}, trekBandExtra = {}, bandCache = new Map();
-  function bandM() { const b = getal(trek.band); return b > 0 && b <= 100 ? b : 0; }
+  function bandM() { const b = breedteM(); return trek.bandAan && b <= 100 ? b : 0; }
   function bandPx() { const c = map.getCenter(); return Math.max(2, bandM() / (40075016.686 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8))); }
   map.on("zoomend", () => { const w = bandPx(); Object.values(trekBand).forEach(p => p.setStyle({ weight: w })); });
   function bandSleutel(pts, b, n) { let h = 0; pts.forEach((p, i) => { h += p[0] * (i + 1) * 7.31 + p[1] * (i + 1) * 3.17; }); return b + "|" + pts.length + "|" + h.toFixed(9) + "|" + n + "|" + (naamActief || ""); }
@@ -4503,19 +4504,18 @@ function start() {
     if (ka && ka.pt) extra.push(L.marker([ka.pt[1], ka.pt[0]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="bandt' + (bandOver(ka) ? " over" : "") + '">' + bandTekst(ka) + "</div>", iconSize: [0, 0] }) }));
     extra.forEach(x => trekLaag.addLayer(x));
   }
-  // Snelkeuze: de machines uit de bochtcontrole, en Uit
+  // Snelkeuze: de machines uit de bochtcontrole (zet de werkbreedte en de band aan), en Band op de kaart aan/uit
   function bandKnoppen() {
-    const inp = $("trekBand"); if (document.activeElement !== inp) inp.value = trek.band || "";
-    const box = $("trekBandKies"); box.innerHTML = ""; const b = bandM();
+    const box = $("trekBandKies"); box.innerHTML = ""; const b = getal(trek.breedte);
     machines.filter(m => m.breedte > 0).forEach(m => {
       const k = el("button", "btn klein", (m.naam || "machine").trim() + " " + nlGetal(m.breedte) + " m"); k.type = "button"; k.setAttribute("aria-pressed", b === m.breedte);
-      k.addEventListener("click", () => zetBand(b === m.breedte ? "" : nlGetal(m.breedte)));
+      k.addEventListener("click", () => zetBand(nlGetal(m.breedte), true));
       box.appendChild(k);
     });
-    if (b) { const u = el("button", "btn klein", "Uit"); u.type = "button"; u.addEventListener("click", () => zetBand("")); box.appendChild(u); }
+    const u = el("button", "btn klein", "Band op de kaart"); u.type = "button"; u.setAttribute("aria-pressed", !!trek.bandAan);
+    u.addEventListener("click", () => zetBand(trek.breedte, !trek.bandAan)); box.appendChild(u);
   }
-  function zetBand(v) { trek.band = v; bewaarTrek(); trekPaneel(); trekTeken(); }
-  $("trekBand").addEventListener("input", e => zetBand(e.target.value));
+  function zetBand(breedte, aan) { trek.breedte = breedte; trek.bandAan = aan; bewaarTrek(); trekPaneel(); trekTeken(); }
   // Uitleg in- en uitklappen; onthouden (kaartTrekUitleg, standaard dicht)
   $("trekUitlegBox").open = !!store.get("kaartTrekUitleg", false);
   $("trekUitlegBox").addEventListener("toggle", () => store.set("kaartTrekUitleg", $("trekUitlegBox").open));

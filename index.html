@@ -166,6 +166,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .teklijst .knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .teklijst .btn { flex: none; min-height: 40px; font-size: 15px; padding: 0 12px; }
 .teklijst .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.bandt { position: absolute; transform: translate(-50%, -50%); background: #0b7285; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.bandt.over { background: #e03131; }
+#paneelTrek .bandkies .btn { flex: none; }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 #trekLijst .knelknop { grid-column: 1 / -1; justify-self: start; margin-top: 6px; min-height: 36px; font-size: 14px; padding: 0 12px; border-color: #e03131; }
 .leaflet-tooltip.trekl.bocht { background: #e8590c; border-color: #e8590c; }
@@ -501,6 +504,8 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
+      <div class="vrow"><label for="trekBand">Werkbreedte</label><input id="trekBand" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="m (leeg = uit)"><span></span></div>
+      <div class="knoppen bandkies" id="trekBandKies"></div>
       <div class="meta" id="trekUitleg" style="margin-top:6px"></div>
       <div class="meta" id="trekLeeg">Nog geen lijnen. Op de FmX heet het straks Klant → Bedrijf → Veld; het veld is het perceelnummer (pas het gerust aan). Kies veldnamen die nog niet op de FmX staan: een veld met precies dezelfde namen kan bij het kopiëren overschreven worden.</div>
       <div class="trekkop" id="trekKop" hidden><span>Veld (perceel)</span><span>Lijnnaam</span></div>
@@ -615,7 +620,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 200</div>
+  <div class="voet" id="voetVersie">versie 201</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4077,7 +4082,7 @@ function start() {
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
   const trekLaag = L.layerGroup();
-  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "" }); };
+  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "", band: trek.band || "" }); };
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
@@ -4151,8 +4156,9 @@ function start() {
     }
   }
   function trekTeken() {
-    trekLaag.clearLayers(); trekPoly = {};
+    trekLaag.clearLayers(); trekPoly = {}; trekBand = {}; trekBandExtra = {};
     trek.lijnen.forEach(l => {
+      if (bandM()) bandErbij(l.pts || [l.a, l.b], l.id, lijnGeoms(l));
       if (l.pts) { // bocht: precies de punten, geen doorgetrokken stuk
         const kn = knelStukken(l.pts); // te krap voor de machines: rood eronder, met de straal erbij
         kn.stukken.forEach(st => trekLaag.addLayer(L.polyline(st.map(p => [p[1], p[0]]), { color: "#e03131", weight: 12, opacity: .55, interactive: false })));
@@ -4174,10 +4180,12 @@ function start() {
       const punten = lE.knopen || [lE.a, lE.b];
       punten.forEach((c, i) => {
         const m = L.marker([c[1], c[0]], { draggable: true, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="abl vrijp">' + (lE.knopen ? i + 1 : i ? "B" : "A") + "</div>", iconSize: [26, 26] }) });
+        m.on("dragstart", () => (trekBandExtra[lE.id] || []).forEach(x => trekLaag.removeLayer(x))); // randen en afstand kloppen even niet: na loslaten opnieuw
         m.on("drag", () => {
           const q = m.getLatLng(), c2 = [q.lng, q.lat];
           if (lE.knopen) { lE.knopen[i] = c2; lE.pts = gladdeBocht(lE.knopen, lE.recht); lE.a = lE.pts[0].slice(); lE.b = lE.pts[lE.pts.length - 1].slice(); if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs(lE.pts.map(p => [p[1], p[0]])); }
           else { if (i) lE.b = c2; else lE.a = c2; if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs([[lE.a[1], lE.a[0]], [lE.b[1], lE.b[0]]]); }
+          if (trekBand[lE.id]) trekBand[lE.id].setLatLngs((lE.pts || [lE.a, lE.b]).map(p => [p[1], p[0]]));
         });
         m.on("dragend", () => { bewaarTrek(); trekPaneel(); trekTeken(); });
         trekLaag.addLayer(m);
@@ -4192,6 +4200,7 @@ function start() {
     if (trekA) trekLaag.addLayer(L.marker([trekA[1], trekA[0]], { icon: L.divIcon({ className: "", html: '<div class="abl vrijp">A</div>', iconSize: [26, 26] }), interactive: false }));
     if (vbPunten.length) {
       const glad = vbPunten.length >= 2 ? gladdeBocht(vbPunten, vbRecht) : vbPunten;
+      if (glad.length >= 2 && bandM()) bandErbij(glad, "_vb", lijnGeoms({ pts: glad }));
       if (glad.length >= 2) trekLaag.addLayer(L.polyline(glad.map(p => [p[1], p[0]]), { color: "#e8590c", weight: 3, dashArray: "6 5", interactive: false }));
       vbPunten.forEach((c, i) => trekLaag.addLayer(L.circleMarker([c[1], c[0]], { radius: 6, color: "#fff", weight: 2, fillColor: "#e8590c", fillOpacity: 1, interactive: false })
         .bindTooltip(String(i + 1), { permanent: true, direction: "top", offset: [0, -6], className: "pnr trekl bocht" })));
@@ -4219,6 +4228,7 @@ function start() {
     if (!trek.klant) trek.klant = "perceelkaart";
     if (!trek.bedrijf) trek.bedrijf = "perceelkaart";
     ["klant", "bedrijf", "breedte"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
+    bandKnoppen();
     const n = trekObjs().length;
     $("trekAlle").hidden = !n; $("trekAlle").textContent = n === 1 ? "Lijn op de rand van het perceel" : "Lijn op de rand van alle " + n + " percelen" + (naamActief ? " van " + naamActief : "");
     $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met kanten" : "Kanten aantikken";
@@ -4242,6 +4252,7 @@ function start() {
       (expBochten ? "<b>Zelf tikken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf tikken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
+      " <b>Werkbreedte</b>: vul hem in (of kies een machine), dan staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij." : "");
@@ -4258,6 +4269,7 @@ function start() {
       vk.append(iv, inp(l.naam, "Lijnnaam", v => { l.naam = v; }, TRIM_LIJN));
       const m = el("div", "meta", l.pts ? "bocht · " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m (" + l.pts.length + " punten)" + krapTxt(l.pts)
         : "koers " + k.koers.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "° · " + Math.round(k.afstand).toLocaleString("nl-NL") + " m");
+      if (bandM()) { const ka = kantAfstand(l.pts || [l.a, l.b], bandM(), lijnGeoms(l)); if (ka) m.textContent += " · " + bandTekst(ka, true); }
       if (l.offset && l.offset.m) m.textContent += " · offset " + nlGetal(l.offset.m) + " m" + (l.offset.kant ? " " + l.offset.kant : "") + (l.offset.van ? " van " + l.offset.van : "");
       const go = el("div", "trekonder"); go.append(m);
       const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Lijn weghalen");
@@ -4413,9 +4425,14 @@ function start() {
       : ": met " + bt + " m werkbreedte gaan aan de binnenkant " + n + (n === 1 ? " gang" : " gangen") + " goed (bocht dan nog " + rest + " m straal), de volgende wordt te krap; buitenkant gaat altijd");
   }
   // Aan welke kant van de lijn ligt het perceel: +1 = rechts, -1 = links, 0 = weet niet
-  function perceelKant(l) {
+  // Percelen waar de lijn bij hoort: die van het bedrijf op de kaart, anders van het bedrijf waar de lijn in ligt
+  function lijnGeoms(l) {
     const geoms = trekObjs().map(o => o.geom);
-    if (!naamActief) { const e = eigenaarBij(lijnPunten(l)); if (e) { const n = namen.find(x => x.naam === e.naam); (n && n.sel || []).forEach(q => q.geometry && geoms.push(q.geometry)); } }
+    if (!naamActief) { const e = eigenaarBij(l.pts || [l.a, l.b]); if (e) { const n = namen.find(x => x.naam === e.naam); (n && n.sel || []).forEach(q => q.geometry && geoms.push(q.geometry)); } }
+    return geoms;
+  }
+  function perceelKant(l) {
+    const geoms = lijnGeoms(l);
     if (!geoms.length) return 0;
     const P = l.pts || [l.a, l.b]; let r = 0, li = 0;
     for (let i = 0; i + 1 < P.length; i += Math.max(1, Math.floor(P.length / 12))) {
@@ -4425,6 +4442,78 @@ function start() {
     }
     return r > li ? 1 : li > r ? -1 : 0;
   }
+  // ---------- Werkbreedte op de kaart: de machine als band om de lijn, en hoe ver de rand van de kant blijft ----------
+  // trek.band (kaartTrimble): breedte in m, leeg = uit. De band is een dikke lijn met de breedte in pixels (gaat live mee bij
+  // slepen en volgt een bocht precies, ook waar hij aan de binnenkant over zichzelf valt); de randen zijn de lijn ± b/2.
+  var trekBand = {}, trekBandExtra = {}, bandCache = new Map();
+  function bandM() { const b = getal(trek.band); return b > 0 && b <= 100 ? b : 0; }
+  function bandPx() { const c = map.getCenter(); return Math.max(2, bandM() / (40075016.686 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8))); }
+  map.on("zoomend", () => { const w = bandPx(); Object.values(trekBand).forEach(p => p.setStyle({ weight: w })); });
+  function bandSleutel(pts, b, n) { let h = 0; pts.forEach((p, i) => { h += p[0] * (i + 1) * 7.31 + p[1] * (i + 1) * 3.17; }); return b + "|" + pts.length + "|" + h.toFixed(9) + "|" + n + "|" + (naamActief || ""); }
+  // Afstand van de rand van de machine tot de kant: om de 2 m loodrecht op de lijn naar de dichtstbijzijnde perceelgrens
+  // (binnen b/2 + 10 m; de eerste en laatste 5 m niet, daar zit de kopakker). gat = afstand rand machine → kant
+  // (negatief = over de kant). null = geen kant in de buurt.
+  function kantAfstand(pts, b, geoms) {
+    if (!geoms.length || pts.length < 2) return null;
+    const sl = "k" + bandSleutel(pts, b, geoms.length); if (bandCache.has(sl)) return bandCache.get(sl);
+    const Lk = lokaal(pts[0]), P = herbemonster(pts.map(Lk.naar), 2), n = P.length, tot = padLengte(pts), stap = tot / Math.max(1, n - 1), max = b / 2 + 10;
+    const segs = [];
+    geoms.forEach(g => (g.type === "MultiPolygon" ? g.coordinates : [g.coordinates]).forEach(pl => pl.forEach(ring => { const R = ring.map(Lk.naar); for (let i = 0; i + 1 < R.length; i++) segs.push([R[i], R[i + 1]]); })));
+    let uit = null;
+    for (let i = 0; i < n; i++) {
+      if (i * stap < 5 || tot - i * stap < 5) continue;
+      const p = P[i], a = P[Math.max(0, i - 2)], c = P[Math.min(n - 1, i + 2)], tx = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tx, ty) || 1, nx = ty / l, ny = -tx / l;
+      let bt = null;
+      for (const [s, e] of segs) {
+        const dx = e[0] - s[0], dy = e[1] - s[1], den = nx * dy - ny * dx; if (Math.abs(den) < 1e-9) continue;
+        const t = ((s[0] - p[0]) * dy - (s[1] - p[1]) * dx) / den, u = ((s[0] - p[0]) * ny - (s[1] - p[1]) * nx) / den;
+        if (u >= 0 && u <= 1 && Math.abs(t) <= max && (bt === null || Math.abs(t) < Math.abs(bt))) bt = t;
+      }
+      if (bt === null) continue;
+      const ll = Lk.terug(p), binnen = geoms.some(g => Perceel.bevatPunt(g, ll[0], ll[1])), gat = binnen ? Math.abs(bt) - b / 2 : -(Math.abs(bt) + b / 2);
+      if (!uit) uit = { min: Infinity, max: gat, pt: null, mid: Infinity };
+      const mid = Math.abs(i - (n - 1) / 2); // bij gelijke afstand het label zo dicht mogelijk bij het midden
+      if (gat < uit.min - 0.01 || (gat <= uit.min + 0.01 && mid < uit.mid)) { uit.min = Math.min(uit.min, gat); uit.mid = mid; uit.pt = Lk.terug([p[0] + bt * nx, p[1] + bt * ny]); }
+      if (gat > uit.max) uit.max = gat;
+    }
+    if (bandCache.size > 300) bandCache.clear();
+    bandCache.set(sl, uit); return uit;
+  }
+  function bandTekst(ka, lang) {
+    const r = x => nlGetal(Math.round(Math.abs(x) * 10) / 10);
+    if (!lang) return bandOver(ka) ? r(ka.min) + " m over de kant" : r(ka.min) + " m van de kant";
+    const w = "werkbreedte " + nlGetal(bandM()) + " m: ";
+    if (bandOver(ka)) return w + "steekt tot " + r(ka.min) + " m over de kant" + (ka.max > 0.05 ? " (elders tot " + r(ka.max) + " m ervan af)" : "");
+    return w + "rand " + r(ka.min) + (ka.max - ka.min >= 0.1 ? "–" + r(ka.max) : "") + " m van de kant";
+  }
+  const bandOver = ka => ka.min <= -0.05; // afgerond 0 = precies op de kant
+  function bandRand(pts, d) {
+    const sl = "r" + d + bandSleutel(pts, 0, 0); if (bandCache.has(sl)) return bandCache.get(sl);
+    const q = pts.length > 2 ? bochtOpzij(pts, d) : Perceel.verschuifLijn(pts[0], pts[1], d);
+    bandCache.set(sl, q); return q;
+  }
+  function bandErbij(pts, id, geoms) {
+    const b = bandM(), band = L.polyline(pts.map(p => [p[1], p[0]]), { color: "#3bc9db", weight: bandPx(), opacity: .4, lineCap: "butt", lineJoin: "round", interactive: false });
+    trekLaag.addLayer(band); trekBand[id] = band;
+    const extra = trekBandExtra[id] = [];
+    [-1, 1].forEach(s => { const q = bandRand(pts, s * b / 2); if (q) extra.push(L.polyline(q.map(p => [p[1], p[0]]), { color: "#0b7285", weight: 1.5, opacity: .9, interactive: false })); });
+    const ka = kantAfstand(pts, b, geoms);
+    if (ka && ka.pt) extra.push(L.marker([ka.pt[1], ka.pt[0]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="bandt' + (bandOver(ka) ? " over" : "") + '">' + bandTekst(ka) + "</div>", iconSize: [0, 0] }) }));
+    extra.forEach(x => trekLaag.addLayer(x));
+  }
+  // Snelkeuze: de machines uit de bochtcontrole, en Uit
+  function bandKnoppen() {
+    const inp = $("trekBand"); if (document.activeElement !== inp) inp.value = trek.band || "";
+    const box = $("trekBandKies"); box.innerHTML = ""; const b = bandM();
+    machines.filter(m => m.breedte > 0).forEach(m => {
+      const k = el("button", "btn klein", (m.naam || "machine").trim() + " " + nlGetal(m.breedte) + " m"); k.type = "button"; k.setAttribute("aria-pressed", b === m.breedte);
+      k.addEventListener("click", () => zetBand(b === m.breedte ? "" : nlGetal(m.breedte)));
+      box.appendChild(k);
+    });
+    if (b) { const u = el("button", "btn klein", "Uit"); u.type = "button"; u.addEventListener("click", () => zetBand("")); box.appendChild(u); }
+  }
+  function zetBand(v) { trek.band = v; bewaarTrek(); trekPaneel(); trekTeken(); }
+  $("trekBand").addEventListener("input", e => zetBand(e.target.value));
   // Nieuwe lijn d m opzij; naam "<naam> offset <m> m" (past in TRIM_LIJN: de oude naam wordt zo nodig ingekort), l.offset = {van, m, kant}
   function lijnOpzij(l, d, kant) {
     const staart = " offset " + nlGetal(Math.abs(d)) + " m", naam = l.naam.slice(0, Math.max(1, TRIM_LIJN - staart.length)).trim() + staart;

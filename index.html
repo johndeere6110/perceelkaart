@@ -620,7 +620,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 201</div>
+  <div class="voet" id="voetVersie">versie 202</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4157,8 +4157,10 @@ function start() {
   }
   function trekTeken() {
     trekLaag.clearLayers(); trekPoly = {}; trekBand = {}; trekBandExtra = {};
+    // Band: bij aanpassen (✎) of een bocht tikken alleen om die lijn, anders lopen de banden van de rest erdoorheen
+    const bandAlleen = trek.lijnen.some(x => x.id === trekEdit) ? trekEdit : vbPunten.length >= 2 ? "_vb" : null;
     trek.lijnen.forEach(l => {
-      if (bandM()) bandErbij(l.pts || [l.a, l.b], l.id, lijnGeoms(l));
+      if (bandM() && (!bandAlleen || bandAlleen === l.id)) bandErbij(l.pts || [l.a, l.b], l.id, lijnGeoms(l));
       if (l.pts) { // bocht: precies de punten, geen doorgetrokken stuk
         const kn = knelStukken(l.pts); // te krap voor de machines: rood eronder, met de straal erbij
         kn.stukken.forEach(st => trekLaag.addLayer(L.polyline(st.map(p => [p[1], p[0]]), { color: "#e03131", weight: 12, opacity: .55, interactive: false })));

@@ -25,5 +25,5 @@ Schermafdrukken en downloads komen in `tests/uit/` (niet in git).
 
 - Groep: `t-groepscript` (script zelf), `e2e-dubbel`, `e2e-beheer`, `e2e-groepsbeheer`, `e2e-uitnodiging`, `e2e-erf`
 - AB-lijnen: `e2e-trekker`, `e2e-trekklant`, `e2e-bocht`, `e2e-randpas`, `e2e-randsamen`, `e2e-stuk`, `e2e-opzij`, `e2e-knel`,
-  `e2e-machines`, `e2e-band`, `e2e-uitleg`, `e2e-usb`, `e2e-lengte`, `e2e-eenveld`, `e2e-muisab`
+  `e2e-machines`, `e2e-band`, `e2e-uitleg`, `e2e-usb`, `e2e-lengte`, `e2e-eenveld`, `e2e-muisab`, `e2e-fotorichting`
 - Overig: `e2e-menu`, `e2e-namenzoek`, `e2e-zoekadres`, `e2e-keuze`, `e2e-combi`, `e2e-wisselref`, `e2e-perceelwa`, `e2e-lochulp`

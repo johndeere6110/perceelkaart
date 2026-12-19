@@ -1,0 +1,84 @@
+// Richting van de foto: rijrichting op de luchtfoto zoeken en als AB-lijn voorstellen (verzonnen luchtfoto met strepen)
+const { chromium } = require("playwright");
+require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true });
+const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+const Perceel = require(path.join(ROOT, "perceel.js"));
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+const lon0 = 5.2, lat0 = 52.68, f = lat0 * Math.PI / 180, ky = 111320, kx = 111320 * Math.cos(f); // de bol, zoals Perceel.koers
+const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
+const RIJ = 37; // koers van de rijen op de verzonnen foto
+const strepen = [[0, 0], [200, 0], [200, 120], [0, 120], [0, 0]].map(p => ll(...p)); // perceel 1: rijen
+const egaal = [[260, 0], [460, 0], [460, 120], [260, 120], [260, 0]].map(p => ll(...p)); // perceel 2: geen rijen
+const G = c => ({ type: "Polygon", coordinates: [c] });
+const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G(c)), bron: "online", geometry: G(c), oever: {}, alt: { geen: true } });
+(async () => {
+  const browser = await chromium.launch();
+  // Tegels tekenen in een eigen pagina: binnen perceel 1 strepen om de 3 m met koers RIJ, binnen 2 egaal, daarbuiten donker
+  const teken = await (await browser.newContext()).newPage();
+  const tegel = (z, x, y) => teken.evaluate(([z, x, y, d]) => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"), im = g.createImageData(256, 256);
+    const n = 256 * 2 ** z, b = d.rij * Math.PI / 180; let ruis = 12345;
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+      const lon = (x * 256 + i + 0.5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y * 256 + j + 0.5) / n))) * 180 / Math.PI;
+      const mx = (lon - d.lon0) * d.kx, my = (lat - d.lat0) * d.ky; ruis = (ruis * 1103515245 + 12345) % 2147483648;
+      let v = 40;
+      if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
+      else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
+      v += (ruis / 2147483648 - 0.5) * 30;
+      const k = 4 * (j * 256 + i); im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); return cv.toDataURL("image/png").split(",")[1];
+  }, [z, x, y, { rij: RIJ, lon0, lat0, kx, ky }]);
+  let fotoTegels = 0;
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  await ctx.route("**/*", async r => {
+    const u = r.request().url();
+    if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); }
+    const m = u.match(/luchtfotorgb\/.*\/(\d+)\/(\d+)\/(\d+)\.jpeg$/);
+    if (m) { fotoTegels++; return r.fulfill({ status: 200, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body: Buffer.from(await tegel(+m[1], +m[2], +m[3]), "base64") }); }
+    return r.fulfill({ status: 404, body: "" });
+  });
+  await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q1, d.q2] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
+    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 17 }));
+    localStorage.setItem("kaartTrimble", JSON.stringify({ breedte: "" })); localStorage.setItem("kaartTrekLijnen", "[]"); localStorage.setItem("kaartExpert", "true"); },
+    { q1: Q("s", strepen), q2: Q("e", egaal), c: ll(100, 60) });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
+  await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#trekFoto") && await p.textContent("#trekFoto") === "Richting van de foto", "knop Richting van de foto");
+  await p.click("#trekFoto"); await p.waitForTimeout(200);
+  ok(await p.getAttribute("#trekFoto", "aria-pressed") === "true" && /Tik op de luchtfoto op een rij/.test(await p.textContent("#trekHint")), "modus aan, uitleg in de hint");
+  // midden van de kaart = midden van perceel 1
+  const box = await p.$eval("#map", e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  await p.mouse.click(box.x + box.w / 2, box.y + box.h / 2);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  const hint = await p.textContent("#trekHint"); console.log("   " + hint);
+  const lijnen = await p.evaluate(async () => (await Opslag.klaar, JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]")));
+  ok(fotoTegels > 0, "luchtfoto-tegels opgehaald (" + fotoTegels + ")");
+  ok(lijnen.length === 1 && lijnen[0].veld === "perceel 1", "één lijn erbij in perceel 1");
+  if (lijnen.length) {
+    const k = Perceel.koers(lijnen[0].a, lijnen[0].b).koers % 180;
+    ok(Math.abs(k - RIJ) < 0.2, "koers " + k.toFixed(2) + "° = richting van de rijen (" + RIJ + "°)");
+    const xy = q => [(q[0] - lon0) * kx, (q[1] - lat0) * ky], A = xy(lijnen[0].a), B = xy(lijnen[0].b);
+    const opRand = q => Math.min(Math.abs(q[0]), Math.abs(q[0] - 200), Math.abs(q[1]), Math.abs(q[1] - 120)) < 0.5 && q[0] > -0.5 && q[0] < 200.5 && q[1] > -0.5 && q[1] < 120.5;
+    ok(opRand(A) && opRand(B), "lijn loopt tot de rand van het perceel (A " + A.map(v => v.toFixed(1)) + ", B " + B.map(v => v.toFixed(1)) + ")");
+    ok(/koers 37,\d° volgens de foto \(zekerheid \d+%/.test(hint) && !(await p.$eval("#trekHint", e => e.classList.contains("warn"))), "melding met koers en zekerheid, geen waarschuwing");
+  }
+  await p.screenshot({ path: path.join(__dirname, "uit", "fotorichting.png") });
+  // Perceel 2 is egaal: geen richting, geen lijn
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.click(".leaflet-control-zoom-out"); await p.waitForTimeout(600); // perceel 2 in beeld
+  // positie van perceel 2 op het scherm: midden van zijn label/omlijning via de svg-paden
+  const paden = await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300));
+  const rechts = paden.sort((a, b) => b.x - a.x)[0]; console.log("   paden: " + JSON.stringify(paden));
+  await p.mouse.click(rechts.x, rechts.y);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
+  const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
+  ok(/Geen duidelijke richting/.test(hint2) && n2 === 1, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  await p.click("#trekFoto"); await p.waitForTimeout(200);
+  ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
+  await browser.close();
+  console.log(fails ? fails + " FOUT" : "alles goed");
+})();

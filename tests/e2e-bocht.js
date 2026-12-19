@@ -96,7 +96,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]])];
   await p.click("#trekTik"); await p.click("#trekSoortRecht"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100);
   await p.mouse.click(...scherm(100, 20)); await p.waitForTimeout(100); await p.mouse.click(...scherm(200, 20)); await p.waitForTimeout(200);
   const recht = await rij();
-  ok(/AB 1 \| koers 90,0\d° · 100 m/.test(recht), "Recht: A en B getikt (" + recht + ")");
+  ok(/AB 1 \| koers 90,0\d\d° · 100 m/.test(recht), "Recht: A en B getikt (" + recht + ")");
   await p.click("#trekTik"); await p.click("#trekLijst li:last-child .pas"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150);
   const mB = (await p.$$eval(".leaflet-marker-icon .abl", a => a.filter(e => e.textContent === "B").map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })))[0];
   await p.mouse.move(mB[0], mB[1]); await p.mouse.down(); await p.mouse.move(mB[0], mB[1] - 30, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(250);

@@ -34,7 +34,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   await p.click("#trekAlle"); await p.waitForTimeout(300);
   const rijen = async () => p.$$eval("#trekLijst li", lis => lis.map(li => [...li.querySelectorAll("input")].map(i => i.value).join("/") + " | " + li.querySelector(".meta").textContent));
   console.log("   " + (await rijen()).join("\n   "));
-  ok((await rijen()).length === 2 && /^perceel 1\/AB-kant \| koers 90,00° · 270 m/.test((await rijen())[0]) && /^perceel 2\/AB-kant/.test((await rijen())[1]), "AB-kant van alle percelen: perceel 1 (langste kant, 270 m: 15 m van de hoeken af) en perceel 2");
+  ok((await rijen()).length === 2 && /^perceel 1\/AB-kant \| koers 90,000° · 270 m/.test((await rijen())[0]) && /^perceel 2\/AB-kant/.test((await rijen())[1]), "AB-kant van alle percelen: perceel 1 (langste kant, 270 m: 15 m van de hoeken af) en perceel 2");
   await p.click("#trekAlle"); await p.waitForTimeout(200);
   ok((await rijen()).length === 2, "nog eens: geen dubbele");
   // Zelf tikken in perceel 2
@@ -61,7 +61,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   await p.mouse.click(p1[0] + p1[2] * 0.5, p1[1] + 3); await p.waitForTimeout(250);
   const hk2 = await p.textContent("#trekHint");
   console.log("   " + hk1 + "\n   " + hk2);
-  ok((await rijen()).length === voor + 2 && /koers (0,00|180,00)°/.test((await rijen())[voor]) && /koers (90,00|270,00)°/.test((await rijen())[voor + 1]) && /^perceel 1\//.test((await rijen())[voor]), "twee kanten van perceel 1 aangetikt: linkerkant (noord-zuid) en bovenkant (oost-west)");
+  ok((await rijen()).length === voor + 2 && /koers (0,000|180,000)°/.test((await rijen())[voor]) && /koers (90,000|270,000)°/.test((await rijen())[voor + 1]) && /^perceel 1\//.test((await rijen())[voor]), "twee kanten van perceel 1 aangetikt: linkerkant (noord-zuid) en bovenkant (oost-west)");
   await p.mouse.click(p1[0] + 3, p1[1] + p1[3] * 0.4); await p.waitForTimeout(250);
   ok((await rijen()).length === voor + 1 && /Eruit gehaald/.test(await p.textContent("#trekHint")), "linkerkant nog eens: eruit");
   await p.mouse.click(Math.max(5, p1[0] - 90), p1[1] + p1[3] + 90); await p.waitForTimeout(250);

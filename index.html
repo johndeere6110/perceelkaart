@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 209</div>
+  <div class="voet" id="voetVersie">versie 210</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4273,7 +4273,7 @@ function start() {
       iv.addEventListener("input", () => trekTelBij()); // telling en keuzelijst bijwerken (niet de hele lijst: dan valt een tik op × of ✎ weg)
       vk.append(iv, inp(l.naam, "Lijnnaam", v => { l.naam = v; }, TRIM_LIJN));
       const m = el("div", "meta", l.pts ? "bocht · " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m (" + l.pts.length + " punten)" + krapTxt(l.pts)
-        : "koers " + k.koers.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "° · " + Math.round(k.afstand).toLocaleString("nl-NL") + " m");
+        : "koers " + k.koers.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + "° · " + Math.round(k.afstand).toLocaleString("nl-NL") + " m");
       if (bandM()) { const ka = kantAfstand(l.pts || [l.a, l.b], bandM(), lijnGeoms(l)); if (ka) m.textContent += " · " + bandTekst(ka, true); }
       if (l.offset && l.offset.m) m.textContent += " · offset " + nlGetal(l.offset.m) + " m" + (l.offset.kant ? " " + l.offset.kant : "") + (l.offset.van ? " van " + l.offset.van : "");
       const go = el("div", "trekonder"); go.append(m);
@@ -4788,7 +4788,7 @@ function start() {
         return n2 ? v / n2 : 0;
       };
       const zoek = (k0, span, stap) => { let best = k0, bs = -1; for (let k = k0 - span; k <= k0 + span + 1e-9; k += stap) { const v = scherp(k); if (v > bs) { bs = v; best = k; } } return best; };
-      koers = ((zoek(zoek(koers, 3, 0.25), 0.3, 0.02) % 180) + 180) % 180;
+      koers = ((zoek(zoek(zoek(koers, 3, 0.25), 0.3, 0.02), 0.02, 0.001) % 180) + 180) % 180;
     }
     return { koers, zeker, z };
   }
@@ -4818,7 +4818,7 @@ function start() {
     fotoBezig = true; trekSay("Luchtfoto bekijken…");
     let r; try { r = await fotoRichting(c, o ? o.geom : null); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekSay(r.fout, true); return; }
-    const pct = Math.round(100 * r.zeker) + "%", kTxt = r.koers.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "°";
+    const pct = Math.round(100 * r.zeker) + "%", kTxt = r.koers.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + "°";
     if (r.zeker < FOTO_MIN) { trekSay("Geen duidelijke richting op de foto hier (zekerheid " + pct + "). Tik op een plek waar de rijen goed te zien zijn.", true); return; }
     const [a, b] = fotoLijn(c, r.koers, o ? o.geom : null);
     if (Perceel.koers(a, b).afstand < 5) { trekSay("Hier past geen lijn (minder dan 5 m). Tik verder van de rand.", true); return; }

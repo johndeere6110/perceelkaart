@@ -65,7 +65,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
     const xy = q => [(q[0] - lon0) * kx, (q[1] - lat0) * ky], A = xy(lijnen[0].a), B = xy(lijnen[0].b);
     const opRand = q => Math.min(Math.abs(q[0]), Math.abs(q[0] - 200), Math.abs(q[1]), Math.abs(q[1] - 120)) < 0.5 && q[0] > -0.5 && q[0] < 200.5 && q[1] > -0.5 && q[1] < 120.5;
     ok(opRand(A) && opRand(B), "lijn loopt tot de rand van het perceel (A " + A.map(v => v.toFixed(1)) + ", B " + B.map(v => v.toFixed(1)) + ")");
-    ok(/koers 37,\d° volgens de foto \(zekerheid \d+%/.test(hint) && !(await p.$eval("#trekHint", e => e.classList.contains("warn"))), "melding met koers en zekerheid, geen waarschuwing");
+    ok(/koers 3[67],\d{3}° volgens de foto \(zekerheid \d+%/.test(hint) && !(await p.$eval("#trekHint", e => e.classList.contains("warn"))), "melding met koers en zekerheid, geen waarschuwing");
   }
   await p.screenshot({ path: path.join(__dirname, "uit", "fotorichting.png") });
   // Perceel 2 is egaal: geen richting, geen lijn

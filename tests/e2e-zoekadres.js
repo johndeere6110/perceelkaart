@@ -1,4 +1,5 @@
-// Zoeken op adres/postcode/plaats met de echte PDOK Locatieserver (heeft internet nodig: api.pdok.nl); zonder internet een melding; tip in het locatiekaartje
+// Zoeken op adres/postcode/plaats via de PDOK Locatieserver; zonder internet een melding; tip in het locatiekaartje.
+// De Locatieserver wordt nagebootst (geen internet nodig). ECHT_PDOK=1 node e2e-zoekadres.js vraagt het echt aan api.pdok.nl.
 const { chromium, devices } = require("playwright");
 const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
 let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
@@ -6,8 +7,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
   let offline = false;
+  // Nagebootste antwoorden van /suggest (zelfde vorm als PDOK: response.docs met weergavenaam, type, centroide_ll)
+  const NEP = [
+    [/dam 1.*1012js/i, [{ weergavenaam: "Dam 1, 1012JS Amsterdam", type: "adres", centroide_ll: "POINT(4.8937 52.3733)" }]],
+    [/^wervershoof$/i, [{ weergavenaam: "Wervershoof, Medemblik, Noord-Holland", type: "woonplaats", centroide_ll: "POINT(5.1594 52.7363)" },
+                        { weergavenaam: "Wervershoofweg, Andijk", type: "weg", centroide_ll: "POINT(5.2001 52.7442)" }]],
+  ];
+  const nepPdok = r => { const q = new URL(r.request().url()).searchParams.get("q") || "";
+    const hit = NEP.find(([re]) => re.test(q.trim()));
+    return r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify({ response: { numFound: hit ? hit[1].length : 0, docs: hit ? hit[1] : [] } }) }); };
   await ctx.route("**/*", r => { const u = r.request().url();
-    if (u.startsWith("https://api.pdok.nl/bzk/locatieserver/")) return offline ? r.abort() : r.continue();
+    if (u.startsWith("https://api.pdok.nl/bzk/locatieserver/")) return offline ? r.abort() : process.env.ECHT_PDOK ? r.continue() : nepPdok(r);
     if (u.startsWith("https://app/")) { let p = path.join(ROOT, new URL(u).pathname); if (p.endsWith("/")) p += "index.html"; return fs.existsSync(p) ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); }
     return r.fulfill({ status: 404, body: "" }); });
   await ctx.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, fout) => setTimeout(() => fout({ code: 1 }), 50); });

@@ -15,6 +15,7 @@ Nodig: Node en Playwright met Chromium (`require('playwright')` moet werken).
 De groepsbeheer-tests (`e2e-beheer.js`, `e2e-groepsbeheer.js`) hebben de repo `groepsbeheer` naast deze repo nodig
 (of `GROEPSBEHEER=/pad/naar/groepsbeheer`); zonder die repo worden ze overgeslagen.
 Schermafdrukken en downloads komen in `tests/uit/` (niet in git).
+`e2e-zoekadres.js` bootst de PDOK Locatieserver na; met `ECHT_PDOK=1` vraagt hij het echt aan api.pdok.nl (dan wel internet nodig).
 
 ## Regels
 

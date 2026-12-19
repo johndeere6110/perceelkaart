@@ -15,7 +15,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   ok(await p.isVisible("#trekUitleg") && /Zelf tikken/.test(await p.textContent("#trekUitleg")), "open: uitleg zichtbaar");
   await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
   ok(await p.isVisible("#trekUitleg"), "na herladen nog open");
-  await p.click("#trekUitlegBox summary"); await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
+  await p.click("#trekUitlegBox summary"); await p.waitForTimeout(300); await p.reload(); // toggle-event komt pas na de klik: eerst laten bewaren await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
   ok(!(await p.isVisible("#trekUitleg")), "dichtgeklapt blijft dicht");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

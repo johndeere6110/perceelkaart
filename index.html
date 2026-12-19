@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 210</div>
+  <div class="voet" id="voetVersie">versie 211</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4723,7 +4723,8 @@ function start() {
   }
   // Richting van de foto: de rijrichting (folie, rijen, bomen, sporen) op de luchtfoto rond de tik zoeken met een
   // structure tensor, en een AB-lijn met die koers door de tik leggen (tot de rand van het perceel)
-  const FOTO_STRAAL = 80, FOTO_INSET = 3, FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
+  const FOTO_STRAAL = 80, FOTO_LOS = 40, FOTO_INSET = 3, // FOTO_LOS: cirkel en lijn (±) als je buiten een perceel tikt (goot, pad)
+    FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
   let fotoBezig = false;
   function vervaag(a, W, H, r) { // twee keer een kastvervaging met straal r (≈ gauss)
     let src = a;
@@ -4737,8 +4738,9 @@ function start() {
   }
   async function fotoRichting(c, geom) {
     const lat = c[1], mpp = z => 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z; // meter per pixel
-    let z = 19; while (z > 16 && 2 * FOTO_STRAAL / mpp(z) > 1024) z--;
-    const r = FOTO_STRAAL / mpp(z), m = tegelXYf(c[0], c[1], z), ox = Math.floor(m[0] - r) - 2, oy = Math.floor(m[1] - r) - 2, W = Math.ceil(2 * r) + 4, H = W;
+    const R = geom ? FOTO_STRAAL : FOTO_LOS;
+    let z = 19; while (z > 16 && 2 * R / mpp(z) > 1024) z--;
+    const r = R / mpp(z), m = tegelXYf(c[0], c[1], z), ox = Math.floor(m[0] - r) - 2, oy = Math.floor(m[1] - r) - 2, W = Math.ceil(2 * r) + 4, H = W;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d", { willReadFrequently: true });
     const laad = (x, y) => new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = FOTO_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y); });
     const klussen = []; let mis = 0, tot = 0;
@@ -4792,9 +4794,9 @@ function start() {
     }
     return { koers, zeker, z };
   }
-  // De lijn met koers k door c, tot de rand van het perceel (geen perceel: FOTO_STRAAL naar beide kanten); de aarde als bol, zoals Perceel.koers
+  // De lijn met koers k door c, tot de rand van het perceel (geen perceel: FOTO_LOS naar beide kanten); de aarde als bol, zoals Perceel.koers
   function fotoLijn(c, k, geom) {
-    let t0 = -FOTO_STRAAL, t1 = FOTO_STRAAL;
+    let t0 = -FOTO_LOS, t1 = FOTO_LOS;
     if (geom) {
       const kx = 111320 * Math.cos(c[1] * Math.PI / 180), ky = 111320, ux = Math.sin(k * Math.PI / 180), uy = Math.cos(k * Math.PI / 180);
       const ringen = geom.type === "MultiPolygon" ? geom.coordinates.flat() : geom.coordinates;
@@ -4813,8 +4815,7 @@ function start() {
   async function fotoTik(ll) {
     if (fotoBezig) return;
     const c = [ll.lng, ll.lat], o = trekObjs().find(x => Perceel.bevatPunt(x.geom, c[0], c[1]));
-    // Zonder perceel telt alles in de cirkel mee (sloten, wegen, buurpercelen): dat geeft een verkeerde richting
-    if (!o) { trekSay("Hier ligt geen gekozen perceel. Tik binnen een perceel met een oranje rand; staat het er nog niet bij, tik het dan eerst aan bij Percelen. (Alleen binnen het perceel kijkt de app naar de rijen, anders kijkt hij ook naar sloten en wegen.)", true); return; }
+    // Zonder perceel (goot, pad op het erf): alles in een kleinere cirkel telt mee, ook sloten en wegen ernaast, dus altijd een waarschuwing
     fotoBezig = true; trekSay("Luchtfoto bekijken…");
     let r; try { r = await fotoRichting(c, o ? o.geom : null); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekSay(r.fout, true); return; }
@@ -4825,7 +4826,8 @@ function start() {
     const nieuw = trekErbij(a, b, o ? o.naam : null); bewaarTrek(); trekPaneel(); trekTeken();
     if (!nieuw) { trekSay("Deze lijn staat al in de lijst.", true); return; }
     const l = trek.lijnen[trek.lijnen.length - 1];
-    trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + "). De lijn gaat door je tik: tik op een rij om hem daarop te leggen. Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG);
+    const los = !o ? " Buiten een perceel: alles binnen " + FOTO_LOS + " m van je tik telt mee (ook sloten, wegen en randen ernaast), dus kijk of hij langs de goot of het spoor ligt." : "";
+    trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + "). De lijn gaat door je tik: tik op een rij om hem daarop te leggen." + los + " Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG || !o);
   }
   function trekMaak() {
     const klant = trimbleTxt(trek.klant, TRIM_NAAM), bedrijf = trimbleTxt(trek.bedrijf, TRIM_NAAM), br = parse(trek.breedte) || 3;

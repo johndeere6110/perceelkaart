@@ -26,6 +26,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
       else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
       else if (mx > 0 && mx < 200 && my > -200 && my < -80) { const b2 = b + 4 * Math.PI / 180; v = 128 + 25 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 1.8) + 70 * Math.sin(2 * Math.PI * (mx * Math.cos(b2) - my * Math.sin(b2)) / 25); }
+      else { const g = 12 * Math.PI / 180, dw = (mx - 330) * Math.cos(g) - (my + 140) * Math.sin(g), la = (mx - 330) * Math.sin(g) + (my + 140) * Math.cos(g); if (Math.abs(dw) < 0.5 && Math.abs(la) < 35) v = 230; } // goot buiten de percelen: 70 m, 1 m breed, koers 12°
       v += (ruis / 2147483648 - 0.5) * 30;
       const k = 4 * (j * 256 + i); im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255;
     }
@@ -88,11 +89,15 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const l3 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 3");
   const k3 = l3 && Perceel.koers(l3.a, l3.b).koers % 180;
   ok(l3 && Math.abs(k3 - RIJ) < 0.06, "rijen met schuine brede stroken: koers " + (k3 || 0).toFixed(2) + "° = de rijen (" + RIJ + "°), niet de stroken");
-  // Buiten de percelen: geen richting zoeken (sloten en wegen zouden winnen)
-  const voor = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
-  await p.mouse.click(rechts.x, rechts.y - rechts.h); await p.waitForTimeout(300);
-  console.log("   buiten: " + await p.textContent("#trekHint"));
-  ok(/Hier ligt geen gekozen perceel/.test(await p.textContent("#trekHint")) && await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length) === voor, "buiten een perceel: melding, geen lijn");
+  // Buiten de percelen: een goot op het erf (70 m, koers 12°); kleinere cirkel, lijn ±40 m, met waarschuwing
+  const voor = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length), sc = rechts.w / 200;
+  await p.mouse.click(rechts.x + (330 - 360) * sc, rechts.y + (60 + 140) * sc);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  const hg = await p.textContent("#trekHint"); console.log("   goot: " + hg);
+  const lg = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"));
+  const g = lg.length === voor + 1 && lg[lg.length - 1], kg = g && Perceel.koers(g.a, g.b).koers % 180, lenG = g && Perceel.koers(g.a, g.b).afstand;
+  ok(g && Math.abs(kg - 12) < 0.1 && Math.abs(lenG - 80) < 1, "goot buiten een perceel: koers " + (kg || 0).toFixed(3) + "° (12°), lijn " + (lenG || 0).toFixed(1) + " m");
+  ok(/Buiten een perceel: alles binnen 40 m/.test(hg) && await p.$eval("#trekHint", e => e.classList.contains("warn")), "buiten een perceel: waarschuwing in de melding");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
   await browser.close();

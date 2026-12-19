@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 213</div>
+  <div class="voet" id="voetVersie">versie 214</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -822,7 +822,7 @@ function start() {
   const BRT_URL = "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png";
   const FOTO_URL = "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg";
   const brt = L.tileLayer(BRT_URL, { minZoom: 7, maxNativeZoom: 19, maxZoom: 22, attribution: attr });
-  const foto = L.tileLayer(FOTO_URL, { minZoom: 7, maxNativeZoom: 19, maxZoom: 22, attribution: "Luchtfoto: " + attr });
+  const foto = L.tileLayer(FOTO_URL, { minZoom: 7, maxNativeZoom: 20, maxZoom: 22, attribution: "Luchtfoto: " + attr });
   // Luchtfoto staat standaard aan; eenmalig ook voor wie hem nog op uit had staan (keuze in Instellingen)
   let isFoto = store.get("kaartTestFoto", true);
   if (!store.get("kaartFotoStd", false)) { isFoto = true; store.set("kaartFotoStd", true); }
@@ -4723,7 +4723,7 @@ function start() {
   }
   // Richting van de foto: de rijrichting (folie, rijen, bomen, sporen) op de luchtfoto rond de tik zoeken met een
   // structure tensor, en een AB-lijn met die koers door de tik leggen (tot de rand van het perceel)
-  const FOTO_STRAAL = 80, FOTO_LOS = 60, FOTO_STAP = 100, FOTO_INSET = 3, // FOTO_LOS: cirkel en lijn (±) als je buiten een perceel tikt (goot, pad)
+  const FOTO_STRAAL = 80, FOTO_FIJN = 60, FOTO_LOS = 60, FOTO_STAP = 100, FOTO_INSET = 3, // FOTO_LOS: cirkel en lijn (±) als je buiten een perceel tikt (goot, pad)
     FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
   let fotoBezig = false;
   function vervaag(a, W, H, r) { // twee keer een kastvervaging met straal r (≈ gauss)
@@ -4736,10 +4736,10 @@ function start() {
     }
     return src;
   }
-  async function fotoRichting(c, geom) {
+  async function fotoRichting(c, geom, fijn) { // fijn: zoom 20 (9 cm, de echte resolutie van de HR-foto) in een cirkel van FOTO_FIJN m
     const lat = c[1], mpp = z => 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z; // meter per pixel
-    const R = geom ? FOTO_STRAAL : FOTO_LOS;
-    let z = 19; while (z > 16 && 2 * R / mpp(z) > 1024) z--;
+    const R = fijn ? FOTO_FIJN : geom ? FOTO_STRAAL : FOTO_LOS;
+    let z = fijn ? 20 : 19; while (!fijn && z > 16 && 2 * R / mpp(z) > 1024) z--;
     const r = R / mpp(z), m = tegelXYf(c[0], c[1], z), ox = Math.floor(m[0] - r) - 2, oy = Math.floor(m[1] - r) - 2, W = Math.ceil(2 * r) + 4, H = W;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d", { willReadFrequently: true });
     const laad = (x, y) => new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = FOTO_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y); });
@@ -4794,22 +4794,21 @@ function start() {
     }
     return { koers, zeker, z, n };
   }
-  // Over de hele lengte: dezelfde cirkels (die op een echte foto goed bleken) om de FOTO_STAP m langs de lijn (max 4 naar elke kant), tot de rand van
-  // het perceel; het gemiddelde (gewogen naar zekerheid × pixels) wordt de koers, en de spreiding laat zien hoe goed het klopt.
-  // Stukken die meer dan 1° afwijken (kopakker, ander gewas) tellen niet mee.
+  // Controle over de hele lengte: cirkels op zoom 19 om de FOTO_STAP m langs de lijn (max 4 naar elke kant), tot de rand van het
+  // perceel. De koers zelf komt van de fijne cirkel (zoom 20) bij de tik: die was op een echt perceel tot op 0,003° gelijk langs de
+  // hele lijn, zoom 19 tot op 0,06°. Hier alleen: wijkt het verderop af (rijen niet recht, ander gewas)? Stukken > 1° tellen niet.
   async function fotoLengte(c, eerst, geom) {
     const [a, b] = fotoLijn(c, eerst.koers, geom), lang = Perceel.koers(a, b).afstand, ta = -Perceel.koers(c, a).afstand, tb = Perceel.koers(c, b).afstand;
-    const uit = [{ koers: eerst.koers, w: eerst.zeker * eerst.n }];
+    const ver = [];
     for (const kant of [-1, 1]) for (let t = FOTO_STAP; t <= 4 * FOTO_STAP && (kant < 0 ? -t > ta + FOTO_STRAAL / 2 : t < tb - FOTO_STRAAL / 2); t += FOTO_STAP) { // max 4 per kant (rekentijd)
       const p = Perceel.puntOpKoers(c, kant < 0 ? (eerst.koers + 180) % 360 : eerst.koers, t);
       if (!Perceel.bevatPunt(geom, p[0], p[1])) continue;
       const r = await fotoRichting(p, geom);
       if (r.fout || r.zeker < FOTO_MIN) continue;
       let d = r.koers - eerst.koers; d -= 180 * Math.round(d / 180);
-      if (Math.abs(d) <= 1) uit.push({ koers: eerst.koers + d, w: r.zeker * r.n });
+      if (Math.abs(d) <= 1) ver.push(Math.abs(d));
     }
-    const W = uit.reduce((s, x) => s + x.w, 0), k = uit.reduce((s, x) => s + x.w * x.koers, 0) / W, ks = uit.map(x => x.koers);
-    return { koers: (k % 180 + 180) % 180, stukken: uit.length, spreiding: Math.max(...ks) - Math.min(...ks), lang };
+    return { stukken: ver.length, verschil: ver.length ? Math.max(...ver) : 0, lang };
   }
   // De lijn met koers k door c, tot de rand van het perceel (geen perceel: FOTO_LOS naar beide kanten); de aarde als bol, zoals Perceel.koers
   function fotoLijn(c, k, geom) {
@@ -4834,12 +4833,12 @@ function start() {
     const c = [ll.lng, ll.lat], o = trekObjs().find(x => Perceel.bevatPunt(x.geom, c[0], c[1]));
     // Zonder perceel (goot, pad op het erf): alles in een kleinere cirkel telt mee, ook sloten en wegen ernaast, dus altijd een waarschuwing
     fotoBezig = true; trekSay("Luchtfoto bekijken…");
-    let r; try { r = await fotoRichting(c, o ? o.geom : null); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
+    let r; try { r = await fotoRichting(c, o ? o.geom : null, true); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekSay(r.fout, true); return; }
     const pct = Math.round(100 * r.zeker) + "%";
     if (r.zeker < FOTO_MIN) { trekSay("Geen duidelijke richting op de foto hier (zekerheid " + pct + "). Tik op een plek waar de rijen goed te zien zijn.", true); return; }
     let lengte = null;
-    if (o) { fotoBezig = true; trekSay("Luchtfoto bekijken over de hele lengte…"); try { lengte = await fotoLengte(c, r, o.geom); r.koers = lengte.koers; } catch (e) {} finally { fotoBezig = false; } }
+    if (o) { fotoBezig = true; trekSay("Luchtfoto bekijken over de hele lengte…"); try { lengte = await fotoLengte(c, r, o.geom); } catch (e) {} finally { fotoBezig = false; } }
     const [a, b] = fotoLijn(c, r.koers, o ? o.geom : null);
     const kTxt = r.koers.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + "°";
     if (Perceel.koers(a, b).afstand < 5) { trekSay("Hier past geen lijn (minder dan 5 m). Tik verder van de rand.", true); return; }
@@ -4847,7 +4846,7 @@ function start() {
     if (!nieuw) { trekSay("Deze lijn staat al in de lijst.", true); return; }
     const l = trek.lijnen[trek.lijnen.length - 1];
     const nl = v => v.toLocaleString("nl-NL", { maximumFractionDigits: 3 });
-    const lengteTxt = lengte && lengte.stukken > 1 ? " Gemeten op " + lengte.stukken + " plekken over " + Math.round(lengte.lang) + " m, onderling " + nl(lengte.spreiding) + "° verschil." : "";
+    const lengteTxt = lengte && lengte.stukken ? " Nagemeten op " + lengte.stukken + (lengte.stukken === 1 ? " andere plek" : " andere plekken") + " langs de lijn (" + Math.round(lengte.lang) + " m): hoogstens " + nl(lengte.verschil) + "° verschil." : "";
     const los = !o ? " Buiten een perceel: alles binnen " + FOTO_LOS + " m van je tik telt mee (ook sloten, wegen en randen ernaast), dus kijk of hij langs de goot of het spoor ligt." : "";
     trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + ")." + lengteTxt + " De lijn gaat door je tik: tik op een rij om hem daarop te leggen." + los + " Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG || !o);
   }

@@ -10,6 +10,7 @@ const RIJ = 37; // koers van de rijen op de verzonnen foto
 const strepen = [[0, 0], [200, 0], [200, 120], [0, 120], [0, 0]].map(p => ll(...p)); // perceel 1: rijen
 const egaal = [[260, 0], [460, 0], [460, 120], [260, 120], [260, 0]].map(p => ll(...p)); // perceel 2: geen rijen
 const stroken = [[0, -200], [200, -200], [200, -80], [0, -80], [0, -200]].map(p => ll(...p)); // perceel 3: smalle rijen (RIJ) met brede stroken schuin erover (RIJ + 4)
+const lang = [[600, -300], [660, -300], [660, 300], [600, 300], [600, -300]].map(p => ll(...p)); // perceel 4: lang en smal, folie op 177,2°
 const G = c => ({ type: "Polygon", coordinates: [c] });
 const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G(c)), bron: "online", geometry: G(c), oever: {}, alt: { geen: true } });
 (async () => {
@@ -25,6 +26,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       let v = 40;
       if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
       else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
+      else if (mx > 600 && mx < 660 && my > -300 && my < 300) { const b4 = 177.2 * Math.PI / 180; v = 128 + 80 * Math.sin(2 * Math.PI * (mx * Math.cos(b4) - my * Math.sin(b4)) / 2); }
       else if (mx > 0 && mx < 200 && my > -200 && my < -80) { const b2 = b + 4 * Math.PI / 180; v = 128 + 25 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 1.8) + 70 * Math.sin(2 * Math.PI * (mx * Math.cos(b2) - my * Math.sin(b2)) / 25); }
       else { const g = 12 * Math.PI / 180, dw = (mx - 330) * Math.cos(g) - (my + 140) * Math.sin(g), la = (mx - 330) * Math.sin(g) + (my + 140) * Math.cos(g); if (Math.abs(dw) < 0.5 && Math.abs(la) < 35) v = 230; } // goot buiten de percelen: 70 m, 1 m breed, koers 12°
       v += (ruis / 2147483648 - 0.5) * 30;
@@ -42,10 +44,10 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
     return r.fulfill({ status: 404, body: "" });
   });
   await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
-    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q1, d.q2, d.q3] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
-    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2, d.q3])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 17 }));
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q1, d.q2, d.q3, d.q4] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
+    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2, d.q3, d.q4])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 17 }));
     localStorage.setItem("kaartTrimble", JSON.stringify({ breedte: "" })); localStorage.setItem("kaartTrekLijnen", "[]"); localStorage.setItem("kaartExpert", "true"); },
-    { q1: Q("s", strepen), q2: Q("e", egaal), q3: Q("t", stroken), c: ll(100, 60) });
+    { q1: Q("s", strepen), q2: Q("e", egaal), q3: Q("t", stroken), q4: Q("l", lang), c: ll(100, 60) });
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
@@ -89,15 +91,27 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const l3 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 3");
   const k3 = l3 && Perceel.koers(l3.a, l3.b).koers % 180;
   ok(l3 && Math.abs(k3 - RIJ) < 0.06, "rijen met schuine brede stroken: koers " + (k3 || 0).toFixed(2) + "° = de rijen (" + RIJ + "°), niet de stroken");
-  // Buiten de percelen: een goot op het erf (70 m, koers 12°); kleinere cirkel, lijn ±40 m, met waarschuwing
+  // Buiten de percelen: een goot op het erf (70 m, koers 12°); cirkel 60 m zonder perceel, lijn ±60 m, met waarschuwing
   const voor = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length), sc = rechts.w / 200;
   await p.mouse.click(rechts.x + (330 - 360) * sc, rechts.y + (60 + 140) * sc);
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   const hg = await p.textContent("#trekHint"); console.log("   goot: " + hg);
   const lg = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"));
   const g = lg.length === voor + 1 && lg[lg.length - 1], kg = g && Perceel.koers(g.a, g.b).koers % 180, lenG = g && Perceel.koers(g.a, g.b).afstand;
-  ok(g && Math.abs(kg - 12) < 0.1 && Math.abs(lenG - 80) < 1, "goot buiten een perceel: koers " + (kg || 0).toFixed(3) + "° (12°), lijn " + (lenG || 0).toFixed(1) + " m");
-  ok(/Buiten een perceel: alles binnen 40 m/.test(hg) && await p.$eval("#trekHint", e => e.classList.contains("warn")), "buiten een perceel: waarschuwing in de melding");
+  ok(g && Math.abs(kg - 12) < 0.1 && Math.abs(lenG - 120) < 1, "goot buiten een perceel: koers " + (kg || 0).toFixed(3) + "° (12°), lijn " + (lenG || 0).toFixed(1) + " m");
+  ok(/Buiten een perceel: alles binnen 60 m/.test(hg) && await p.$eval("#trekHint", e => e.classList.contains("warn")), "buiten een perceel: waarschuwing in de melding");
+  // Perceel 4: lang (600 m) en smal; gemeten op meer plekken over de hele lengte
+  await p.evaluate(c => localStorage.setItem("kaartTestView", JSON.stringify({ lat: c[1], lon: c[0], z: 16 })), ll(630, 0));
+  await p.reload(); await p.waitForTimeout(1500);
+  await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300); await p.click("#trekFoto"); await p.waitForTimeout(200);
+  const box4 = await p.$eval("#map", e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  await p.mouse.click(box4.x + box4.w / 2, box4.y + box4.h / 2);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 30000 });
+  const h4 = await p.textContent("#trekHint"); console.log("   " + h4);
+  const l4 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 4");
+  const k4 = l4 && Perceel.koers(l4.a, l4.b).koers % 180, len4 = l4 && Perceel.koers(l4.a, l4.b).afstand;
+  ok(l4 && Math.abs(k4 - 177.2) < 0.03 && len4 > 590, "lang perceel: koers " + (k4 || 0).toFixed(3) + "° (177,2°), lijn " + (len4 || 0).toFixed(0) + " m");
+  ok(/Gemeten op 3 plekken over 60\d m, onderling 0(,\d+)?° verschil/.test(h4), "melding: gemeten op 3 plekken over de hele lengte");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
   await browser.close();

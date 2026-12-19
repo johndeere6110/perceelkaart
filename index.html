@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 204</div>
+  <div class="voet" id="voetVersie">versie 205</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4579,11 +4579,21 @@ function start() {
     });
     return best && best.d <= 30 ? best : null;
   }
+  // Positie (segment + fractie) van het punt op de rand het dichtst bij pt
+  function opRing(ring, pt) {
+    const Lk = lokaal(pt), R = ring.map(Lk.naar); let best = 0, bd = Infinity;
+    R.forEach((a, i) => {
+      const b = R[(i + 1) % R.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L2)) : 0;
+      const d = Math.hypot(a[0] + t * dx, a[1] + t * dy); if (d < bd) { bd = d; best = i + t; }
+    });
+    return best;
+  }
   // Langs de rand van positie s1 naar s2 (vooruit, met de hoekpunten ertussen)
   function randPad(ring, s1, s2) {
     const n = ring.length, op = s => { const i = Math.floor(s) % n, t = s - Math.floor(s), c = ring[i], c2 = ring[(i + 1) % n]; return [c[0] + (c2[0] - c[0]) * t, c[1] + (c2[1] - c[1]) * t]; };
     const d = ((s2 - s1) % n + n) % n, pts = [op(s1)];
-    for (let v = Math.floor(s1) + 1; ((v - s1) % n + n) % n < d; v++) pts.push(ring[v % n]);
+    // Hoekpunten tussen s1 en s1 + d (geteld, niet met modulo vergeleken: dat liep eindeloos als begin en eind op hetzelfde stuk rand lagen en het de lange kant om ging)
+    for (let v = Math.floor(s1) + 1, tot = Math.floor(s1 + d); v <= tot && v - s1 < d; v++) pts.push(ring[v % n]);
     pts.push(op(s2));
     return pts.filter((p, i) => !i || Perceel.koers(pts[i - 1], p).afstand > 0.05);
   }
@@ -4657,16 +4667,24 @@ function start() {
   function bochtTik(ll) {
     const rp = randPunt(ll);
     if (!rp) { trekSay("Tik dichter bij de rand van een perceel.", true); return; }
-    if (!bochtStart) { bochtStart = rp; trekTeken(); trekSay("Beginpunt staat op de rand van " + rp.o.naam + ". Tik nu het eindpunt op dezelfde rand."); return; }
+    if (!bochtStart) { bochtStart = rp; trekTeken(); trekSay("Beginpunt staat op de rand van " + rp.o.naam + ". Tik nu het eindpunt op de rand (mag ook van een perceel dat ertegenaan ligt)."); return; }
     const st = bochtStart; bochtStart = null;
-    if (rp.o.obj !== st.o.obj) { trekTeken(); trekSay("Het eindpunt moet op de rand van hetzelfde perceel liggen. Tik het beginpunt opnieuw.", true); return; }
-    const vooruit = randPad(st.ring, st.s, rp.s), terug = randPad(st.ring, rp.s, st.s).reverse();
+    let ring = st.ring, s1 = st.s, s2 = rp.s, veld = st.o.naam, samen = false;
+    if (rp.o.obj !== st.o.obj) {
+      // Twee percelen die tegen elkaar liggen (bijv. één veld dat in tweeën is opgegeven): de rand van die twee samen
+      let vorm = null; try { if (window.polygonClipping) vorm = Perceel.samenvoegen([st.o.geom, rp.o.geom], polygonClipping, NAAD); } catch (e) {}
+      ring = vorm && randRing(vorm);
+      if (!ring) { trekTeken(); trekSay("Begin en eind liggen op twee percelen die niet tegen elkaar aan liggen (sloot of pad ertussen). Tik het beginpunt opnieuw.", true); return; }
+      s1 = opRing(ring, st.pt); s2 = opRing(ring, rp.pt); samen = true;
+      veld = /^perceel \d+$/.test(st.o.naam) && /^perceel \d+$/.test(rp.o.naam) ? st.o.naam + "+" + rp.o.naam.slice(8) : st.o.naam + " + " + rp.o.naam;
+    }
+    const vooruit = randPad(ring, s1, s2), terug = randPad(ring, s2, s1).reverse();
     const [kort, lang] = padLengte(vooruit) <= padLengte(terug) ? [vooruit, terug] : [terug, vooruit];
     if (padLengte(kort) < 5) { trekTeken(); trekSay("Begin en eind liggen te dicht bij elkaar (minder dan 5 m). Tik het beginpunt opnieuw.", true); return; }
-    trekErbij(kort[0], kort[kort.length - 1], st.o.naam, null, kort);
+    trekErbij(kort[0], kort[kort.length - 1], veld, null, kort);
     const l = trek.lijnen[trek.lijnen.length - 1]; bochtAlt = { id: l.id, pts: lang };
     bewaarTrek(); trekPaneel(); trekTeken();
-    trekSay(l.naam + " in " + l.veld + ": " + Math.round(padLengte(kort)).toLocaleString("nl-NL") + " m langs de rand. Verkeerde kant? Tik Andere kant om. Of tik een volgend beginpunt.");
+    trekSay(l.naam + " in " + l.veld + ": " + Math.round(padLengte(kort)).toLocaleString("nl-NL") + " m langs de rand" + (samen ? " van " + st.o.naam + " en " + rp.o.naam + " samen" : "") + ". Verkeerde kant? Tik Andere kant om. Of tik een volgend beginpunt." + (samen ? " Altijd als één stuk (ook Rand en Kanten aantikken)? Koppel ze bij Percelen met Percelen koppelen." : ""));
   }
   function trekTik(ll) {
     if (trekEdit) { trekSay("Sleep de punten van de lijn; tik Klaar met aanpassen als hij goed ligt."); return; }

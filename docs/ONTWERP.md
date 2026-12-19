@@ -100,7 +100,7 @@ AB-lijnen voor de trekker (paneelTrek, toonTab "trek", tabblad AB-lijnen met Exp
 
 ## AB-lijn meten
 
-AB-lijn meten (vrijTik): met de muis linkerknop = A, rechterknop = B (map contextmenu; muisLaatst = laatste pointerdown was een muis); met de vinger zoals altijd (eerst A, dan B, daarna het dichtstbijzijnde; knopje A/B = dat punt). A/B-keuze (vrijKies) en A+ gaan voor.
+AB-lijn meten (vrijTik): met de muis linkerknop = A, rechterknop = B (map contextmenu; muisLaatst = laatste pointerdown was een muis); met de vinger zoals altijd (eerst A, dan B, daarna het dichtstbijzijnde; knopje A/B = dat punt). A/B-keuze (vrijKies) en A+ gaan voor. Vleugeltjes (versie 215): bij A en B (ook bij ✎ van een rechte AB-lijn) een streepje dwars op de lijn door het punt (CSS .abl.vrijp.vleugel::before, hoek --vh = koers, vleugel(m, k)), omdat het blokje het punt zelf afdekt; draait mee bij slepen.
 
 ## Tekening over de kaart
 

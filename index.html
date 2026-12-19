@@ -176,7 +176,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .vrij .kort div { display: grid; grid-template-columns: 8em 1fr; gap: 8px; align-items: baseline; }
 .vrij .kort span { color: var(--muted); font-size: 14px; }
 .vrij .ab { margin-top: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
-.abl.vrijp { background: #e8590c; color: #fff; border-color: #fff; font-size: 15px; line-height: 22px; }
+.abl.vrijp { background: #e8590c; color: #fff; border-color: #fff; font-size: 15px; line-height: 22px; position: relative; }
+/* Vleugeltjes: dwars op de lijn door het punt, zodat je ziet waar A/B precies ligt (het blokje dekt het punt af); --vh = koers */
+.abl.vrijp.vleugel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 62px; height: 3px; margin: -1.5px 0 0 -31px; background: #e8590c; box-shadow: 0 0 0 1px #fff; transform: rotate(var(--vh, 0deg)); z-index: -1; pointer-events: none; }
 .abl.vrijp.gekozen { background: #fff; color: #e8590c; border-color: #e8590c; box-shadow: 0 0 0 4px rgba(232, 89, 12, .45); }
 .hint { font-size: 15px; color: var(--muted); margin-top: 8px; min-height: 1.4em; }
 .hint.warn { color: var(--warn); font-weight: 600; }
@@ -619,7 +621,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 214</div>
+  <div class="voet" id="voetVersie">versie 215</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -3943,6 +3945,7 @@ function start() {
       } else if (!vrijM[k]._sleept) vrijM[k].setLatLng([c[1], c[0]]);
     });
     if (!vrijModus) return;
+    ['a', 'b'].forEach(k => vleugel(vrijM[k], vrij.a && vrij.b ? Perceel.koers(vrij.a, vrij.b).koers : null));
     if (!vrij.a || !vrij.b) { uit.textContent = (vrij.a ? "Tik B op de kaart." : "Tik A op de kaart.") + (matchMedia("(pointer: fine)").matches ? " Met de muis: linkerknop = A, rechterknop = B." : ""); return; }
     const k = Perceel.koers(vrij.a, vrij.b), gr = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + "°";
     vrijLijn.addLayer(L.polyline([[vrij.a[1], vrij.a[0]], [vrij.b[1], vrij.b[0]]], { color: "#e8590c", weight: 3, interactive: false }));
@@ -4086,6 +4089,11 @@ function start() {
   if (trek.band !== undefined) { if (getal(trek.band) > 0) { if (!(getal(trek.breedte) > 0)) trek.breedte = trek.band; trek.bandAan = true; } delete trek.band; bewaarTrek(); }
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
   const plaatsVan = naam => { const n = namen.find(x => x.naam === naam), a = n && n.erf && n.erf.adres; if (!a) return ""; const m = /\d{4}\s?[A-Za-z]{2}\s+(.+)$/.exec(a); return (m ? m[1] : a.split(",").pop()).trim(); };
+  // Vleugeltjes aan een A/B-punt (.abl.vrijp): dwars op de lijn met koers k; k null = weg
+  function vleugel(m, k) {
+    const d = m && m.getElement && m.getElement(), el = d && d.querySelector(".abl.vrijp"); if (!el) return;
+    el.classList.toggle("vleugel", k != null); if (k != null) el.style.setProperty("--vh", k.toFixed(3) + "deg");
+  }
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
   // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort de lijn (naam, veld = perceel n of kavelnaam). Een lijn op de rand
   // (Rand volgen, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
@@ -4180,18 +4188,18 @@ function start() {
     // Aanpassen: versleepbare punten (rechte lijn: A en B; zelf getikte bocht: zijn punten); de lijn rekent live mee
     const lE = trekEdit && trek.lijnen.find(x => x.id === trekEdit);
     if (lE) {
-      const punten = lE.knopen || [lE.a, lE.b];
+      const punten = lE.knopen || [lE.a, lE.b], abM = [];
       punten.forEach((c, i) => {
         const m = L.marker([c[1], c[0]], { draggable: true, zIndexOffset: 1000, icon: L.divIcon({ className: "", html: '<div class="abl vrijp">' + (lE.knopen ? i + 1 : i ? "B" : "A") + "</div>", iconSize: [26, 26] }) });
         m.on("dragstart", () => (trekBandExtra[lE.id] || []).forEach(x => trekLaag.removeLayer(x))); // randen en afstand kloppen even niet: na loslaten opnieuw
         m.on("drag", () => {
           const q = m.getLatLng(), c2 = [q.lng, q.lat];
           if (lE.knopen) { lE.knopen[i] = c2; lE.pts = gladdeBocht(lE.knopen, lE.recht); lE.a = lE.pts[0].slice(); lE.b = lE.pts[lE.pts.length - 1].slice(); if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs(lE.pts.map(p => [p[1], p[0]])); }
-          else { if (i) lE.b = c2; else lE.a = c2; if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs([[lE.a[1], lE.a[0]], [lE.b[1], lE.b[0]]]); }
+          else { if (i) lE.b = c2; else lE.a = c2; if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs([[lE.a[1], lE.a[0]], [lE.b[1], lE.b[0]]]); abM.forEach(x => vleugel(x, Perceel.koers(lE.a, lE.b).koers)); }
           if (trekBand[lE.id]) trekBand[lE.id].setLatLngs((lE.pts || [lE.a, lE.b]).map(p => [p[1], p[0]]));
         });
         m.on("dragend", () => { bewaarTrek(); trekPaneel(); trekTeken(); });
-        trekLaag.addLayer(m);
+        trekLaag.addLayer(m); if (!lE.knopen) { abM.push(m); vleugel(m, Perceel.koers(lE.a, lE.b).koers); }
       });
       if (lE.knopen) stukKnoppen(lE.knopen, lE.recht || [], lE.pts, i => {
         lE.recht = (lE.recht || []).slice(); while (lE.recht.length < lE.knopen.length - 1) lE.recht.push(false);

@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 212</div>
+  <div class="voet" id="voetVersie">versie 213</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4723,7 +4723,7 @@ function start() {
   }
   // Richting van de foto: de rijrichting (folie, rijen, bomen, sporen) op de luchtfoto rond de tik zoeken met een
   // structure tensor, en een AB-lijn met die koers door de tik leggen (tot de rand van het perceel)
-  const FOTO_STRAAL = 80, FOTO_LOS = 60, FOTO_STAP = 150, FOTO_INSET = 3, // FOTO_LOS: cirkel en lijn (±) als je buiten een perceel tikt (goot, pad)
+  const FOTO_STRAAL = 80, FOTO_LOS = 60, FOTO_STAP = 100, FOTO_INSET = 3, // FOTO_LOS: cirkel en lijn (±) als je buiten een perceel tikt (goot, pad)
     FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
   let fotoBezig = false;
   function vervaag(a, W, H, r) { // twee keer een kastvervaging met straal r (≈ gauss)
@@ -4794,13 +4794,13 @@ function start() {
     }
     return { koers, zeker, z, n };
   }
-  // Over de hele lengte: dezelfde cirkels (die op een echte foto goed bleken) om de FOTO_STAP m langs de lijn, tot de rand van
+  // Over de hele lengte: dezelfde cirkels (die op een echte foto goed bleken) om de FOTO_STAP m langs de lijn (max 4 naar elke kant), tot de rand van
   // het perceel; het gemiddelde (gewogen naar zekerheid × pixels) wordt de koers, en de spreiding laat zien hoe goed het klopt.
   // Stukken die meer dan 1° afwijken (kopakker, ander gewas) tellen niet mee.
   async function fotoLengte(c, eerst, geom) {
     const [a, b] = fotoLijn(c, eerst.koers, geom), lang = Perceel.koers(a, b).afstand, ta = -Perceel.koers(c, a).afstand, tb = Perceel.koers(c, b).afstand;
     const uit = [{ koers: eerst.koers, w: eerst.zeker * eerst.n }];
-    for (const kant of [-1, 1]) for (let t = FOTO_STAP; kant < 0 ? -t > ta + FOTO_STRAAL / 2 : t < tb - FOTO_STRAAL / 2; t += FOTO_STAP) {
+    for (const kant of [-1, 1]) for (let t = FOTO_STAP; t <= 4 * FOTO_STAP && (kant < 0 ? -t > ta + FOTO_STRAAL / 2 : t < tb - FOTO_STRAAL / 2); t += FOTO_STAP) { // max 4 per kant (rekentijd)
       const p = Perceel.puntOpKoers(c, kant < 0 ? (eerst.koers + 180) % 360 : eerst.koers, t);
       if (!Perceel.bevatPunt(geom, p[0], p[1])) continue;
       const r = await fotoRichting(p, geom);

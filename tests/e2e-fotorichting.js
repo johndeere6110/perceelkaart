@@ -111,7 +111,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const l4 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 4");
   const k4 = l4 && Perceel.koers(l4.a, l4.b).koers % 180, len4 = l4 && Perceel.koers(l4.a, l4.b).afstand;
   ok(l4 && Math.abs(k4 - 177.2) < 0.03 && len4 > 590, "lang perceel: koers " + (k4 || 0).toFixed(3) + "° (177,2°), lijn " + (len4 || 0).toFixed(0) + " m");
-  ok(/Gemeten op 3 plekken over 60\d m, onderling 0(,\d+)?° verschil/.test(h4), "melding: gemeten op 3 plekken over de hele lengte");
+  ok(/Gemeten op 5 plekken over 60\d m, onderling 0(,\d+)?° verschil/.test(h4), "melding: gemeten op 5 plekken over de hele lengte");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
   await browser.close();

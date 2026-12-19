@@ -27,4 +27,4 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 ## Overig
 - brp2026/: concept-BRP-tegels voor één regio (tools/brp-regio.py). Klein houden (GitHub Pages brak bij 100 MB).
 - app-android/: Capacitor-app die de site laadt, gebouwd door .github/workflows/android.yml; APK op release "android-test".
-- Testen: tests/ (tests/alles.sh, uitleg in tests/README.md): Playwright met de pagina via een route (https://app/…), het groepsscript nagebootst in Node. Alleen verzonnen gegevens. Iets nieuws = een test erbij.
+- Testen: tests/ (tests/alles.sh, uitleg in tests/README.md): Playwright met de pagina via een route (https://app/…), het groepsscript nagebootst in Node. Alleen verzonnen gegevens. Iets nieuws = een test erbij. Op GitHub: .github/workflows/pages.yml draait de tests en publiceert de site pas als ze goed zijn (rood = site niet bijgewerkt).

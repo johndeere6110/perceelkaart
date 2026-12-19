@@ -1,0 +1,75 @@
+name: Tests en site
+# Bij elke push naar main: eerst alle tests (tests/alles.sh), pas als die goed zijn de site publiceren op GitHub Pages.
+# Werkt alleen als Pages de site uit deze workflow haalt: Settings → Pages → Build and deployment → Source = "GitHub Actions".
+# Staat daar nog "Deploy from a branch", dan draaien alleen de tests (melding in de samenvatting) en publiceert GitHub zelf.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: perceelkaart
+      # Voor e2e-beheer en e2e-groepsbeheer (zonder deze repo slaat alles.sh ze over)
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: johndeere6110/groepsbeheer
+          path: groepsbeheer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright met Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Alle tests
+        run: |
+          # Lukte het uitchecken van groepsbeheer niet (lege map), dan die twee tests overslaan
+          [ -n "$(ls -A groepsbeheer 2>/dev/null)" ] && export GROEPSBEHEER="$GITHUB_WORKSPACE/groepsbeheer" || export GROEPSBEHEER=/bestaat-niet
+          perceelkaart/tests/alles.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tests-uit
+          path: perceelkaart/tests/uit
+          if-no-files-found: ignore
+  site:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publiceer.outputs.page_url }}
+    steps:
+      - name: Haalt Pages de site uit deze workflow?
+        id: bron
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          soort=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo onbekend)
+          echo "soort=$soort" >> "$GITHUB_OUTPUT"
+          if [ "$soort" != "workflow" ]; then
+            echo "Pages staat op '$soort': deze workflow publiceert niet. Zet Settings → Pages → Source op GitHub Actions om pas na de tests te publiceren." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.bron.outputs.soort == 'workflow'
+      - uses: actions/configure-pages@v5
+        if: steps.bron.outputs.soort == 'workflow'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.bron.outputs.soort == 'workflow'
+        with:
+          path: .
+      - id: publiceer
+        if: steps.bron.outputs.soort == 'workflow'
+        uses: actions/deploy-pages@v4

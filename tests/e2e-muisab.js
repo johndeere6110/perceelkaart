@@ -1,0 +1,32 @@
+const { chromium } = require("playwright");
+require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true }); const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+(async () => {
+  const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(3000);
+  await p.click("#bVrij"); await p.waitForTimeout(300);
+  const box = await p.$eval("#map", e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const at = (fx, fy) => [box.x + box.w * fx, box.y + box.h * fy];
+  await p.mouse.click(...at(0.3, 0.5)); await p.waitForTimeout(200);
+  const a1 = await p.inputValue("#vrijA");
+  await p.mouse.click(...at(0.4, 0.5)); await p.waitForTimeout(200);
+  const a2 = await p.inputValue("#vrijA"), b2 = await p.inputValue("#vrijB");
+  ok(a1 && a2 && a1 !== a2 && !b2, "linkerknop: zet steeds A (B nog leeg) " + a1 + " → " + a2);
+  await p.mouse.click(...at(0.7, 0.5), { button: "right" }); await p.waitForTimeout(200);
+  const b3 = await p.inputValue("#vrijB"), a3 = await p.inputValue("#vrijA");
+  ok(b3 && a3 === a2, "rechterknop: zet B, A blijft " + b3);
+  await p.mouse.click(...at(0.75, 0.6), { button: "right" }); await p.waitForTimeout(200);
+  ok(await p.inputValue("#vrijB") !== b3 && await p.inputValue("#vrijA") === a2, "nog eens rechts: B verzet, A blijft");
+  // vinger: oude gedrag (dichtstbijzijnde)
+  const t = await browser.newContext({ viewport: { width: 420, height: 900 }, hasTouch: true, isMobile: true });
+  await t.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const pp = path.join(ROOT, new URL(u).pathname); return fs.existsSync(pp) && fs.statSync(pp).isFile() ? r.fulfill({ path: pp }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  const q = await t.newPage(); await q.goto("https://app/index.html"); await q.waitForTimeout(3000);
+  await q.tap("#bVrij"); await q.waitForTimeout(300);
+  const bx = await q.$eval("#map", e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  await q.touchscreen.tap(bx.x + bx.w * 0.3, bx.y + bx.h * 0.4); await q.waitForTimeout(400);
+  await q.touchscreen.tap(bx.x + bx.w * 0.7, bx.y + bx.h * 0.4); await q.waitForTimeout(400);
+  ok(await q.inputValue("#vrijA") && await q.inputValue("#vrijB"), "telefoon: eerste tik A, tweede tik B (zoals vroeger)");
+  await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
+})();

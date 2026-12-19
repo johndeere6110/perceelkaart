@@ -1,0 +1,55 @@
+// Bedrijf op de kaart: meerdere percelen kiezen, ha samen, nog eens tikken haalt eruit, Keuze wissen
+const { chromium, devices } = require("playwright");
+const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+const Perceel = require(path.join(ROOT, "perceel.js"));
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+const lon0 = 5.2, lat0 = 52.68, f = lat0 * Math.PI / 180;
+const ky = 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f), kx = 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f);
+const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
+const poly = pts => ({ type: "Polygon", coordinates: [pts.map(([x, y]) => ll(x, y)).concat([ll(...pts[0])])] });
+const P = (key, x, b) => { const geometry = poly([[x, 0], [x + b, 0], [x + b, 200], [x, 200]]); return { key, gewas: "Gras " + key, jaar: 2026, status: "", ha: Perceel.oppervlakteHa(geometry), bron: "online", ref: false, geometry, oever: {}, alt: { geen: true } }; };
+const SEL = [P("a", 0, 100), P("b", 110, 150), P("c", 270, 200), P("d", 480, 120)];
+const ha = i => SEL[i].ha, txt = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices["Pixel 7"] });
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  await ctx.addInitScript(s => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jansen", ts: 1, sel: s }])); }, SEL);
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
+  await p.click("#tabNamen"); await p.click("#namenLijstBox li:has-text('Jansen')"); await p.waitForTimeout(800);
+  const label = async nr => { const b = await p.$$eval(".leaflet-tooltip.pnr", (a, nr) => { const e = a.find(x => x.firstChild && x.firstChild.textContent.trim() === String(nr)); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, nr); await p.mouse.click(b.x, b.y); await p.waitForTimeout(300); };
+  const oranje = () => p.$$eval("#map path", a => a.filter(e => e.getAttribute("stroke") === "#e8590c").length);
+  const lijstNrs = () => p.$$eval("#lijst > li .nr", a => a.map(e => e.textContent));
+  await p.evaluate(() => window.scrollTo(0, 0));
+  ok(await p.isHidden("#keuzeBox"), "eerst geen keuze");
+  await label(1);
+  ok(await p.textContent("#keuzeTxt") === "Gekozen: 1 perceel, " + txt(ha(0)) + " ha bruto" && await oranje() === 1, "tik 1: gekozen, " + txt(ha(0)) + " ha, oranje");
+  await label(3);
+  const t2 = await p.textContent("#keuzeTxt"); console.log("   " + t2 + " | lijst: " + (await lijstNrs()).join(","));
+  ok(t2 === "Gekozen: 2 percelen, " + txt(ha(0) + ha(2)) + " ha bruto" && await oranje() === 2, "tik 3: twee samen, " + txt(ha(0) + ha(2)) + " ha");
+  ok((await lijstNrs()).slice(0, 2).join() === "1,3", "lijst: gekozen bovenaan in volgorde 1, 3");
+  await label(4);
+  ok(/Gekozen: 3 percelen, /.test(await p.textContent("#keuzeTxt")) && /Nog eens tikken/.test(await p.textContent("#hint")), "tik 4: drie samen, uitleg in de melding");
+  await label(1);
+  ok(await p.textContent("#keuzeTxt") === "Gekozen: 2 percelen, " + txt(ha(2) + ha(3)) + " ha bruto" && (await lijstNrs()).slice(0, 2).join() === "3,4", "nog eens op 1: eruit (3 en 4 over)");
+  await p.click("#keuzeWis"); await p.waitForTimeout(300);
+  ok(await p.isHidden("#keuzeBox") && await oranje() === 0, "Keuze wissen");
+  // Uit de lijst kiezen: erbij en inzoomen
+  const z0 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTestView")).z);
+  await p.click("#lijst > li:nth-child(2) .go"); await p.waitForTimeout(800);
+  const z1 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTestView")).z);
+  ok(await p.textContent("#keuzeTxt") === "Gekozen: 1 perceel, " + txt(ha(1)) + " ha bruto" && z1 >= z0, "uit de lijst: perceel 2 gekozen en ingezoomd (" + z0 + " → " + z1 + ")");
+  // Percelen wijzigen: keuze weg
+  await p.click("#namenBox .btn:has-text('Percelen wijzigen')"); await p.waitForTimeout(300);
+  ok(await p.isHidden("#keuzeBox"), "Percelen wijzigen: keuze weg");
+  await p.click("#namenBox .btn:has-text('Klaar met wijzigen')"); await p.waitForTimeout(200);
+  await p.click("#tabNamen"); await p.click("#namenLijstBox li:has-text('Jansen')"); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0));
+  await label(2); await label(3); console.log("   na 2 en 3:", await p.isHidden("#keuzeBox"), await p.textContent("#keuzeTxt"), "|", await p.textContent("#hint"));
+  await p.evaluate(() => window.scrollTo(0, 0));
+  const y = await p.$eval("#info", e => e.getBoundingClientRect().top + scrollY);
+  await p.screenshot({ path: path.join(__dirname, "uit", "keuze.png"), fullPage: true, clip: { x: 0, y: y - 10, width: 412, height: 260 } });
+  await browser.close();
+  console.log(fails ? fails + " FOUT" : "alles goed");
+})();

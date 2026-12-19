@@ -1,0 +1,29 @@
+# Tests
+
+Automatische tests voor de Perceelkaart. Ze draaien de echte `index.html` in Chromium (Playwright) via een nep-adres
+`https://app/…`; internet is niet nodig. Het groepsscript (`groep/apps-script.gs`) wordt in Node nagebootst
+(`groep-harness.js`), dus er gaat niks naar de echte Google Sheet.
+
+## Draaien
+
+```
+tests/alles.sh            # alles, met per test goed/FOUT
+node tests/e2e-band.js    # één test
+```
+
+Nodig: Node en Playwright met Chromium (`require('playwright')` moet werken).
+De groepsbeheer-tests (`e2e-beheer.js`, `e2e-groepsbeheer.js`) hebben de repo `groepsbeheer` naast deze repo nodig
+(of `GROEPSBEHEER=/pad/naar/groepsbeheer`); zonder die repo worden ze overgeslagen.
+Schermafdrukken en downloads komen in `tests/uit/` (niet in git).
+
+## Regels
+
+- Alleen verzonnen percelen, namen, adressen en codes. Geen klantgegevens, tekeningen, USB-sticks of echte groepscodes.
+- Na een wijziging aan een onderdeel: de tests van dat onderdeel draaien (of alles), en een test erbij voor iets nieuws.
+
+## Wat test wat (globaal)
+
+- Groep: `t-groepscript` (script zelf), `e2e-dubbel`, `e2e-beheer`, `e2e-groepsbeheer`, `e2e-uitnodiging`, `e2e-erf`
+- AB-lijnen: `e2e-trekker`, `e2e-trekklant`, `e2e-bocht`, `e2e-randpas`, `e2e-randsamen`, `e2e-stuk`, `e2e-opzij`, `e2e-knel`,
+  `e2e-machines`, `e2e-band`, `e2e-uitleg`, `e2e-usb`, `e2e-lengte`, `e2e-eenveld`, `e2e-muisab`
+- Overig: `e2e-menu`, `e2e-namenzoek`, `e2e-zoekadres`, `e2e-keuze`, `e2e-combi`, `e2e-wisselref`, `e2e-perceelwa`, `e2e-lochulp`

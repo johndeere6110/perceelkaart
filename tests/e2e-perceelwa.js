@@ -1,0 +1,33 @@
+// Perceel doorsturen via WhatsApp: in de percelenlijst en bij bemesten
+const { chromium } = require("playwright");
+require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true });
+const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+const Perceel = require(path.join(ROOT, "perceel.js"));
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+const lon0 = 5.2, lat0 = 52.68, f = lat0 * Math.PI / 180;
+const ky = 111132.92 - 559.82 * Math.cos(2 * f), kx = 111412.84 * Math.cos(f);
+const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
+const poly = pts => ({ type: "Polygon", coordinates: [pts.map(([x, y]) => ll(x, y)).concat([ll(...pts[0])])] });
+const P = (key, x, b) => { const geometry = poly([[x, 0], [x + b, 0], [x + b, 100], [x, 100]]); return { key, gewas: "Grasland, blijvend", jaar: 2026, status: "", ha: Perceel.oppervlakteHa(geometry), bron: "online", ref: false, geometry, oever: {}, alt: { geen: true } }; };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Dian Test", ts: 1, sel: d.sel, km: { wat: "UAN", lha: 200 } }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Dian Test"));
+    localStorage.setItem("kaartTestSelectie", JSON.stringify(d.sel)); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.lat, lon: d.lon, z: 16 })); }, { sel: [P("a", 0, 100), P("b", 110, 200)], lat: ll(150, 50)[1], lon: ll(150, 50)[0] });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1500);
+  const was = await p.$$eval("a[href^='https://wa.me/']", a => a.filter(x => x.offsetParent).map(x => [x.textContent, new URL(x.href).searchParams.get("text")]));
+  console.log("   " + JSON.stringify(was));
+  const perc = was.filter(w => /perceel/.test(w[1]));
+  ok(perc.length === 2 && /^Dian Test, perceel 2 \(Grasland, blijvend, 2,00\d ha\)\nRoute: https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=52\.68\d+,5\.20\d+$/.test(perc[1][1]), "percelenlijst: Doorsturen bij beide percelen, met naam, nummer, gewas, ha en route");
+  await p.screenshot({ path: path.join(__dirname, "uit", "perceelwa.png"), fullPage: true });
+  await p.click("#tabKm").catch(() => {}); await p.waitForTimeout(500); console.log("   km-tab: " + (await p.textContent("#paneelKm")).replace(/\s+/g, " ").slice(0, 400));
+  await p.evaluate(() => window.scrollTo(0, 0)); { const b = await p.$eval("#map", e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await p.mouse.click(b.x, b.y); } await p.waitForTimeout(600);
+  const km = await p.$$eval("#paneelKm a[href^='https://wa.me/']", a => a.filter(x => x.offsetParent).map(x => new URL(x.href).searchParams.get("text")));
+  console.log("   bemesten: " + JSON.stringify(km));
+  ok(km.length >= 1 && /^Dian Test, perceel \d/.test(km[0]), "bemesten: Doorsturen bij het stuk");
+  await browser.close();
+  console.log(fails ? fails + " FOUT" : "alles goed");
+})();

@@ -1,0 +1,32 @@
+// Wissel per perceel: BRP-perceel geen knop meer naar referentie; referentieperceel wel terug naar BRP
+const { chromium } = require("playwright");
+require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true });
+const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+const Perceel = require(path.join(ROOT, "perceel.js"));
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+const lon0 = 5.2, lat0 = 52.68, f = lat0 * Math.PI / 180, ky = 111132.92 - 559.82 * Math.cos(2 * f), kx = 111412.84 * Math.cos(f);
+const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
+const poly = pts => ({ type: "Polygon", coordinates: [pts.map(([x, y]) => ll(x, y)).concat([ll(...pts[0])])] });
+const P = (key, x, b, ref) => { const geometry = poly([[x, 0], [x + b, 0], [x + b, 100], [x, 100]]); return { key, gewas: ref ? "" : "Grasland, tijdelijk", jaar: ref ? undefined : 2026, status: "", ha: Perceel.oppervlakteHa(geometry), bron: "online", ref: !!ref, geometry, oever: {} }; };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  let pdok = 0;
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } if (/pdok/.test(u)) pdok++; return r.fulfill({ status: 404, body: "" }); });
+  const brp = P("brp1", 0, 100); brp.alt = Object.assign(P("ref:9", 0, 200, true), {});
+  const ref = P("ref:7", 300, 200, true); ref.alt = P("brp2", 300, 100);
+  await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
+    localStorage.setItem("kaartTestSelectie", JSON.stringify(d.sel)); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.lat, lon: d.lon, z: 15 })); }, { sel: [brp, ref, P("brp3", 600, 100)], lat: ll(300, 50)[1], lon: ll(300, 50)[0] });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1500);
+  const rij = n => p.textContent("#lijst li:nth-child(" + n + ")").catch(() => p.$$eval("li", l => l.map(x => x.textContent).join(" || ")));
+  const txt = await p.$$eval("li", l => l.filter(x => /ha/.test(x.textContent) && /BRP|referentie/.test(x.textContent)).map(x => x.textContent.replace(/\s+/g, " ")));
+  txt.forEach(t => console.log("   " + t.slice(0, 160)));
+  ok(!txt.some(t => /Wissel naar referentieperceel|referentieperceel op deze plek|Referentieperceel (ophalen|niet opgehaald)/.test(t)), "BRP-percelen: geen wissel-knop en geen referentie-regel");
+  ok(txt.some(t => /referentieperceel/.test(t) && /Wissel naar BRP-perceel/.test(t)), "referentieperceel: Wissel naar BRP-perceel blijft");
+  await p.click("button:has-text('Wissel naar BRP-perceel')"); await p.waitForTimeout(300);
+  const na = await p.$$eval("li", l => l.map(x => x.textContent).join(" "));
+  ok(!/Wissel naar/.test(na), "na terugwisselen: alles BRP, geen wissel-knoppen meer");
+  console.log("   pdok-aanvragen: " + pdok);
+  await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
+})();

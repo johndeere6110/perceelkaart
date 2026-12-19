@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 207</div>
+  <div class="voet" id="voetVersie">versie 208</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4725,6 +4725,16 @@ function start() {
   // structure tensor, en een AB-lijn met die koers door de tik leggen (tot de rand van het perceel)
   const FOTO_STRAAL = 80, FOTO_INSET = 3, FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
   let fotoBezig = false;
+  function vervaag(a, W, H, r) { // twee keer een kastvervaging met straal r (≈ gauss)
+    let src = a;
+    for (let k = 0; k < 2; k++) {
+      const t = new Float32Array(W * H), o = new Float32Array(W * H), d = 2 * r + 1, cl = (v, m) => v < 0 ? 0 : v > m ? m : v;
+      for (let y = 0; y < H; y++) { let s = 0; for (let x = -r; x <= r; x++) s += src[y * W + cl(x, W - 1)]; for (let x = 0; x < W; x++) { t[y * W + x] = s / d; s += src[y * W + cl(x + r + 1, W - 1)] - src[y * W + cl(x - r, W - 1)]; } }
+      for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[cl(y, H - 1) * W + x]; for (let y = 0; y < H; y++) { o[y * W + x] = s / d; s += t[cl(y + r + 1, H - 1) * W + x] - t[cl(y - r, H - 1) * W + x]; } }
+      src = o;
+    }
+    return src;
+  }
   async function fotoRichting(c, geom) {
     const lat = c[1], mpp = z => 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z; // meter per pixel
     let z = 19; while (z > 16 && 2 * FOTO_STRAAL / mpp(z) > 1024) z--;
@@ -4762,7 +4772,24 @@ function start() {
     if (n < 2000 || jxx + jyy < 1e-6) return { fout: "Te weinig perceel rond de tik om een richting te zoeken. Tik verder van de rand." };
     const zeker = Math.sqrt((jxx - jyy) ** 2 + 4 * jxy * jxy) / (jxx + jyy);
     const tg = 0.5 * Math.atan2(2 * jxy, jxx - jyy); // richting van de grootste helling (pixels: x oost, y zuid); de rijen staan er haaks op. Webmercator is hoekgetrouw op de bol: dezelfde koers als Perceel.koers
-    const koers = ((Math.atan2(-Math.sin(tg), -Math.cos(tg)) * 180 / Math.PI) % 180 + 180) % 180;
+    let koers = ((Math.atan2(-Math.sin(tg), -Math.cos(tg)) * 180 / Math.PI) % 180 + 180) % 180;
+    // Fijn afstellen: de tensor zit er bij rijen naast brede stroken of de rand tot ~0,5° naast, en dan loopt de lijn over
+    // 300 m al 2–3 m van zijn rij af. Projectie: tel de pixels op langs lijnen met een koers; bij de goede koers vallen de rijen
+    // precies op elkaar en is het profiel dwars erop het scherpst (grootste variantie). Op een hoogdoorlaat (min 13 px-vervaging),
+    // zodat brede stroken niet meetellen.
+    if (zeker >= FOTO_MIN) {
+      const bg = vervaag(gc, W, H, 6), hp = new Float32Array(W * H), idx = [];
+      for (let i = 0; i < W * H; i++) { hp[i] = gc[i] - bg[i]; if (aan(i)) idx.push(i); }
+      const N = 4 * (W + H) + 8, som = new Float64Array(N), tel = new Float64Array(N);
+      const scherp = k => {
+        const t = k * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t); som.fill(0); tel.fill(0); // normaal op de rijen in pixels (x oost, y zuid)
+        for (const i of idx) { const x = i % W, y = (i - x) / W, b = Math.round(2 * (x * cs + y * sn)) + 2 * (W + H); som[b] += hp[i]; tel[b]++; }
+        let v = 0, n2 = 0; for (let j = 0; j < N; j++) if (tel[j] > 20) { const mu = som[j] / tel[j]; v += tel[j] * mu * mu; n2 += tel[j]; }
+        return n2 ? v / n2 : 0;
+      };
+      const zoek = (k0, span, stap) => { let best = k0, bs = -1; for (let k = k0 - span; k <= k0 + span + 1e-9; k += stap) { const v = scherp(k); if (v > bs) { bs = v; best = k; } } return best; };
+      koers = ((zoek(zoek(koers, 3, 0.25), 0.3, 0.02) % 180) + 180) % 180;
+    }
     return { koers, zeker, z };
   }
   // De lijn met koers k door c, tot de rand van het perceel (geen perceel: FOTO_STRAAL naar beide kanten); de aarde als bol, zoals Perceel.koers

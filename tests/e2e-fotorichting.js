@@ -9,6 +9,7 @@ const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
 const RIJ = 37; // koers van de rijen op de verzonnen foto
 const strepen = [[0, 0], [200, 0], [200, 120], [0, 120], [0, 0]].map(p => ll(...p)); // perceel 1: rijen
 const egaal = [[260, 0], [460, 0], [460, 120], [260, 120], [260, 0]].map(p => ll(...p)); // perceel 2: geen rijen
+const stroken = [[0, -200], [200, -200], [200, -80], [0, -80], [0, -200]].map(p => ll(...p)); // perceel 3: smalle rijen (RIJ) met brede stroken schuin erover (RIJ + 4)
 const G = c => ({ type: "Polygon", coordinates: [c] });
 const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G(c)), bron: "online", geometry: G(c), oever: {}, alt: { geen: true } });
 (async () => {
@@ -24,6 +25,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       let v = 40;
       if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
       else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
+      else if (mx > 0 && mx < 200 && my > -200 && my < -80) { const b2 = b + 4 * Math.PI / 180; v = 128 + 25 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 1.8) + 70 * Math.sin(2 * Math.PI * (mx * Math.cos(b2) - my * Math.sin(b2)) / 25); }
       v += (ruis / 2147483648 - 0.5) * 30;
       const k = 4 * (j * 256 + i); im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255;
     }
@@ -39,10 +41,10 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
     return r.fulfill({ status: 404, body: "" });
   });
   await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
-    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q1, d.q2] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
-    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 17 }));
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q1, d.q2, d.q3] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
+    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2, d.q3])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 17 }));
     localStorage.setItem("kaartTrimble", JSON.stringify({ breedte: "" })); localStorage.setItem("kaartTrekLijnen", "[]"); localStorage.setItem("kaartExpert", "true"); },
-    { q1: Q("s", strepen), q2: Q("e", egaal), c: ll(100, 60) });
+    { q1: Q("s", strepen), q2: Q("e", egaal), q3: Q("t", stroken), c: ll(100, 60) });
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
@@ -77,9 +79,20 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
   ok(/Geen duidelijke richting/.test(hint2) && n2 === 1, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  // Perceel 3: brede stroken 4° schuin over de rijen; de tensor gaat daar scheef, fijn afstellen haalt de rijen
+  await p.evaluate(() => window.scrollTo(0, 0));
+  const p3 = (await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300))).sort((a, b) => b.y - a.y)[0];
+  await p.mouse.click(p3.x, p3.y);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  console.log("   " + await p.textContent("#trekHint"));
+  const l3 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 3");
+  const k3 = l3 && Perceel.koers(l3.a, l3.b).koers % 180;
+  ok(l3 && Math.abs(k3 - RIJ) < 0.06, "rijen met schuine brede stroken: koers " + (k3 || 0).toFixed(2) + "° = de rijen (" + RIJ + "°), niet de stroken");
   // Buiten de percelen: geen richting zoeken (sloten en wegen zouden winnen)
+  const voor = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
   await p.mouse.click(rechts.x, rechts.y - rechts.h); await p.waitForTimeout(300);
-  ok(/Tik in een perceel/.test(await p.textContent("#trekHint")) && await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length) === 1, "buiten een perceel: melding, geen lijn");
+  console.log("   buiten: " + await p.textContent("#trekHint"));
+  ok(/Tik in een perceel/.test(await p.textContent("#trekHint")) && await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length) === voor, "buiten een perceel: melding, geen lijn");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
   await browser.close();

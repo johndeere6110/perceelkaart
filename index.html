@@ -619,7 +619,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 206</div>
+  <div class="voet" id="voetVersie">versie 207</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4723,7 +4723,7 @@ function start() {
   }
   // Richting van de foto: de rijrichting (folie, rijen, bomen, sporen) op de luchtfoto rond de tik zoeken met een
   // structure tensor, en een AB-lijn met die koers door de tik leggen (tot de rand van het perceel)
-  const FOTO_STRAAL = 80, FOTO_INSET = 3, FOTO_MIN = 0.12, FOTO_VAAG = 0.3; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
+  const FOTO_STRAAL = 80, FOTO_INSET = 3, FOTO_MIN = 0.12, FOTO_VAAG = 0.5; // m rond de tik, m van de rand af; zekerheid: onder MIN geen lijn
   let fotoBezig = false;
   async function fotoRichting(c, geom) {
     const lat = c[1], mpp = z => 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z; // meter per pixel
@@ -4786,6 +4786,8 @@ function start() {
   async function fotoTik(ll) {
     if (fotoBezig) return;
     const c = [ll.lng, ll.lat], o = trekObjs().find(x => Perceel.bevatPunt(x.geom, c[0], c[1]));
+    // Zonder perceel telt alles in de cirkel mee (sloten, wegen, buurpercelen): dat geeft een verkeerde richting
+    if (!o) { trekSay("Tik in een perceel (op de luchtfoto bleek: zonder perceel winnen sloten en wegen het van de rijen).", true); return; }
     fotoBezig = true; trekSay("Luchtfoto bekijken…");
     let r; try { r = await fotoRichting(c, o ? o.geom : null); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekSay(r.fout, true); return; }

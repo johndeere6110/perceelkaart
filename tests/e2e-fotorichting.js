@@ -77,6 +77,9 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
   ok(/Geen duidelijke richting/.test(hint2) && n2 === 1, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  // Buiten de percelen: geen richting zoeken (sloten en wegen zouden winnen)
+  await p.mouse.click(rechts.x, rechts.y - rechts.h); await p.waitForTimeout(300);
+  ok(/Tik in een perceel/.test(await p.textContent("#trekHint")) && await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length) === 1, "buiten een perceel: melding, geen lijn");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
   await browser.close();

@@ -27,6 +27,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
       else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
       else if (mx > -60 && mx <= 0 && my > -20 && my < 140) { const ny = Math.abs(my / 2 - Math.round(my / 2)) * 2, nx = Math.abs(mx / 4 - Math.round(mx / 4)) * 4; v = ny < 0.06 || nx < 0.06 ? 60 : 170; } // stelconplaten links naast perceel 1: 2 × 4 m, donkere naden (12 cm)
+      else if (mx > -60 && mx <= 0 && my > -80 && my < -30) { const a5 = 85 * Math.PI / 180, dd = (mx + 30) * Math.cos(a5) - (my + 55) * Math.sin(a5); v = 70 + 60 * Math.max(0, Math.min(1, (dd + 0.6) / 1.2)); } // rand gras/grond, 1,2 m vaag, koers 85° door (-30, -55)
       else if (mx > 600 && mx < 660 && my > -300 && my < 300) { const b4 = 177.2 * Math.PI / 180; v = 128 + 80 * Math.sin(2 * Math.PI * (mx * Math.cos(b4) - my * Math.sin(b4)) / 2); }
       else if (mx > 0 && mx < 200 && my > -200 && my < -80) { const b2 = b + 4 * Math.PI / 180; v = 128 + 25 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 1.8) + 70 * Math.sin(2 * Math.PI * (mx * Math.cos(b2) - my * Math.sin(b2)) / 25); }
       else { const g = 12 * Math.PI / 180, dw = (mx - 330) * Math.cos(g) - (my + 140) * Math.sin(g), la = (mx - 330) * Math.sin(g) + (my + 140) * Math.cos(g); if (Math.abs(dw) < 0.5 && Math.abs(la) < 35) v = 230; } // goot buiten de percelen: 70 m, 1 m breed, koers 12°
@@ -86,6 +87,10 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   // Op een noord-zuid-naad getikt (om de 4 m): die naad, niet de oost-west-naden die er meer zijn
   const n2s = await lijnNa(-36.1, 81, "dwarsnaad");
   ok(Math.min(n2s.k, 180 - n2s.k) < 0.15 && Math.abs(n2s.x + 36) < 0.1, "tik op een noord-zuid-naad: koers " + n2s.k.toFixed(3) + "° (0°), op de naad (x " + n2s.x.toFixed(2) + " m)");
+  // Vage rand (gras naar grond, 1,2 m breed) net naast getikt: lijn midden op de overgang
+  const nr = await lijnNa(-30, -55.3, "rand");
+  const drand = (nr.x + 30) * Math.cos(85 * Math.PI / 180) - (nr.y + 55) * Math.sin(85 * Math.PI / 180);
+  ok(Math.abs(nr.k - 85) < 0.15 && Math.abs(drand) < 0.15 && /langs de rand/.test(nr.h), "vage rand: koers " + nr.k.toFixed(3) + "° (85°), " + drand.toFixed(2) + " m van het midden van de overgang");
   // Midden tussen twee naden: niet naar een naad 1 m verder springen (andy 20-12: "verschoven naar soms de verkeerde plek")
   const nm = await lijnNa(-26, 101, "tussen naden");
   ok(Math.abs(nm.y - Math.round(nm.y / 2) * 2) > 0.3 && /niet verschoven/.test(nm.h) && /Kijk of hij goed ligt/.test(nm.h), "tussen twee naden getikt: niet naar een naad gesprongen (y " + nm.y.toFixed(2) + " m), waarschuwing");
@@ -100,7 +105,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
-  ok(/Geen duidelijke richting/.test(hint2) && n2 === 4, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  ok(/Geen duidelijke richting/.test(hint2) && n2 === 5, "egaal perceel: geen duidelijke richting, geen lijn erbij");
   // Perceel 3: brede stroken 4° schuin over de rijen; de tensor gaat daar scheef, fijn afstellen haalt de rijen
   await p.evaluate(() => window.scrollTo(0, 0));
   const p3 = (await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300))).sort((a, b) => b.y - a.y)[0];
@@ -118,7 +123,8 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const hg = await p.textContent("#trekHint"); console.log("   goot: " + hg);
   const lg = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"));
   const g = lg.length === voor + 1 && lg[lg.length - 1], kg = g && Perceel.koers(g.a, g.b).koers % 180, lenG = g && Perceel.koers(g.a, g.b).afstand;
-  ok(g && Math.abs(kg - 12) < 0.1 && Math.abs(lenG - 40) < 1, "goot buiten een perceel: koers " + (kg || 0).toFixed(3) + "° (12°), lijn " + (lenG || 0).toFixed(1) + " m");
+  const gm = g && [((g.a[0] + g.b[0]) / 2 - lon0) * kx, ((g.a[1] + g.b[1]) / 2 - lat0) * ky], gd = g ? (gm[0] - 330) * Math.cos(12 * Math.PI / 180) - (gm[1] + 140) * Math.sin(12 * Math.PI / 180) : 9;
+  ok(g && Math.abs(kg - 12) < 0.1 && Math.abs(lenG - 40) < 1 && Math.abs(gd) < 0.15, "goot buiten een perceel: koers " + (kg || 0).toFixed(3) + "° (12°), lijn " + (lenG || 0).toFixed(1) + " m, " + gd.toFixed(2) + " m van het midden van de goot");
   // Perceel 4: lang (600 m) en smal; gemeten op meer plekken over de hele lengte
   await p.evaluate(c => localStorage.setItem("kaartTestView", JSON.stringify({ lat: c[1], lon: c[0], z: 16 })), ll(630, 0));
   await p.reload(); await p.waitForTimeout(1500);

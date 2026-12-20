@@ -621,7 +621,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 220</div>
+  <div class="voet" id="voetVersie">versie 221</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4268,7 +4268,7 @@ function start() {
       (n ? "<b>Kanten aantikken</b>: tik bij een kant van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten ? "<b>Zelf tikken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf tikken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
-      " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik precies op de naad (goed inzoomen); de app zoekt alleen vlak rond je tik en legt een lijn van 40 m op de naad." +
+      " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik precies op de naad of rand (goed inzoomen); de app zoekt alleen vlak rond je tik en legt een lijn van 40 m op de naad of midden op de overgang." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: vul hem in of kies een machine (geldt ook voor de export en de bochtcontrole). Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
@@ -4867,16 +4867,21 @@ function start() {
     for (let i = 0; i < W * H; i++) { hp[i] = gc[i] - bg[i]; if (mk[4 * i + 3] > 128) idx.push(i); }
     if (idx.length < 500) return { fout: "Te kort stuk: tik begin en eind verder uit elkaar." };
     // Projectie: pixels optellen langs lijnen met koers k; bakjes van een halve pixel dwars erop
-    const N = 4 * (W + H) + 8, som = new Float64Array(N), tel = new Float64Array(N);
+    const N = 4 * (W + H) + 8, som = new Float64Array(N), tel = new Float64Array(N), somG = new Float64Array(N);
     const profiel = k => {
-      const t = k * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t); som.fill(0); tel.fill(0);
-      for (const i of idx) { const x = i % W, y = (i - x) / W, u = 2 * (x * cs + y * sn) + 2 * (W + H), bi = Math.floor(u), f = u - bi; som[bi] += hp[i] * (1 - f); tel[bi] += 1 - f; som[bi + 1] += hp[i] * f; tel[bi + 1] += f; }
+      const t = k * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t); som.fill(0); tel.fill(0); somG.fill(0);
+      for (const i of idx) { const x = i % W, y = (i - x) / W, u = 2 * (x * cs + y * sn) + 2 * (W + H), bi = Math.floor(u), f = u - bi; som[bi] += hp[i] * (1 - f); tel[bi] += 1 - f; som[bi + 1] += hp[i] * f; tel[bi + 1] += f; somG[bi] += gc[i] * (1 - f); somG[bi + 1] += gc[i] * f; }
     };
+    // Rand (overgang licht/donker, gras naar grond): verschil tussen het gemiddelde grijs vlak na en vlak voor bakje j, over RW bakjes = 0,5 m
+    const RW = Math.max(3, Math.round(2 * 0.5 / mpp(z)));
+    const gem2 = (j0, j1) => { let v = 0, n = 0; for (let j = j0; j <= j1; j++) if (tel[j] > 10) { v += somG[j] / tel[j]; n++; } return n ? v / n : NaN; };
+    const stap = j => { const d = gem2(j + 1, j + RW) - gem2(j - RW, j - 1); return isNaN(d) ? 0 : d; };
+    const lijnMu = j => tel[j] > 10 ? som[j] / tel[j] : 0;
     const scherp = k => { profiel(k); let v = 0, n2 = 0; for (let j = 0; j < N; j++) if (tel[j] > 10) { const mu = som[j] / tel[j]; v += tel[j] * mu * mu; n2 += tel[j]; } return n2 ? v / n2 : 0; };
     const zoek = (k0, sp, stap, f = scherp) => { let best = k0, bs = -1; for (let k = k0 - sp; k <= k0 + sp + 1e-9; k += stap) { const v = f(k); if (v > bs) { bs = v; best = k; } } return best; };
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], midP = tegelXYf(mid[0], mid[1], z);
     // grof: alle richtingen; per richting de donkerste/lichtste lijn binnen 0,5 m van de tik (de naad waar je op tikte, niet de meeste naden)
-    const opTik = k => { profiel(k); const t = k * Math.PI / 180, s0 = (midP[0] - ox) * Math.cos(t) + (midP[1] - oy) * Math.sin(t), b0 = Math.round(2 * s0) + 2 * (W + H), mx = Math.round(2 * 0.5 / mpp(z)); let bw = 0; for (let j = -mx; j <= mx; j++) if (tel[b0 + j] > 10) bw = Math.max(bw, Math.abs(som[b0 + j] / tel[b0 + j])); return bw; };
+    const opTik = k => { profiel(k); const t = k * Math.PI / 180, s0 = (midP[0] - ox) * Math.cos(t) + (midP[1] - oy) * Math.sin(t), b0 = Math.round(2 * s0) + 2 * (W + H), mx = Math.round(2 * 0.5 / mpp(z)); let bw = 0; for (let j = -mx; j <= mx; j++) bw = Math.max(bw, Math.abs(lijnMu(b0 + j)), Math.abs(stap(b0 + j)) / 2); return bw; };
     const k0 = grof ? zoek(zoek(kAB, 90, 1, opTik), 1, 0.1, opTik) : kAB;
     const k = zoek(zoek(zoek(k0, 3, 0.25), 0.3, 0.02), 0.02, 0.001);
     // Hoe uitgesproken: scherpte bij k tegenover het gemiddelde over ±3° (1 = geen lijn te zien)
@@ -4886,13 +4891,27 @@ function start() {
     // (verder weg kon hij op de verkeerde naad springen: stelconplaten hebben om de 2 m een naad, andy 20-12)
     profiel(k); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], mp = tegelXYf(m[0], m[1], z), t = k * Math.PI / 180;
     const s0 = (mp[0] - ox) * Math.cos(t) + (mp[1] - oy) * Math.sin(t), b0 = Math.round(2 * s0) + 2 * (W + H), max = Math.round(2 * maxSchuif / mpp(z)), wijd = Math.round(2 * 1.5 / mpp(z));
-    let beste = 0, bw = -1; for (let j = -max; j <= max; j++) { const bi = b0 + j; if (tel[bi] > 10 && Math.abs(som[bi] / tel[bi]) > bw) { bw = Math.abs(som[bi] / tel[bi]); beste = j; } }
+    let beste = 0, bw = -1; for (let j = -max; j <= max; j++) { const v = Math.abs(lijnMu(b0 + j)); if (v > bw) { bw = v; beste = j; } }
     let gw = 0, nw = 0; for (let j = -wijd; j <= wijd; j++) { const bi = b0 + j; if (tel[bi] > 10) { gw += Math.abs(som[bi] / tel[bi]); nw++; } }
-    const duidelijk = nw > 0 && bw > 2.5 * gw / nw;
+    let duidelijk = nw > 0 && bw > 2.5 * gw / nw;
+    // Naad of rand? Grijs 0,5–1,5 m links en rechts van de tik: bij een naad of goot even licht (de naad zelf is anders),
+    // bij een rand (gras naar grond) verschillen de kanten. Rand: lijn op de steilste overgang (grootste stap) binnen maxSchuif.
+    const v15 = Math.round(2 * 1.5 / mpp(z)), v05 = Math.round(2 * 0.5 / mpp(z)), verL = gem2(b0 - v15, b0 - v05), verR = gem2(b0 + v05, b0 + v15);
+    const jl = b0 + beste, naadC = Math.abs(gem2(jl - 1, jl + 1) - (verL + verR) / 2), kantVerschil = Math.abs(verR - verL);
+    let soort = "naad";
+    if (kantVerschil > naadC && kantVerschil > 8) {
+      let bs = -1, bj = 0; for (let j = -max; j <= max; j++) { const v = Math.abs(stap(b0 + j)); if (v > bs) { bs = v; bj = j; } }
+      soort = "rand"; beste = bj; duidelijk = true;
+    } else if (!duidelijk) {
+      // Brede lijn (goot, pad van ± 1 m): midden waar het grijs het meest afwijkt van 0,5–1,5 m ernaast
+      const breed = j => Math.abs(gem2(j - 1, j + 1) - (gem2(j - v15, j - v05) + gem2(j + v05, j + v15)) / 2);
+      let bs = -1, bj = 0; for (let j = -max; j <= max; j++) { const v = breed(b0 + j); if (v > bs) { bs = v; bj = j; } }
+      if (bs > 20) { beste = bj; duidelijk = true; }
+    }
     const schuif = duidelijk ? beste / 2 * mpp(z) : 0; // meters, + = richting van de normaal (cos t, sin t) in pixels = (oost, zuid) → koers k + 90
     const m2 = Perceel.puntOpKoers(m, (k + 90) % 360, schuif); // k ligt binnen ±3° van A→B: zelfde kant op
     const A2 = Perceel.puntOpKoers(m2, (k + 180) % 360, L0 / 2), B2 = Perceel.puntOpKoers(m2, k, L0 / 2);
-    return { a: A2, b: B2, koers: ((k % 360) + 360) % 360, zeker, schuif, opNaad: duidelijk };
+    return { a: A2, b: B2, koers: ((k % 360) + 360) % 360, zeker, schuif, opNaad: duidelijk, soort };
   }
   // Eén tik buiten een perceel (stelconplaten, goot): eerst in een vakje van 12 × 8 m rond de tik de richting van de naad waar je op tikte,
   // dan een strook van 2 × FOTO_PLEK langs die richting voor de precieze koers en het leggen op de naad (alles vlak bij de tik, dus geen kassen of erf)
@@ -4904,7 +4923,7 @@ function start() {
       if (r0.fout) r = r0;
       else {
         r = await fotoNaad(Perceel.puntOpKoers(c, (r0.koers + 180) % 360, FOTO_PLEK), Perceel.puntOpKoers(c, r0.koers, FOTO_PLEK));
-        if (!r.fout) { const r2 = await fotoNaad(r.a, r.b, r.opNaad ? 0.15 : 0); if (!r2.fout) { r2.schuif += r.schuif; r2.opNaad = r.opNaad; r = r2; } }
+        if (!r.fout) { const r2 = await fotoNaad(r.a, r.b, r.opNaad ? 0.15 : 0); if (!r2.fout) { r2.schuif += r.schuif; r2.opNaad = r.opNaad; r2.soort = r.soort; r = r2; } }
       }
     } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekTeken(); trekSay(r.fout, true); return; }
@@ -4912,7 +4931,7 @@ function start() {
     if (!nieuw) { trekSay("Deze lijn staat al in de lijst.", true); return; }
     const l = trek.lijnen[trek.lijnen.length - 1], nl = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const vaag = r.zeker < 0.15 || !r.opNaad;
-    trekSay(l.naam + " in " + l.veld + ": koers " + nl(r.koers) + "° langs de naad op de foto, " + (2 * FOTO_PLEK) + " m" + (Math.abs(r.schuif) >= 0.05 ? ", " + r.schuif.toLocaleString("nl-NL", { maximumFractionDigits: 1 }).replace("-", "") + " m opzij geschoven op de naad" : r.opNaad ? ", op de naad" : ", niet verschoven (geen duidelijke naad binnen " + FOTO_SCHUIF.toLocaleString("nl-NL") + " m van je tik)") + "." + (vaag ? " Kijk of hij goed ligt: zoom in en tik precies op de naad." : "") + " Klopt het niet? Pas aan met ✎ of tik opnieuw.", vaag);
+    trekSay(l.naam + " in " + l.veld + ": koers " + nl(r.koers) + "° langs de " + r.soort + " op de foto, " + (2 * FOTO_PLEK) + " m" + (Math.abs(r.schuif) >= 0.05 ? ", " + r.schuif.toLocaleString("nl-NL", { maximumFractionDigits: 1 }).replace("-", "") + " m opzij geschoven op de " + r.soort : r.opNaad ? ", op de " + r.soort : ", niet verschoven (geen duidelijke naad of rand binnen " + FOTO_SCHUIF.toLocaleString("nl-NL") + " m van je tik)") + "." + (vaag ? " Kijk of hij goed ligt: zoom in en tik precies op de naad of rand." : "") + " Klopt het niet? Pas aan met ✎ of tik opnieuw.", vaag);
   }
   async function fotoTik(ll) {
     if (fotoBezig) return;

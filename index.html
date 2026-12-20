@@ -621,7 +621,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 218</div>
+  <div class="voet" id="voetVersie">versie 219</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4843,8 +4843,8 @@ function start() {
   }
   // Naad volgen (buiten een perceel): strook van ±FOTO_NAAD m rond A–B (alleen die pixels, zoals het perceelmasker), koers zoeken
   // ±3° rond A→B met dezelfde projectie, en de lijn dwars verschuiven (max 1,5 m) naar de scherpste naad of rand in het profiel.
-  const FOTO_NAAD = 4;
-  async function fotoNaad(a, b) {
+  const FOTO_NAAD = 4, FOTO_SCHUIF = 0.5;
+  async function fotoNaad(a, b, maxSchuif = FOTO_SCHUIF) {
     const lat = (a[1] + b[1]) / 2, mpp = z => 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z;
     const kAB = Perceel.koers(a, b).koers, L0 = Perceel.koers(a, b).afstand;
     const hoek = [Perceel.puntOpKoers(a, (kAB + 270) % 360, FOTO_NAAD), Perceel.puntOpKoers(b, (kAB + 270) % 360, FOTO_NAAD), Perceel.puntOpKoers(b, (kAB + 90) % 360, FOTO_NAAD), Perceel.puntOpKoers(a, (kAB + 90) % 360, FOTO_NAAD)];
@@ -4878,14 +4878,17 @@ function start() {
     // Hoe uitgesproken: scherpte bij k tegenover het gemiddelde over ±3° (1 = geen lijn te zien)
     let gem = 0, nG = 0; for (let d = -3; d <= 3; d += 0.5) { gem += scherp(k + d); nG++; } gem /= nG;
     const piek = scherp(k), zeker = gem ? Math.max(0, Math.min(1, (piek / gem - 1) / 3)) : 0;
-    // Dwars verschuiven naar de sterkste naad binnen 1,5 m van de getikte lijn (midden van A–B)
+    // Dwars verschuiven naar de naad binnen maxSchuif (0,5 m) van de getikte lijn (midden van A–B), alleen als die er duidelijk uit springt
+    // (verder weg kon hij op de verkeerde naad springen: stelconplaten hebben om de 2 m een naad, andy 20-12)
     profiel(k); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], mp = tegelXYf(m[0], m[1], z), t = k * Math.PI / 180;
-    const s0 = (mp[0] - ox) * Math.cos(t) + (mp[1] - oy) * Math.sin(t), b0 = Math.round(2 * s0) + 2 * (W + H), max = Math.round(2 * 1.5 / mpp(z));
+    const s0 = (mp[0] - ox) * Math.cos(t) + (mp[1] - oy) * Math.sin(t), b0 = Math.round(2 * s0) + 2 * (W + H), max = Math.round(2 * maxSchuif / mpp(z)), wijd = Math.round(2 * 1.5 / mpp(z));
     let beste = 0, bw = -1; for (let j = -max; j <= max; j++) { const bi = b0 + j; if (tel[bi] > 10 && Math.abs(som[bi] / tel[bi]) > bw) { bw = Math.abs(som[bi] / tel[bi]); beste = j; } }
-    const schuif = beste / 2 * mpp(z); // meters, + = richting van de normaal (cos t, sin t) in pixels = (oost, zuid) → koers k + 90
+    let gw = 0, nw = 0; for (let j = -wijd; j <= wijd; j++) { const bi = b0 + j; if (tel[bi] > 10) { gw += Math.abs(som[bi] / tel[bi]); nw++; } }
+    const duidelijk = nw > 0 && bw > 2.5 * gw / nw;
+    const schuif = duidelijk ? beste / 2 * mpp(z) : 0; // meters, + = richting van de normaal (cos t, sin t) in pixels = (oost, zuid) → koers k + 90
     const m2 = Perceel.puntOpKoers(m, (k + 90) % 360, schuif); // k ligt binnen ±3° van A→B: zelfde kant op
     const A2 = Perceel.puntOpKoers(m2, (k + 180) % 360, L0 / 2), B2 = Perceel.puntOpKoers(m2, k, L0 / 2);
-    return { a: A2, b: B2, koers: ((k % 360) + 360) % 360, zeker, schuif };
+    return { a: A2, b: B2, koers: ((k % 360) + 360) % 360, zeker, schuif, opNaad: duidelijk };
   }
   async function fotoNaadTik(c) {
     if (!trekA) { trekA = c; trekTeken(); trekSay("Buiten een perceel: tik nu het eind van de naad, goot of rand. De app zoekt de lijn in een strook van " + FOTO_NAAD + " m aan weerskanten."); return; }
@@ -4893,13 +4896,13 @@ function start() {
     if (Perceel.koers(a, c).afstand < 5) { trekTeken(); trekSay("Begin en eind liggen te dicht bij elkaar (minder dan 5 m). Tik het begin opnieuw.", true); return; }
     fotoBezig = true; trekSay("Luchtfoto bekijken langs de naad…");
     // Twee keer: de tweede keer ligt de strook al langs de gevonden lijn (een scheve strook trekt de koers een beetje mee)
-    let r; try { r = await fotoNaad(a, c); if (!r.fout) { const r2 = await fotoNaad(r.a, r.b); if (!r2.fout) { r2.schuif += r.schuif; r = r2; } } } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
+    let r; try { r = await fotoNaad(a, c); if (!r.fout) { const r2 = await fotoNaad(r.a, r.b, r.opNaad ? 0.15 : 0); if (!r2.fout) { r2.schuif += r.schuif; r2.opNaad = r.opNaad; r = r2; } } } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
     if (r.fout) { trekTeken(); trekSay(r.fout, true); return; }
     const nieuw = trekErbij(r.a, r.b); bewaarTrek(); trekPaneel(); trekTeken();
     if (!nieuw) { trekSay("Deze lijn staat al in de lijst.", true); return; }
     const l = trek.lijnen[trek.lijnen.length - 1], nl = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const vaag = r.zeker < 0.15;
-    trekSay(l.naam + " in " + l.veld + ": koers " + nl(r.koers) + "° langs de naad op de foto" + (Math.abs(r.schuif) >= 0.05 ? ", " + r.schuif.toLocaleString("nl-NL", { maximumFractionDigits: 1 }).replace("-", "") + " m opzij geschoven op de naad" : "") + "." + (vaag ? " Weinig te zien op de foto: kijk of hij goed ligt." : "") + " Klopt het niet? Pas aan met ✎, of tik opnieuw begin en eind.", vaag);
+    trekSay(l.naam + " in " + l.veld + ": koers " + nl(r.koers) + "° langs de naad op de foto" + (Math.abs(r.schuif) >= 0.05 ? ", " + r.schuif.toLocaleString("nl-NL", { maximumFractionDigits: 1 }).replace("-", "") + " m opzij geschoven op de naad" : r.opNaad ? ", op de naad" : ", niet verschoven (geen duidelijke naad binnen " + FOTO_SCHUIF.toLocaleString("nl-NL") + " m van je tikken)") + "." + (vaag ? " Weinig te zien op de foto: kijk of hij goed ligt." : "") + " Klopt het niet? Pas aan met ✎, of tik opnieuw begin en eind.", vaag);
   }
   async function fotoTik(ll) {
     if (fotoBezig) return;

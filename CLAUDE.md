@@ -15,7 +15,7 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 ## Testversie (eerst proberen, dan pushen)
 - Testsite: Cloudflare Pages-project gekoppeld aan deze repo, productiebranch `test`, zonder build. Een push naar branch `test` staat binnen ± 1 minuut op de test-link (adres: projectmemory testversie.md). Geen tests ertussen.
 - Werkwijze: tests van het onderdeel draaien, de versie naar branch `test` pushen, andy de link geven ("TESTVERSIE" staat bovenin, versie N onderin). Na zijn akkoord naar main (dan draaien de tests en komt hij op GitHub Pages).
-- Eigen adres = eigen opslag (localStorage, IndexedDB, service worker): de echte app en de Zaaihulp merken er niets van. Wel leeg: percelen opnieuw kiezen of een back-up terugzetten. Zet in de testversie geen groep aan tenzij het om de groep gaat (dan schrijft de test in de echte groep).
+- Eigen adres = eigen opslag (localStorage, IndexedDB, service worker): de echte app en de Zaaihulp merken er niets van. Wel leeg: percelen opnieuw kiezen of een back-up terugzetten. Op *.pages.dev praat de app nooit met het groepsscript (TESTSITE: groepUrl() is leeg), zodat er niks naar andere mensen gaat; de groep test je met de tests (groep-harness.js).
 - https, dus GPS, installeren als app en de service worker werken; PDOK ook (CORS staat open).
 
 ## Opslag (gebruikers mogen niks kwijtraken)

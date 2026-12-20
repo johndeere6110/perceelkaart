@@ -137,7 +137,7 @@ brp2026/ bevat tegels met de concept-BRP van het lopende jaar voor één regio (
 ## Push direct naar main, zonder pull request
 
 Push naar main zonder pull request, maar eerst de testversie (branch `test`, Cloudflare Pages) laten proberen; werkwijze in CLAUDE.md, Testversie.
-Op *.pages.dev staat bovenin een rood "TESTVERSIE"-labeltje (#testLint) en "TEST " voor de titel; test: tests/e2e-testversie.js.
+Op *.pages.dev staat bovenin een rood "TESTVERSIE"-labeltje (#testLint) en "TEST " voor de titel, en groepUrl() is daar leeg (TESTSITE): geen contact met het groepsscript. Test: tests/e2e-testversie.js.
 
 ## app-android/
 

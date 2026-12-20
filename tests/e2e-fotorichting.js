@@ -26,6 +26,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       let v = 40;
       if (mx > 0 && mx < 200 && my > 0 && my < 120) v = 128 + 90 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 3);
       else if (mx > 260 && mx < 460 && my > 0 && my < 120) v = 150;
+      else if (mx > -60 && mx <= 0 && my > -20 && my < 140) v = 128 + 100 * Math.sign(Math.sin(2 * Math.PI * my / 4)); // kassen/erf links naast perceel 1: harde strepen oost-west
       else if (mx > 600 && mx < 660 && my > -300 && my < 300) { const b4 = 177.2 * Math.PI / 180; v = 128 + 80 * Math.sin(2 * Math.PI * (mx * Math.cos(b4) - my * Math.sin(b4)) / 2); }
       else if (mx > 0 && mx < 200 && my > -200 && my < -80) { const b2 = b + 4 * Math.PI / 180; v = 128 + 25 * Math.sin(2 * Math.PI * (mx * Math.cos(b) - my * Math.sin(b)) / 1.8) + 70 * Math.sin(2 * Math.PI * (mx * Math.cos(b2) - my * Math.sin(b2)) / 25); }
       else { const g = 12 * Math.PI / 180, dw = (mx - 330) * Math.cos(g) - (my + 140) * Math.sin(g), la = (mx - 330) * Math.sin(g) + (my + 140) * Math.cos(g); if (Math.abs(dw) < 0.5 && Math.abs(la) < 35) v = 230; } // goot buiten de percelen: 70 m, 1 m breed, koers 12°
@@ -70,6 +71,14 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
     ok(opRand(A) && opRand(B), "lijn loopt tot de rand van het perceel (A " + A.map(v => v.toFixed(1)) + ", B " + B.map(v => v.toFixed(1)) + ")");
     ok(/koers 3[67],\d{3}° volgens de foto \(zekerheid \d+%/.test(hint) && !(await p.$eval("#trekHint", e => e.classList.contains("warn"))), "melding met koers en zekerheid, geen waarschuwing");
   }
+  // Net naast perceel 1 getikt (1,5 m over de rand, op de kassen): toch perceel 1, rijen op 37° en niet de kassen (90°)
+  const mpp17 = 40075016.686 * Math.cos(lat0 * Math.PI / 180) / 256 / 2 ** 17;
+  await p.mouse.click(box.x + box.w / 2 + (-1.5 - 100) / mpp17, box.y + box.h / 2);
+  await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  const hn = await p.textContent("#trekHint"); console.log("   naast: " + hn);
+  const ln = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).filter(l => l.veld === "perceel 1");
+  const kn = ln.length === 2 && Perceel.koers(ln[1].a, ln[1].b).koers % 180;
+  ok(ln.length === 2 && Math.abs(kn - RIJ) < 0.1 && /Je tikte net naast perceel 1/.test(hn), "tik net naast het perceel (op de kassen): perceel 1 genomen, koers " + (kn || 0).toFixed(3) + "° = de rijen, niet de kassen");
   await p.screenshot({ path: path.join(__dirname, "uit", "fotorichting.png") });
   // Perceel 2 is egaal: geen richting, geen lijn
   await p.evaluate(() => window.scrollTo(0, 0));
@@ -81,7 +90,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
-  ok(/Geen duidelijke richting/.test(hint2) && n2 === 1, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  ok(/Geen duidelijke richting/.test(hint2) && n2 === 2, "egaal perceel: geen duidelijke richting, geen lijn erbij");
   // Perceel 3: brede stroken 4° schuin over de rijen; de tensor gaat daar scheef, fijn afstellen haalt de rijen
   await p.evaluate(() => window.scrollTo(0, 0));
   const p3 = (await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300))).sort((a, b) => b.y - a.y)[0];

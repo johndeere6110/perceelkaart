@@ -621,7 +621,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 215</div>
+  <div class="voet" id="voetVersie">versie 216</div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -4836,9 +4836,30 @@ function start() {
     }
     return [Perceel.puntOpKoers(c, (k + 180) % 360, -t0), Perceel.puntOpKoers(c, k, t1)];
   }
+  function naastPerceel(c) {
+    const p = map.latLngToContainerPoint([c[1], c[0]]); let best = null;
+    trekObjs().forEach(o => Perceel.zijden(o.geom).forEach(z => {
+      const pa = map.latLngToContainerPoint([z.a[1], z.a[0]]), pb = map.latLngToContainerPoint([z.b[1], z.b[0]]), d = L.LineUtil.pointToSegmentDistance(p, pa, pb);
+      if (d <= 40 && (!best || d < best.d)) best = { d, o, z };
+    }));
+    if (!best) return null;
+    // Dichtstbijzijnde punt op die zijde (meters), dan 2 m (zo nodig meer) verder, het perceel in
+    const kx = 111320 * Math.cos(c[1] * Math.PI / 180), ky = 111320, a = best.z.a, b = best.z.b;
+    const ax = (a[0] - c[0]) * kx, ay = (a[1] - c[1]) * ky, bx = (b[0] - c[0]) * kx, by = (b[1] - c[1]) * ky, ex = bx - ax, ey = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * ex + ay * ey) / (ex * ex + ey * ey || 1))), qx = ax + t * ex, qy = ay + t * ey, d = Math.hypot(qx, qy) || 1;
+    let ux = qx / d, uy = qy / d; if (d < 0.01) { ux = -ey / Math.hypot(ex, ey); uy = ex / Math.hypot(ex, ey); }
+    for (const extra of [2, 5, 10, -2, -5, -10]) { // normaal de kant van de tik af; bij een tik op de rand zelf ook de andere kant proberen
+      const x = qx + ux * extra, y = qy + uy * extra, q = [c[0] + x / kx, c[1] + y / ky];
+      if (Perceel.bevatPunt(best.o.geom, q[0], q[1])) return { o: best.o, binnen: q, m: Math.hypot(x, y) };
+    }
+    return null;
+  }
   async function fotoTik(ll) {
     if (fotoBezig) return;
-    const c = [ll.lng, ll.lat], o = trekObjs().find(x => Perceel.bevatPunt(x.geom, c[0], c[1]));
+    let c = [ll.lng, ll.lat], o = trekObjs().find(x => Perceel.bevatPunt(x.geom, c[0], c[1])), naast = null;
+    // Net naast een perceel getikt (binnen 40 px, zoals objBijPunt): dat perceel nemen, en de tik net over de rand naar binnen
+    // zetten. Anders telt alles rond de tik mee (kassen, erf, verharding) en komt er een heel andere richting uit.
+    if (!o) { naast = naastPerceel(c); if (naast) { o = naast.o; c = naast.binnen; } }
     // Zonder perceel (goot, pad op het erf): alles in een kleinere cirkel telt mee, ook sloten en wegen ernaast, dus altijd een waarschuwing
     fotoBezig = true; trekSay("Luchtfoto bekijken…");
     let r; try { r = await fotoRichting(c, o ? o.geom : null, true); } catch (e) { r = { fout: "Kon de luchtfoto niet lezen." }; } finally { fotoBezig = false; }
@@ -4855,8 +4876,9 @@ function start() {
     const l = trek.lijnen[trek.lijnen.length - 1];
     const nl = v => v.toLocaleString("nl-NL", { maximumFractionDigits: 3 });
     const lengteTxt = lengte && lengte.stukken ? " Nagemeten op " + lengte.stukken + (lengte.stukken === 1 ? " andere plek" : " andere plekken") + " langs de lijn (" + Math.round(lengte.lang) + " m): hoogstens " + nl(lengte.verschil) + "° verschil." : "";
+    const naastTxt = naast ? " Je tikte net naast " + naast.o.naam + ": ik heb je tik " + Math.round(naast.m) + " m het perceel in gezet, anders tellen kassen en erf mee." : "";
     const los = !o ? " Buiten een perceel: alles binnen " + FOTO_LOS + " m van je tik telt mee (ook sloten, wegen en randen ernaast), dus kijk of hij langs de goot of het spoor ligt." : "";
-    trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + ")." + lengteTxt + " De lijn gaat door je tik: tik op een rij om hem daarop te leggen." + los + " Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG || !o);
+    trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + ")." + naastTxt + lengteTxt + " De lijn gaat door je tik: tik op een rij om hem daarop te leggen." + los + " Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG || !o);
   }
   function trekMaak() {
     const klant = trimbleTxt(trek.klant, TRIM_NAAM), bedrijf = trimbleTxt(trek.bedrijf, TRIM_NAAM), br = parse(trek.breedte) || 3;

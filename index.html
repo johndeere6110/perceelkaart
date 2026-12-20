@@ -621,8 +621,11 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 217</div>
+  <div class="voet" id="voetVersie">versie 218</div>
 </div>
+<!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
+<div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
+<script>if (/\.pages\.dev$/.test(location.hostname)) { document.getElementById("testLint").hidden = false; document.title = "TEST " + document.title; }</script>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/polygon-clipping/polygon-clipping.umd.min.js"></script>

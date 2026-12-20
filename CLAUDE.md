@@ -10,7 +10,13 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 - Geen alert() of confirm(): armed() (twee keer tikken) en een hint-tekst.
 - Bij elke wijziging aan de site: "versie N" onderaan index.html (.voet) én perceelkaart-vN in sw.js ophogen, anders krijgen geïnstalleerde apps de update niet. Alleen docs of app-android/: niet ophogen.
 - manifest.webmanifest "id": "/perceelkaart/" nooit veranderen.
-- Push direct naar main, zonder pull request.
+- Push naar main zonder pull request, nadat andy de testversie heeft geprobeerd en goed vond (zie Testversie). Alleen docs of app-android/: direct naar main.
+
+## Testversie (eerst proberen, dan pushen)
+- Testsite: Cloudflare Pages-project gekoppeld aan deze repo, productiebranch `test`, zonder build. Een push naar branch `test` staat binnen ± 1 minuut op de test-link (adres: projectmemory testversie.md). Geen tests ertussen.
+- Werkwijze: tests van het onderdeel draaien, de versie naar branch `test` pushen, andy de link geven ("TESTVERSIE" staat bovenin, versie N onderin). Na zijn akkoord naar main (dan draaien de tests en komt hij op GitHub Pages).
+- Eigen adres = eigen opslag (localStorage, IndexedDB, service worker): de echte app en de Zaaihulp merken er niets van. Wel leeg: percelen opnieuw kiezen of een back-up terugzetten. Zet in de testversie geen groep aan tenzij het om de groep gaat (dan schrijft de test in de echte groep).
+- https, dus GPS, installeren als app en de service worker werken; PDOK ook (CORS staat open).
 
 ## Opslag (gebruikers mogen niks kwijtraken)
 - Bestaande sleutels nooit hernoemen. De opslag wordt gedeeld met de Zaaihulp (zelfde github.io-domein): sleutels groep*/groepUrl zijn van de Zaaihulp.

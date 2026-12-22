@@ -29,6 +29,8 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       else if (mx > -60 && mx <= 0 && my > 140 && my < 200) { // tuin met drie bedden van 12 × 8 m (gras ertussen 2 m), 3° gedraaid: gras en grond even licht, alleen de kleur verschilt
         const a3 = 3 * Math.PI / 180, bx = (mx + 50) * Math.cos(a3) - (my - 160) * Math.sin(a3), by = (mx + 50) * Math.sin(a3) + (my - 160) * Math.cos(a3), bed = by > 0 && by < 8 && bx > 0 && bx < 40 && bx % 14 < 12;
         v = 95; if (bed) { dr = 12; db = 8; } else { dr = -14; db = -2; } }
+      else if (mx > 50 && mx < 150 && my > -78 && my < -10) { // rond pad van 3 m door de grond: halve cirkel, straal 40 m om (100, -75)
+        const rr = Math.hypot(mx - 100, my + 75); v = 95; if (rr > 37 && rr < 40) { dr = -14; db = -2; } else { dr = 12; db = 8; } }
       else if (mx > -60 && mx <= 0 && my > -20 && my < 140) { const ny = Math.abs(my / 2 - Math.round(my / 2)) * 2, nx = Math.abs(mx / 4 - Math.round(mx / 4)) * 4; v = ny < 0.06 || nx < 0.06 ? 60 : 170; } // stelconplaten links naast perceel 1: 2 × 4 m, donkere naden (12 cm)
       else if (mx > -60 && mx <= 0 && my > -80 && my < -30) { const a5 = 85 * Math.PI / 180, dd = (mx + 30) * Math.cos(a5) - (my + 55) * Math.sin(a5); v = 70 + 60 * Math.max(0, Math.min(1, (dd + 0.6) / 1.2)); } // rand gras/grond, 1,2 m vaag, koers 85° door (-30, -55)
       else if (mx > 600 && mx < 660 && my > -300 && my < 300) { const b4 = 177.2 * Math.PI / 180; v = 128 + 80 * Math.sin(2 * Math.PI * (mx * Math.cos(b4) - my * Math.sin(b4)) / 2); }
@@ -101,12 +103,16 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   // Hoek van een bed: twee lijnen onder de tik, Andere lijn wisselt en maakt geen extra lijn
   const nLijn = () => p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length), nh = await lijnNa(...bedP(0.1, 0.1), "hoek"), vóór = await nLijn();
   ok(await p.isVisible("#trekFotoOm") && /Tik Andere lijn \(1 van \d\)/.test(nh.h), "hoek van een bed: knop Andere lijn");
-  await p.click("#trekFotoOm"); await p.waitForTimeout(200);
+  await p.click("#trekFotoOm"); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100);
   const na = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).pop(), kNa = Perceel.koers(na.a, na.b).koers % 180, dk = Math.abs(kNa - nh.k) % 180;
   ok(Math.abs(dk - 90) < 3 && await nLijn() === vóór, "Andere lijn: de andere kant van de hoek (" + nh.k.toFixed(1) + "° → " + kNa.toFixed(1) + "°), zelfde lijn in de lijst");
+  // Rond pad: wordt een bocht langs de rand (Expert staat aan), alle punten op 40 m van het middelpunt
+  const bocht = await (async () => { const b = await lijnNa(100 + 40 * Math.cos(1.2), -75 + 39.8 * Math.sin(1.2), "rond pad"), l = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).pop(); return { ...b, l }; })();
+  const rs = (bocht.l.pts || []).map(q => Math.hypot((q[0] - lon0) * kx - 100, (q[1] - lat0) * ky + 75)), mis = Math.max(...rs.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37))));
+  ok(rs.length > 15 && mis < 0.15 && /^Bocht /.test(bocht.l.naam) && /bocht langs de rand/.test(bocht.h), "rond pad: " + bocht.l.naam + " met " + rs.length + " punten, hoogstens " + mis.toFixed(2) + " m van de rand");
   // Midden op een plaat, tussen de naden: geen lijn verzinnen en niet naar een naad 1 m verder springen
   const vm = await nLijn(), nm = await lijnNa(-26, 101, "tussen naden");
-  ok(await nLijn() === vm && /geen rechte lijn/.test(nm.h) && !(await p.isVisible("#trekFotoOm")), "tussen twee naden getikt: geen lijn, met uitleg");
+  ok(await nLijn() === vm && /geen duidelijke lijn/.test(nm.h) && !(await p.isVisible("#trekFotoOm")), "tussen twee naden getikt: geen lijn, met uitleg");
   await p.screenshot({ path: path.join(__dirname, "uit", "fotorichting.png") });
   // Perceel 2 is egaal: geen richting, geen lijn
   await p.evaluate(() => window.scrollTo(0, 0));
@@ -118,14 +124,14 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
-  ok(/Geen duidelijke richting/.test(hint2) && n2 === 6, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  ok(/Geen duidelijke richting/.test(hint2) && n2 === 7, "egaal perceel: geen duidelijke richting, geen lijn erbij");
   // Perceel 3: brede stroken 4° schuin over de rijen; de tensor gaat daar scheef, fijn afstellen haalt de rijen
   await p.evaluate(() => window.scrollTo(0, 0));
   const p3 = (await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300))).sort((a, b) => b.y - a.y)[0];
   await p.mouse.click(p3.x, p3.y);
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   console.log("   " + await p.textContent("#trekHint"));
-  const l3 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 3");
+  const l3 = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).find(l => l.veld === "perceel 3" && !l.pts);
   const k3 = l3 && Perceel.koers(l3.a, l3.b).koers % 180;
   ok(l3 && Math.abs(k3 - RIJ) < 0.06, "rijen met schuine brede stroken: koers " + (k3 || 0).toFixed(2) + "° = de rijen (" + RIJ + "°), niet de stroken");
   // Buiten de percelen: een goot op het erf (70 m, koers 12°); één tik op de goot

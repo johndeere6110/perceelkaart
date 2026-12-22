@@ -60,6 +60,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
   ok(await p.isVisible("#trekFoto") && await p.textContent("#trekFoto") === "Richting van de foto", "knop Richting van de foto");
+  ok(!(await p.isVisible("#fotoSoort")), "lijstje Zoeken verborgen zolang Richting van de foto uit staat");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "true" && /Tik op de luchtfoto op een rij/.test(await p.textContent("#trekHint")), "modus aan, uitleg in de hint");
   // midden van de kaart = midden van perceel 1
@@ -185,6 +186,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   ok(/Nagemeten op 4 andere plekken langs de lijn \(60\d m\): hoogstens 0(,\d+)?° verschil/.test(h4), "melding: nagemeten op 4 andere plekken over de hele lengte");
   await p.click("#trekFoto"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#trekFoto", "aria-pressed") === "false", "Klaar met de foto: modus uit");
+  ok(!(await p.isVisible("#fotoSoort")), "lijstje Zoeken weer weg na Klaar met de foto");
   await browser.close();
   console.log(fails ? fails + " FOUT" : "alles goed");
 })();

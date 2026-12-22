@@ -1,0 +1,63 @@
+// Valtra inlezen: Field_<naam>.zip (kml + ini) → lijnen in de AB-lijnenlijst. Alles verzonnen.
+const { chromium } = require("playwright");
+const path = require("path"), fs = require("fs"), zlib = require("zlib"), ROOT = path.join(__dirname, "..");
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+// Kleine zip-maker (deflate of zonder compressie; crc staat op 0, de app kijkt er niet naar)
+function zip(bestanden, los) {
+  const delen = [], cent = []; let pos = 0;
+  for (const [naam, inhoud] of bestanden) {
+    const ruw = Buffer.from(inhoud), d = los ? ruw : zlib.deflateRawSync(ruw), nm = Buffer.from(naam), lh = Buffer.alloc(30), ch = Buffer.alloc(46);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(los ? 0 : 8, 8); lh.writeUInt32LE(d.length, 18); lh.writeUInt32LE(ruw.length, 22); lh.writeUInt16LE(nm.length, 26);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(los ? 0 : 8, 10); ch.writeUInt32LE(d.length, 20); ch.writeUInt32LE(ruw.length, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(pos, 42);
+    delen.push(lh, nm, d); cent.push(ch, nm); pos += 30 + nm.length + d.length;
+  }
+  const c = Buffer.concat(cent), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(bestanden.length, 8); e.writeUInt16LE(bestanden.length, 10); e.writeUInt32LE(c.length, 12); e.writeUInt32LE(pos, 16);
+  return Buffer.concat([...delen, c, e]);
+}
+const lijn = (naam, soort, punten, extra = "", stijl = "WaylineStyle") => `<Placemark>\n  <name>${naam}</name>\n  <styleUrl>${stijl}</styleUrl>\n  <ExtendedData>\n<Data name="WaylineType">\n<value>${soort}</value>\n</Data>${extra}</ExtendedData>\n  <LineString>\n<coordinates>\n${punten.map(p => "      " + p[0] + "," + p[1] + ",0").join("\n")}\n</coordinates>\n</LineString>\n</Placemark>`;
+const kml = (veld, inhoud) => `\uFEFF<kml>\n  <Document>\n    <name>${veld}</name>\n<Style id="PaddleA"></Style>\n${inhoud}\n<Placemark>\n  <name/>\n  <styleUrl>PaddleA</styleUrl>\n  <Point><coordinates>4.9,52.6,0</coordinates></Point>\n</Placemark>\n</Document>\n</kml>`;
+const ini = "[General]\nMd5=@ByteArray(0)\nNAME=x\n";
+const A = [4.9, 52.6], B = [4.9, 52.602], h = 1.2;
+const bocht = [[4.91, 52.61], [4.91, 52.61], [4.9101, 52.6101], [4.9103, 52.6102], [4.9106, 52.61025]]; // eerste punt dubbel, zoals de Valtra doet
+const veld1 = kml("Proefveld Een", lijn("links", 0, [A, B, [4.9, 52.5991], [4.9, 52.6081]]) +
+  lijn("a plus", 2, [[4.905, 52.6], [4.9036, 52.5996], [4.9174, 52.6029]], `<Data name="WaylineHeading"><value>${h}</value></Data>`) +
+  lijn("rare", 7, [A, B]) + lijn("", 5, [A, B, [4.901, 52.6], A], "", "BoundaryStyle"));
+const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  await ctx.addInitScript(() => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1); localStorage.setItem("kaartExpert", "true");
+    // Een perceel van een bewaard bedrijf onder de lijn: de Valtra-veldnaam moet toch blijven staan
+    localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Test Boer", ts: 1, sel: [{ key: "k1", ha: 3, geometry: { type: "Polygon", coordinates: [[[4.899, 52.599], [4.901, 52.599], [4.901, 52.603], [4.899, 52.603], [4.899, 52.599]]] } }] }])); });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
+  await p.click("#tabTrek"); await p.waitForTimeout(200);
+  ok(await p.isVisible("#trekValtra"), "knop Valtra inlezen zichtbaar");
+  const kies = async files => { await p.setInputFiles("#trekValtraBestand", files.map(([name, buffer]) => ({ name, mimeType: "application/zip", buffer }))); await p.waitForFunction(() => !/Bezig/.test(document.getElementById("trekHint").textContent)); await p.waitForTimeout(200); };
+  const lijnen = () => p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]")), hint = () => p.textContent("#trekHint");
+  await kies([["Field_Proefveld Een.zip", zip([["Field_Proefveld Een.kml", veld1], ["Field_Proefveld Een.ini", ini]])], ["Field_Proefveld Twee.zip", zip([["Field_Proefveld Twee.kml", veld2], ["Field_Proefveld Twee.ini", ini]], true)]]);
+  let l = await lijnen(); console.log("   " + await hint());
+  ok(l.length === 3 && l.map(x => x.veld + "/" + x.naam).join() === "Proefveld Een/links,Proefveld Een/a plus,Proefveld Twee/sluit", "3 lijnen met Valtra-veldnaam en lijnnaam (twee zips tegelijk)");
+  ok(JSON.stringify([l[0].a, l[0].b]) === JSON.stringify([A, B]), "AB-lijn: precies A en B, niet de verlenging");
+  // Onafhankelijk nagerekend met de kromtestralen van WGS84
+  const f = 52.6 * Math.PI / 180, e2 = 0.00669437999, W = 1 - e2 * Math.sin(f) ** 2, N = 6378137 / Math.sqrt(W), M = N * (1 - e2) / W;
+  const dx = (l[1].b[0] - 4.905) * Math.PI / 180 * N * Math.cos(f), dy = (l[1].b[1] - 52.6) * Math.PI / 180 * M;
+  ok(Math.abs(Math.atan2(dx, dy) - h) < 1e-5 && Math.abs(Math.hypot(dx, dy) - 200) < 0.05, "A + koers: goede richting, 200 m");
+  ok(l[2].pts && l[2].pts.length === 4 && l[2].a[0] === 4.91 && l[2].b[0] === 4.9106, "bocht: alle punten, dubbel punt eruit");
+  ok(/3 lijnen uit 2 Valtra-velden/.test(await hint()) && /1 perceelgrens overgeslagen/.test(await hint()) && /1 lijn van een onbekende soort/.test(await hint()), "melding: aantallen, grens en onbekende soort");
+  await kies([["alles.zip", zip([["Field_Proefveld Twee.zip", zip([["Field_Proefveld Twee.kml", veld2]])]])]]);
+  ok((await lijnen()).length === 3 && /Geen nieuwe lijnen\. 1 stond er al in/.test(await hint()), "zip in een zip, en nog eens inlezen geeft geen dubbele");
+  await kies([["stuk.zip", Buffer.from("PK kapot bestand zonder inhoud......")], ["los.kml", Buffer.from(kml("Los veld", lijn("voor", 0, [[4.92, 52.6], [4.921, 52.6]])))]]);
+  l = await lijnen();
+  ok(l.length === 4 && l[3].veld === "Los veld" && /Niet gelukt: stuk\.zip/.test(await hint()), "kapotte zip gemeld, losse kml ernaast gewoon ingelezen");
+  // Na de laatste import staat de kaart op "Los veld" (1,4 km verderop); na de tik op de koers van lijn 1 staat die in beeld
+  const inBeeld = () => p.evaluate(() => { const m = document.getElementById("map").getBoundingClientRect(), e = [...document.querySelectorAll("#map .leaflet-tooltip, #map .leaflet-marker-icon")].find(x => x.textContent.includes("Proefveld Een · links")); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > m.left && x < m.right && y > m.top && y < m.bottom; });
+  const voor = await inBeeld(); await p.click("#trekLijst .naarlijn >> nth=0"); await p.waitForTimeout(400);
+  ok(voor === false && await inBeeld() === true && await p.evaluate(() => window.scrollY) === 0, "tik op de koers: die lijn komt in beeld");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#trekDown")]); const z = fs.readFileSync(await dl.path()).toString("latin1");
+  ok(z.includes("/Proefveld Een/Swaths.shp") && z.includes("/Proefveld Twee/Swaths.shp") && z.includes("a plus"), "export naar de Trimble: de Valtra-velden zitten erin");
+  fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); await p.screenshot({ path: path.join(__dirname, "uit", "valtra.png") });
+  await browser.close();
+  console.log(fails ? fails + " FOUT" : "alles goed");
+})();

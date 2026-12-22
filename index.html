@@ -623,7 +623,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 224</div>
+  <div class="voet" id="voetVersie">versie 225</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -5095,9 +5095,10 @@ function start() {
     }
     return r;
   }
-  // Bocht volgen: vanaf de tik stapjes van LT_DU meelopen; de volgende plek voorspellen met een boogje door de laatste LB_TERUG m,
-  // daar dwars zoeken naar hetzelfde verschil als bij de tik, en verder. Punten in meters vanaf de tik (x oost, y zuid).
-  const LB_TERUG = 6, LB_ZOEK = 0.3, LB_GAT = 3, LB_KROM = 0.35, LB_MAX = 150;
+  // Bocht volgen: vanaf de tik stapjes van LT_DU meelopen; de volgende plek voorspellen met een boogje door de laatste LB_TERUG m (bij een kronkel de
+  // helft), daar dwars zoeken naar hetzelfde soort verschil als bij de tik, en verder. Het verschil mag langzaam mee veranderen (schaduw, ander gewas ernaast).
+  // Punten in meters vanaf de tik (x oost, y zuid), zodat het volgen in een volgend stuk foto gewoon door kan gaan (lijnBijTik).
+  const LB_TERUG = 12, LB_ZOEK = 0.3, LB_GAT = 5, LB_KROM = 0.35, LB_MAX = 300;
   function boogPast(P, o, t) { // v = a + b·u + c·u² door punten P, in het stelsel met oorsprong o en richting t
     const cs = Math.cos(t), sn = Math.sin(t), S = new Float64Array(5), Q = new Float64Array(3);
     const L = P.map(p => { const dx = p.x - o.x, dy = p.y - o.y; return [dx * cs + dy * sn, -dx * sn + dy * cs, p.w]; });
@@ -5106,41 +5107,73 @@ function start() {
     const [a, b, c, d, e] = S, det = a * (c * e - d * d) - b * (b * e - c * d) + c * (b * d - c * c); if (Math.abs(det) < 1e-9) return null;
     return [(Q[0] * (c * e - d * d) - b * (Q[1] * e - d * Q[2]) + c * (Q[1] * d - c * Q[2])) / det, (a * (Q[1] * e - d * Q[2]) - Q[0] * (b * e - c * d) + c * (b * Q[2] - Q[1] * c)) / det, (a * (c * Q[2] - Q[1] * d) - b * (b * Q[2] - Q[1] * c) + Q[0] * (b * d - c * c)) / det];
   }
-  function bochtVolgen(im, cx, cy, mpp, kand) {
-    const D = kand.D, nk = kand.breed ? 6 : 3, uit = new Float64Array(6), DD = D.reduce((a, d) => a + d * d, 0), vM = LB_ZOEK + LT_DV + (kand.breed ? kand.breed / 2 + 0.6 : 0.55);
-    const meet = (x, y, t, zoek) => { // plek dwars op (x, y) met richting t, over 1,5 m langs
-      const s = lijnStrook(im, cx + x / mpp, cy + y / mpp, mpp, t, -0.75, 0.75, vM + zoek - LB_ZOEK), w = []; if (s.leeg.some(Boolean)) return null;
-      let top = -1, ti = 0; for (let v = -zoek; v <= zoek + 1e-9; v += LT_DV) { let a = 0; for (let i = 0; i < s.nu; i++) { lijnVerschil(s, i, v, kand.breed, uit); for (let c = 0; c < nk; c++) a += uit[c] * D[c]; } a /= s.nu * DD; if (a > top) { top = a; ti = w.length; } w.push(a); }
-      if (top < 0.4 || top > 4 || ti === 0 || ti === w.length - 1) return null;
-      let a = 0, b = 0; for (let j = ti; j >= 0 && w[j] > 0.7 * top; j--) { const g = w[j] - 0.7 * top; a += g; b += g * j; } for (let j = ti + 1; j < w.length && w[j] > 0.7 * top; j++) { const g = w[j] - 0.7 * top; a += g; b += g * j; }
-      const v = -zoek + b / a * LT_DV; return { x: x - v * Math.sin(t), y: y + v * Math.cos(t), w: Math.min(1, top) };
-    };
-    const cs = Math.cos(kand.t), sn = Math.sin(kand.t), P = [];
-    for (let u = Math.max(-3, kand.a * LT_DU); u <= Math.min(3, kand.b * LT_DU) + 1e-9; u += LT_DU) { const v = kand.v + kand.krom * u * u / 2, p = meet(u * cs - v * sn, u * sn + v * cs, kand.t + Math.atan(kand.krom * u), 0.35); if (p) P.push(p); }
-    if (P.length < 5) return null;
-    for (const kant of [1, -1]) {
-      let o = kant > 0 ? P[P.length - 1] : P[0], t = Math.atan2(P[P.length - 1].y - P[0].y, P[P.length - 1].x - P[0].x) + (kant > 0 ? 0 : Math.PI), krom = 0, mis = 0, lang = 0; const n = Math.round(LB_TERUG / LT_DU);
-      while (lang < LB_MAX) {
-        if (!mis) { // richting en kromming uit de laatste punten
-          const f = boogPast(kant > 0 ? P.slice(-n) : P.slice(0, n), o, t); if (!f) break;
-          const h = Math.atan(f[1]), k = 2 * f[2] / (1 + f[1] ** 2) ** 1.5; if (Math.abs(k) > LB_KROM || Math.abs(h) > 0.6) break;
-          o = { x: o.x - f[0] * Math.sin(t), y: o.y + f[0] * Math.cos(t) }; t += h; krom = k;
-        }
-        const t2 = t + krom * LT_DU / 2; o = { x: o.x + LT_DU * Math.cos(t2), y: o.y + LT_DU * Math.sin(t2) }; t += krom * LT_DU; lang += LT_DU;
-        const p = meet(o.x, o.y, t, mis ? 0.4 : LB_ZOEK);
-        if (p) { mis = 0; if (kant > 0) P.push(p); else P.unshift(p); o = p; } else if (++mis * LT_DU > LB_GAT) break;
-        if (P.length > 40 && Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) < 1) break; // rond
+  function bochtMeter(im, cx, cy, mpp, breed) { // meet(x, y, t, zoek, D): plek dwars op (x, y) met richting t, over 1,5 m langs; undefined = buiten de foto, null = niks
+    const nk = breed ? 6 : 3, uit = new Float64Array(6), vM = LT_DV + (breed ? breed / 2 + 0.65 : 0.55);
+    return (x, y, t, zoek, D) => {
+      const s = lijnStrook(im, cx + x / mpp, cy + y / mpp, mpp, t, -0.75, 0.75, vM + zoek), w = [], ds = []; if (s.leeg.some(Boolean)) return undefined;
+      const DD = D.reduce((a, d) => a + d * d, 0); let top = -1, ti = 0;
+      for (let v = -zoek; v <= zoek + 1e-9; v += LT_DV) {
+        const d = new Float64Array(nk); for (let i = 0; i < s.nu; i++) { lijnVerschil(s, i, v, breed, uit); for (let c = 0; c < nk; c++) d[c] += uit[c] / s.nu; }
+        let a = 0; for (let c = 0; c < nk; c++) a += d[c] * D[c]; a /= DD; if (a > top) { top = a; ti = w.length; } w.push(a); ds.push(d);
       }
+      const d = ds[ti], lijkt = top * Math.sqrt(DD) / (Math.hypot(...d) || 1); // 1 = dezelfde kleurverandering
+      if (top < 0.25 || top > 4 || lijkt < 0.6 || ti === 0 || ti === w.length - 1) return null;
+      let a = 0, b = 0; for (let j = ti; j >= 0 && w[j] > 0.7 * top; j--) { const g = w[j] - 0.7 * top; a += g; b += g * j; } for (let j = ti + 1; j < w.length && w[j] > 0.7 * top; j++) { const g = w[j] - 0.7 * top; a += g; b += g * j; }
+      const v = -zoek + b / a * LT_DV; return { x: x - v * Math.sin(t), y: y + v * Math.cos(t), w: Math.min(1, top), top, lijkt, d };
+    };
+  }
+  function bochtBegin(meet, kand) { // punten rond de tik, of null
+    const cs = Math.cos(kand.t), sn = Math.sin(kand.t), P = [];
+    for (let u = Math.max(-3, kand.a * LT_DU); u <= Math.min(3, kand.b * LT_DU) + 1e-9; u += LT_DU) { const v = kand.v + kand.krom * u * u / 2, p = meet(u * cs - v * sn, u * sn + v * cs, kand.t + Math.atan(kand.krom * u), 0.35, kand.D); if (p) P.push(p); }
+    return P.length < 5 ? null : P;
+  }
+  // Loop aan één kant (1 = achteraan P, -1 = vooraan) door tot de lijn ophoudt of de foto; st bewaart D en de lengte. Geeft true als de foto op was
+  function bochtLoop(meet, P, kant, st) {
+    const eind = () => kant > 0 ? P[P.length - 1] : P[0], bij = n => kant > 0 ? P.slice(-n) : P.slice(0, n), n = Math.round(LB_TERUG / LT_DU);
+    const v0 = bij(8), q0 = kant > 0 ? v0[0] : v0[v0.length - 1]; let o = eind(), t = Math.atan2(o.y - q0.y, o.x - q0.x), krom = 0, mis = 0, lang = 0, DD0 = Math.hypot(...st.D0);
+    while (st.lang[kant] < LB_MAX) {
+      if (!mis) { // richting en kromming uit de laatste punten
+        let f = null;
+        for (const m of [n, n >> 1]) {
+          const L = bij(m); f = boogPast(L, o, t); if (!f) break;
+          let e = 0; for (const p of L) { const dx = p.x - o.x, dy = p.y - o.y, u = dx * Math.cos(t) + dy * Math.sin(t), v = -dx * Math.sin(t) + dy * Math.cos(t); e += (v - f[0] - f[1] * u - f[2] * u * u) ** 2; }
+          if (Math.sqrt(e / L.length) < 0.06) break;
+        }
+        if (!f) return false;
+        const h = Math.atan(f[1]), k = 2 * f[2] / (1 + f[1] ** 2) ** 1.5; if (Math.abs(k) > LB_KROM || Math.abs(h) > 0.6) return false;
+        o = { x: o.x - f[0] * Math.sin(t), y: o.y + f[0] * Math.cos(t) }; t += h; krom = k;
+      }
+      const t2 = t + krom * LT_DU / 2; o = { x: o.x + LT_DU * Math.cos(t2), y: o.y + LT_DU * Math.sin(t2) }; t += krom * LT_DU; lang += LT_DU;
+      // kant -1 loopt terug: links en rechts zijn dan omgewisseld, dus meet in de richting van de tik
+      const p = meet(o.x, o.y, kant > 0 ? t : t + Math.PI, mis ? Math.min(0.6, LB_ZOEK + 0.05 * mis) : LB_ZOEK, st.D[kant]);
+      if (p === undefined) return true;
+      if (p && (mis < 4 || (p.top > 0.5 && p.lijkt > 0.8))) {
+        mis = 0; if (kant > 0) P.push(p); else P.unshift(p); o = p; st.lang[kant] += LT_DU;
+        if (p.lijkt > 0.8) { const D = st.D[kant].map((d, c) => 0.95 * d + 0.05 * p.d[c]); if (Math.hypot(...D) > 0.35 * DD0) st.D[kant] = D; }
+      } else if (++mis * LT_DU > LB_GAT) return false;
+      if (P.length > 40 && Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) < 1) return false; // rond
     }
-    // Glad: om de 2 m een punt, elk uit een boogje door de punten binnen 3 m
-    let s = 0; const S = P.map((p, i) => i ? s += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y) : 0), uitP = [], af = [], m = Math.max(3, Math.round(s / 2) + 1);
+    return false;
+  }
+  function bochtTrim(P) { // rafelige einden eraf: het laatste stuk (4 m) moet bijna helemaal gezien zijn en duidelijk genoeg
+    let a = 0, b = P.length - 1; const m = 8, slecht = (i, j) => { const D = Math.hypot(P[j].x - P[i].x, P[j].y - P[i].y); let w = 0; for (let q = i; q <= j; q++) w += P[q].w; return D > 1.3 * m * LT_DU || w / (m + 1) < 0.45; };
+    while (b - a > 3 * m && slecht(b - m, b)) b--; while (b - a > 3 * m && slecht(a, a + m)) a++;
+    return P.slice(a, b + 1);
+  }
+  function bochtGlad(P) { // om de 2 m een punt, elk uit een boogje door de punten binnen 3 m
+    let s = 0; const S = P.map((p, i) => i ? s += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y) : 0), uitP = [], m = Math.max(3, Math.round(s / 2) + 1);
     for (let i = 0; i < m; i++) {
       const w = s * i / (m - 1); let j = S.findIndex(v => v >= w - 1e-9); if (j < 0) j = P.length - 1; const q = Math.max(1, j), f0 = (w - S[q - 1]) / (S[q] - S[q - 1] || 1);
       const o = { x: P[q - 1].x + f0 * (P[q].x - P[q - 1].x), y: P[q - 1].y + f0 * (P[q].y - P[q - 1].y) }, bij = P.filter((_, z) => Math.abs(S[z] - w) <= 3), a = bij[0], b = bij[bij.length - 1], t = Math.atan2(b.y - a.y, b.x - a.x), f = bij.length > 3 && boogPast(bij, o, t);
-      uitP.push(f ? { x: o.x - f[0] * Math.sin(t), y: o.y + f[0] * Math.cos(t) } : o); if (f) af.push(Math.abs(f[0]));
+      uitP.push(f ? { x: o.x - f[0] * Math.sin(t), y: o.y + f[0] * Math.cos(t) } : o);
     }
     const a = uitP[0], b = uitP[uitP.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1e-9, bol = Math.max(...uitP.map(p => Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / L));
-    return { pts: uitP, lang: s, bol, deel: P.length * LT_DU / (s + LT_DU), sd: af.sort((x, y) => x - y)[af.length >> 1] || 0 };
+    return { pts: uitP, lang: s, bol, deel: P.length * LT_DU / (s + LT_DU) };
+  }
+  function bochtVolgen(im, cx, cy, mpp, kand) {
+    const meet = bochtMeter(im, cx, cy, mpp, kand.breed), P = bochtBegin(meet, kand); if (!P) return null;
+    const st = { D0: kand.D, D: { 1: kand.D, "-1": kand.D }, lang: { 1: 0, "-1": 0 } }, open = [1, -1].filter(kant => bochtLoop(meet, P, kant, st));
+    return { ...bochtGlad(bochtTrim(P)), P, st, open };
   }
   // Volgen, en bij een zwakkere lijn met de gevonden koers nog eens kijken: scheef gemeten kan een naad op een rand ernaast lijken
   function lijnPrecies(im, cx, cy, mpp, k) {
@@ -5150,27 +5183,40 @@ function start() {
   }
   // Is het een bocht, en zo ja: hoort die voor de rechte lijn (true) of erna (false)? null = gewoon recht
   function bochtEerst(k, r, b) {
-    if (!b || b.bol < 0.5 || b.lang < 8 || b.deel < 0.75) return null;
-    const recht = r ? r.tot - r.van : 0; return recht < 0.7 * b.lang || (k.boog.w >= k.w && recht < 10);
+    if (!b || b.bol < Math.max(0.5, 0.004 * b.lang) || b.lang < 8 || b.deel < 0.8) return null;
+    const recht = r ? r.tot - r.van : 0; return recht < 0.8 * b.lang || (k.boog.w >= k.w && recht < 10);
+  }
+  // Vierkant stuk luchtfoto van ± R m rond wereldpixel m (zoom z); null als er vlak bij het midden (15 m) een tegel mist
+  async function fotoVak(m, z, R, mpp) {
+    const ox = Math.floor(m[0] - R / mpp), oy = Math.floor(m[1] - R / mpp), W = Math.ceil(2 * R / mpp);
+    const cv = document.createElement("canvas"); cv.width = cv.height = W; const g = cv.getContext("2d", { willReadFrequently: true }), klussen = []; let mis = false;
+    for (let x = Math.floor(ox / 256); x <= Math.floor((ox + W) / 256); x++) for (let y = Math.floor(oy / 256); y <= Math.floor((oy + W) / 256); y++) klussen.push(new Promise(res => {
+      const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { g.drawImage(i, x * 256 - ox, y * 256 - oy); res(); };
+      i.onerror = () => { if (Math.abs((x + 0.5) * 256 - m[0]) * mpp < 128 * mpp + 15 && Math.abs((y + 0.5) * 256 - m[1]) * mpp < 128 * mpp + 15) mis = true; res(); };
+      i.src = FOTO_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y); }));
+    await Promise.all(klussen);
+    return mis ? null : { im: lijnPlaatje(g.getImageData(0, 0, W, W).data, W, W), ox, oy };
   }
   async function lijnBijTik(c) { // geeft de lijnen onder de tik, beste eerst: [{a, b, koers, van, tot, sHoek, soort, zwak}] of {fout}
-    const lat = c[1], R = LT_VER + 3; let im = null, m, mpp, ox, oy, W, z;
-    for (z = 20; z >= 19 && !im; z--) { // offline bewaren gaat tot zoom 19
-      mpp = 40075016.686 * Math.cos(lat * Math.PI / 180) / 256 / 2 ** z; m = tegelXYf(c[0], c[1], z); ox = Math.floor(m[0] - R / mpp); oy = Math.floor(m[1] - R / mpp); W = Math.ceil(2 * R / mpp);
-      const cv = document.createElement("canvas"); cv.width = cv.height = W; const g = cv.getContext("2d", { willReadFrequently: true }), klussen = []; let mis = false; const zz = z;
-      for (let x = Math.floor(ox / 256); x <= Math.floor((ox + W) / 256); x++) for (let y = Math.floor(oy / 256); y <= Math.floor((oy + W) / 256); y++) klussen.push(new Promise(res => {
-        const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { g.drawImage(i, x * 256 - ox, y * 256 - oy); res(); };
-        i.onerror = () => { if (Math.abs((x + 0.5) * 256 - m[0]) * mpp < 128 * mpp + 15 && Math.abs((y + 0.5) * 256 - m[1]) * mpp < 128 * mpp + 15) mis = true; res(); }; // alleen erg vlak bij de tik
-        i.src = FOTO_URL.replace("{z}", zz).replace("{x}", x).replace("{y}", y); }));
-      await Promise.all(klussen);
-      if (!mis) im = lijnPlaatje(g.getImageData(0, 0, W, W).data, W, W);
-    }
-    if (!im) return { fout: "Geen luchtfoto hier (geen bereik? Of bewaar de kaart offline bij het bedrijf)." };
-    const x0 = m[0] - ox, y0 = m[1] - oy, lijnen = [];
+    let vak = null, m, mpp, z = 21;
+    while (!vak && z > 19) { z--; mpp = 40075016.686 * Math.cos(c[1] * Math.PI / 180) / 256 / 2 ** z; m = tegelXYf(c[0], c[1], z); vak = await fotoVak(m, z, LT_VER + 3, mpp); } // offline bewaren gaat tot zoom 19
+    if (!vak) return { fout: "Geen luchtfoto hier (geen bereik? Of bewaar de kaart offline bij het bedrijf)." };
+    const im = vak.im, x0 = m[0] - vak.ox, y0 = m[1] - vak.oy, lijnen = [];
+    // Bocht die tot de rand van de foto loopt: daar het volgende stuk foto halen en verder, tot LB_MAX m aan elke kant
+    const verder = async (b, breed) => {
+      for (const kant of b.open) for (let n = 0; n < 12; n++) {
+        const P = b.P, e = kant > 0 ? P[P.length - 1] : P[0], v = kant > 0 ? P[Math.max(0, P.length - 11)] : P[Math.min(P.length - 1, 10)], L = Math.hypot(e.x - v.x, e.y - v.y) || 1, R = 32;
+        const mm = [m[0] + (e.x + (e.x - v.x) / L * (R - 10)) / mpp, m[1] + (e.y + (e.y - v.y) / L * (R - 10)) / mpp], q = await fotoVak(mm, z, R, mpp), was = P.length;
+        if (!q || !bochtLoop(bochtMeter(q.im, m[0] - q.ox, m[1] - q.oy, mpp, breed), P, kant, b.st) || P.length - was < 10) break;
+      }
+      return { ...b, ...bochtGlad(bochtTrim(b.P)) };
+    };
     const aan = p => Perceel.puntOpKoers(c, (Math.atan2(p.x, -p.y) * 180 / Math.PI + 360) % 360, Math.hypot(p.x, p.y)); // meters (oost, zuid) vanaf de tik
     const zelfdeBocht = p => lijnen.some(q => q.pts && q.mPts.some(m => Math.hypot(m.x - p.x, m.y - p.y) < 1.2));
     for (const k of lijnKandidaten(im, x0, y0, mpp, undefined, expBochten)) {
-      const r = lijnPrecies(im, x0, y0, mpp, k), b = expBochten ? bochtVolgen(im, x0, y0, mpp, k.boog) : null, eerst = bochtEerst(k, r, b);
+      const r = lijnPrecies(im, x0, y0, mpp, k); let b = expBochten ? bochtVolgen(im, x0, y0, mpp, k.boog) : null;
+      if (b && b.open.length && b.bol > 0.2 && b.deel > 0.85 && !lijnen.length) b = await verder(b, k.boog.breed);
+      const eerst = bochtEerst(k, r, b);
       const bocht = () => { if (!zelfdeBocht(b.pts[b.pts.length >> 1])) { const pts = b.pts.map(aan); lijnen.push({ a: pts[0], b: pts[pts.length - 1], pts, mPts: b.pts, lang: b.lang, soort: k.boog.breed ? "naad of streep" : "rand", w: k.boog.w, sHoek: 0 }); } };
       if (eerst) { bocht(); continue; } // de rechte is dan alleen een stukje van de bocht
       if (r && r.tot - r.van >= 5 && r.sHoek <= 1.5 && r.deel >= 0.55 && Math.abs(r.v) <= LT_ZOEK + 0.2) {

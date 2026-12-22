@@ -29,7 +29,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
       else if (mx > -60 && mx <= 0 && my > 140 && my < 200) { // tuin met drie bedden van 12 × 8 m (gras ertussen 2 m), 3° gedraaid: gras en grond even licht, alleen de kleur verschilt
         const a3 = 3 * Math.PI / 180, bx = (mx + 50) * Math.cos(a3) - (my - 160) * Math.sin(a3), by = (mx + 50) * Math.sin(a3) + (my - 160) * Math.cos(a3), bed = by > 0 && by < 8 && bx > 0 && bx < 40 && bx % 14 < 12;
         v = 95; if (bed) { dr = 12; db = 8; } else { dr = -14; db = -2; } }
-      else if (mx > 5 && mx < 195 && my > 135 && my < 205) { v = Math.abs(my - 160 - (mx - 100) ** 2 / 800) < 1 ? 60 : 120; dr = -10; } // flauw gebogen sloot van 2 m door gras, straal 400 m, 190 m lang
+      else if (mx > 5 && mx < 195 && my > 135 && my < 205) { v = mx > 120 && mx < 130 ? 90 : Math.abs(my - 160 - (mx - 100) ** 2 / 800) < 1 ? 60 : 120; dr = -10; } // flauw gebogen sloot van 2 m door gras, straal 400 m, 190 m lang
       else if (mx > 50 && mx < 150 && my > -78 && my < -10) { // rond pad van 3 m door de grond: halve cirkel, straal 40 m om (100, -75)
         const rr = Math.hypot(mx - 100, my + 75); v = 95; if (rr > 37 && rr < 40) { dr = -14; db = -2; } else { dr = 12; db = 8; } }
       else if (mx > -60 && mx <= 0 && my > -20 && my < 140) { const ny = Math.abs(my / 2 - Math.round(my / 2)) * 2, nx = Math.abs(mx / 4 - Math.round(mx / 4)) * 4; v = ny < 0.06 || nx < 0.06 ? 60 : 170; } // stelconplaten links naast perceel 1: 2 × 4 m, donkere naden (12 cm)
@@ -107,15 +107,33 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.click("#trekFotoOm"); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100);
   const na = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).pop(), kNa = Perceel.koers(na.a, na.b).koers % 180, dk = Math.abs(kNa - nh.k) % 180;
   ok(Math.abs(dk - 90) < 3 && await nLijn() === vóór, "Andere lijn: de andere kant van de hoek (" + nh.k.toFixed(1) + "° → " + kNa.toFixed(1) + "°), zelfde lijn in de lijst");
-  // Rond pad: wordt een bocht langs de rand (Expert staat aan), alle punten op 40 m van het middelpunt
-  const bocht = await (async () => { const b = await lijnNa(100 + 40 * Math.cos(1.2), -75 + 39.8 * Math.sin(1.2), "rond pad"), l = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).pop(); return { ...b, l }; })();
-  const rs = (bocht.l.pts || []).map(q => Math.hypot((q[0] - lon0) * kx - 100, (q[1] - lat0) * ky + 75)), mis = Math.max(...rs.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37))));
-  ok(rs.length > 55 && mis < 0.15 && /^Bocht /.test(bocht.l.naam) && /bocht langs de rand/.test(bocht.h), "rond pad: " + bocht.l.naam + " met " + rs.length + " punten, hoogstens " + mis.toFixed(2) + " m van de rand");
-  // Flauw gebogen sloot (straal 400 m): een bocht en geen kort recht stukje, en verder dan het eerste stuk foto (63 m aan elke kant)
-  const sloot = await (async () => { const b = await lijnNa(100, 161, "flauwe sloot"), l = (await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).pop(); return { ...b, l }; })();
-  const sp = (sloot.l.pts || []).map(q => [(q[0] - lon0) * kx, (q[1] - lat0) * ky]), sMis = Math.max(...sp.map(([x, y]) => Math.abs(Math.abs(y - 160 - (x - 100) ** 2 / 800) - 1)));
-  const sLang = sp.length ? Math.abs(sp[sp.length - 1][0] - sp[0][0]) : 0;
-  ok(/^Bocht /.test(sloot.l.naam) && sLang > 175 && sMis < 0.15, "flauwe sloot: " + sloot.l.naam + " over " + sLang.toFixed(0) + " m, hoogstens " + sMis.toFixed(2) + " m van de slootkant");
+  // Lijstje Zoeken: rechte lijn of bocht (Expert staat aan)
+  const lst = () => p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]")), klaar = () => p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
+  const kies = async v => { await p.selectOption("#fotoSoort", v); await p.waitForTimeout(150); await klaar(); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100); };
+  ok(await p.isVisible("#fotoSoortBox") && await p.inputValue("#fotoSoort") === "recht", "lijstje Zoeken zichtbaar, begint op Rechte lijn");
+  const tikP = async (x, y) => { await fijnTik(...scr(x, y)); await p.waitForTimeout(120); }, pxy = l => (l.pts || []).map(q => [(q[0] - lon0) * kx, (q[1] - lat0) * ky]);
+  // Zoek bocht: begin en eind tikken, App zoekt. Rond pad (halve cirkel, straal 40 m)
+  const opPad = (h, d) => [100 + 40 * Math.cos(h), -75 + d + 40 * Math.sin(h)], nb0 = (await lst()).length;
+  await kies("zoek"); ok(/beginpunt/.test(await p.textContent("#trekHint")), "Bocht: app zoekt: vraagt het beginpunt");
+  await tikP(...opPad(0.3, -0.2)); ok(/eindpunt/.test(await p.textContent("#trekHint")) && (await lst()).length === nb0, "beginpunt staat: vraagt het eindpunt");
+  await tikP(...opPad(2.8, -0.2)); await klaar(); const pad = (await lst()).pop(), hp = await p.textContent("#trekHint"); console.log("   rond pad: " + hp);
+  const rs = pxy(pad).map(([x, y]) => Math.hypot(x - 100, y + 75)), mis = Math.max(...rs.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37)))), pLang = +(hp.match(/foto, (\d+) m/) || [])[1];
+  ok(/^Bocht /.test(pad.naam) && Math.abs(pLang - 100) < 3 && mis < 0.15, "rond pad: " + pad.naam + " van begin tot eind (" + pLang + " m, echt 100), hoogstens " + mis.toFixed(2) + " m van de rand");
+  // Flauwe sloot (straal 400 m) met een gat van 10 m (struik): langer dan één stuk foto, het gat wordt overbrugd
+  await tikP(15, 160 + 85 ** 2 / 800 + 0.9); await tikP(180, 160 + 80 ** 2 / 800 + 0.9); await klaar(); const sloot = (await lst()).pop(), hs = await p.textContent("#trekHint"); console.log("   sloot: " + hs);
+  const sp = pxy(sloot), sMis = Math.max(...sp.map(([x, y]) => Math.abs(Math.abs(y - 160 - (x - 100) ** 2 / 800) - 1))), sLang = sp.length ? Math.abs(sp[sp.length - 1][0] - sp[0][0]) : 0;
+  ok(/^Bocht /.test(sloot.naam) && Math.abs(sLang - 165) < 3 && sMis < 0.4 && /niet te zien en is vloeiend overbrugd/.test(hs), "flauwe sloot met een struik erover: " + sLang.toFixed(0) + " m, hoogstens " + sMis.toFixed(2) + " m van de slootkant, gat gemeld");
+  // Toch liever zelf: de gevonden bocht gaat eruit, tussenpunten in willekeurige volgorde
+  const nv = (await lst()).length; await kies("punten"); ok((await lst()).length === nv - 1 && await p.isVisible("#trekVbBox") && !(await p.isVisible("#trekSoortBox")), "Punten aantikken: gevonden bocht weg, begin en eind blijven staan");
+  for (const x of [130, 60, 100]) await tikP(x, 161 + (x - 100) ** 2 / 800);
+  await p.click("#trekVbTerug"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100); await tikP(98, 161);
+  await p.click("#trekVbKlaar"); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, 0)); const zelf = (await lst()).pop(), kx0 = (zelf.knopen || []).map(q => Math.round((q[0] - lon0) * kx));
+  ok(kx0.length === 5 && kx0.every((v, i) => !i || v > kx0[i - 1]) && /beginpunt/.test(await p.textContent("#trekHint")), "tussenpunten in de goede volgorde (x " + kx0 + "), daarna het volgende beginpunt");
+  await kies("zoek");
+  // Rechte naad met Zoek bocht: gewoon een AB-lijn
+  await tikP(-50, 69.8); await tikP(-10, 69.8); await klaar(); const rn = (await lst()).pop(), hr = await p.textContent("#trekHint"); console.log("   rechte naad: " + hr);
+  ok(!rn.pts && /niet krom/.test(hr), "rechte naad met Zoek bocht: een gewone AB-lijn");
+  await kies("recht");
   // Midden op een plaat, tussen de naden: geen lijn verzinnen en niet naar een naad 1 m verder springen
   const vm = await nLijn(), nm = await lijnNa(-26, 101, "tussen naden");
   ok(await nLijn() === vm && /geen duidelijke lijn/.test(nm.h) && !(await p.isVisible("#trekFotoOm")), "tussen twee naden getikt: geen lijn, met uitleg");
@@ -130,7 +148,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.waitForFunction(() => !/bekijken/.test(document.getElementById("trekHint").textContent), null, { timeout: 20000 });
   const hint2 = await p.textContent("#trekHint"); console.log("   " + hint2);
   const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]").length);
-  ok(/Geen duidelijke richting/.test(hint2) && n2 === 8, "egaal perceel: geen duidelijke richting, geen lijn erbij");
+  ok(/Geen duidelijke richting/.test(hint2) && n2 === vm, "egaal perceel: geen duidelijke richting, geen lijn erbij");
   // Perceel 3: brede stroken 4° schuin over de rijen; de tensor gaat daar scheef, fijn afstellen haalt de rijen
   await p.evaluate(() => window.scrollTo(0, 0));
   const p3 = (await p.$$eval("path", ps => ps.map(e => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; }).filter(b => b.w > 40 && b.w < 300))).sort((a, b) => b.y - a.y)[0];

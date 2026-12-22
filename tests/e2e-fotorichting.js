@@ -115,7 +115,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const tikP = async (x, y) => { await fijnTik(...scr(x, y)); await p.waitForTimeout(120); }, pxy = l => (l.pts || []).map(q => [(q[0] - lon0) * kx, (q[1] - lat0) * ky]);
   // Zoek bocht: begin en eind tikken, App zoekt. Rond pad (halve cirkel, straal 40 m)
   const opPad = (h, d) => [100 + 40 * Math.cos(h), -75 + d + 40 * Math.sin(h)], nb0 = (await lst()).length;
-  await kies("zoek"); ok(/beginpunt/.test(await p.textContent("#trekHint")), "Bocht: app zoekt: vraagt het beginpunt");
+  await kies("zoek"); ok(/beginpunt/.test(await p.textContent("#trekHint")), "Bocht: vraagt het beginpunt");
   await tikP(...opPad(0.3, -0.2)); ok(/eindpunt/.test(await p.textContent("#trekHint")) && (await lst()).length === nb0, "beginpunt staat: vraagt het eindpunt");
   await tikP(...opPad(2.8, -0.2)); await klaar(); const pad = (await lst()).pop(), hp = await p.textContent("#trekHint"); console.log("   rond pad: " + hp);
   const rs = pxy(pad).map(([x, y]) => Math.hypot(x - 100, y + 75)), mis = Math.max(...rs.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37)))), pLang = +(hp.match(/foto, (\d+) m/) || [])[1];
@@ -127,13 +127,8 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await tikP(15, 160 + 85 ** 2 / 800 + 0.9); await tikP(180, 160 + 80 ** 2 / 800 + 0.9); await klaar(); const sloot = (await lst()).pop(), hs = await p.textContent("#trekHint"); console.log("   sloot: " + hs);
   const sp = pxy(sloot), sMis = Math.max(...sp.map(([x, y]) => Math.abs(Math.abs(y - 160 - (x - 100) ** 2 / 800) - 1))), sLang = sp.length ? Math.abs(sp[sp.length - 1][0] - sp[0][0]) : 0;
   ok(/^Bocht /.test(sloot.naam) && Math.abs(sLang - 165) < 3 && sMis < 0.4 && /niet te zien en is vloeiend overbrugd/.test(hs), "flauwe sloot met een struik erover: " + sLang.toFixed(0) + " m, hoogstens " + sMis.toFixed(2) + " m van de slootkant, gat gemeld");
-  // Toch liever zelf: de gevonden bocht gaat eruit, tussenpunten in willekeurige volgorde
-  const nv = (await lst()).length; await kies("punten"); ok((await lst()).length === nv - 1 && await p.isVisible("#trekVbBox") && !(await p.isVisible("#trekSoortBox")), "Punten aantikken: gevonden bocht weg, begin en eind blijven staan");
-  for (const x of [130, 60, 100]) await tikP(x, 161 + (x - 100) ** 2 / 800);
-  await p.click("#trekVbTerug"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100); await tikP(98, 161);
-  await p.click("#trekVbKlaar"); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, 0)); const zelf = (await lst()).pop(), kx0 = (zelf.knopen || []).map(q => Math.round((q[0] - lon0) * kx));
-  ok(kx0.length === 5 && kx0.every((v, i) => !i || v > kx0[i - 1]) && /beginpunt/.test(await p.textContent("#trekHint")), "tussenpunten in de goede volgorde (x " + kx0 + "), daarna het volgende beginpunt");
-  await kies("zoek");
+  // Lijstje: alleen Rechte lijn en Bocht (punten zetten gaat met Zelf tikken)
+  ok((await p.$$eval("#fotoSoort option", o => o.map(e => e.textContent).join("|"))) === "Rechte lijn|Bocht", "lijstje: Rechte lijn en Bocht");
   // Rechte naad met Zoek bocht: gewoon een AB-lijn
   await tikP(-50, 69.8); await tikP(-10, 69.8); await klaar(); const rn = (await lst()).pop(), hr = await p.textContent("#trekHint"); console.log("   rechte naad: " + hr);
   ok(!rn.pts && /niet krom/.test(hr), "rechte naad met Zoek bocht: een gewone AB-lijn");

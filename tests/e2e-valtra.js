@@ -1,4 +1,4 @@
-// Valtra inlezen: Field_<naam>.zip (kml + ini) → lijnen in de AB-lijnenlijst. Alles verzonnen.
+// Valtra inlezen: Field_<naam>.zip (kml + ini) en ISOXML (TASKDATA.XML, velden aanvinken) → lijnen in de AB-lijnenlijst. Alles verzonnen.
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs"), zlib = require("zlib"), ROOT = path.join(__dirname, "..");
 let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
@@ -57,6 +57,29 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   ok(voor === false && await inBeeld() === true && await p.evaluate(() => window.scrollY) === 0, "tik op de koers: die lijn komt in beeld");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#trekDown")]); const z = fs.readFileSync(await dl.path()).toString("latin1");
   ok(z.includes("/Proefveld Een/Swaths.shp") && z.includes("/Proefveld Twee/Swaths.shp") && z.includes("a plus"), "export naar de Trimble: de Valtra-velden zitten erin");
+  // ISOXML (TASKDATA.XML): veel bewerkt oppervlak ertussen (ruim 3 MB, zodat het in stukjes binnenkomt), lijnen moeten er allemaal uit
+  const pnt = (c, s) => `<PNT A="${s}" C="${c[1]}" D="${c[0]}" E="0"/>`, gpn = (n, soort, punten, extra = "") => `<GGP A="GGP-1" B="${n}"><GPN A="GPN-1" B="${n}" C="${soort}"${extra}><LSG A="5">${punten}</LSG></GPN></GGP>`;
+  const vlak = (n, soort) => Array.from({ length: n }, (_, i) => `<PLN A="${soort}" B="v${"x".repeat(i % 97)}"><LSG A="1">${pnt([4.9 + i / 1e6, 52.6], 2).repeat(12)}</LSG></PLN>`).join("\n");
+  const pfd = (naam, inhoud) => `<PFD A="PFD-1" C="${naam}" D="0">${vlak(700, 8)}${inhoud}${vlak(300, 8)}</PFD>`;
+  const iso = `\uFEFF<?xml version="1.0" encoding="UTF-8"?>\n<ISO11783_TaskData VersionMajor="4" VersionMinor="2">` +
+    pfd("Iso &amp; Één", vlak(1, 1) + gpn("ab", 1, pnt(B, 7) + pnt(A, 6)) + gpn("plus", 2, pnt([4.905, 52.6], 6), ` G="${h * 180 / Math.PI}"`)) +
+    pfd("Iso Twee", gpn("krom", 3, bocht.map((c, i) => pnt(c, i === 0 ? 6 : i === bocht.length - 1 ? 7 : 9)).join("")) + gpn("cirkel", 4, pnt(A, 6))) + pfd("Iso Leeg", "") +
+    `<TSK A="TSK-1" B="taak" E="PFD-1"><GGP A="GGP-9" B="nep"/></TSK></ISO11783_TaskData>`;
+  const isoZip = zip([["TASKDATA/LINKLIST.XML", "<x/>"], ["TASKDATA/TASKDATA.XML", iso]]);
+  await kies([["CompletedTasks.zip", isoZip]]);
+  ok((await lijnen()).length === 4 && /2 velden met samen 3 lijnen/.test(await hint()) && await p.isVisible("#valtraKies") && /1 zonder lijnen/.test(await p.textContent("#valtraKop")) && await p.isDisabled("#valtraToe"), "ISOXML: eerst kiezen, nog niks in de lijst");
+  await p.fill("#valtraZoek", "één"); 
+  ok(await p.locator("#valtraLijst label:visible").count() === 1, "zoeken in de velden"); await p.locator("#valtraLijst").scrollIntoViewIfNeeded(); await p.screenshot({ path: (fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }), path.join(__dirname, "uit", "valtra-kies.png")) });
+  await p.click("#valtraLijst label:visible"); await p.fill("#valtraZoek", ""); await p.click("#valtraToe"); await p.waitForTimeout(200);
+  l = (await lijnen()).slice(4);
+  ok(l.length === 2 && l.every(x => x.veld === "Iso & Één") && JSON.stringify([l[0].a, l[0].b]) === JSON.stringify([A, B]) && l[1].naam === "plus" && /1 perceelgrens/.test(await hint()), "alleen het aangevinkte veld; A en B op soort, niet op volgorde");
+  const ex = (l[1].b[0] - 4.905) * Math.PI / 180 * N * Math.cos(f), ey = (l[1].b[1] - 52.6) * Math.PI / 180 * M;
+  ok(Math.abs(Math.atan2(ex, ey) - h) < 1e-5, "ISOXML A + koers: graden goed omgerekend");
+  await p.click("#valtraAlles"); await p.click("#valtraToe"); await p.waitForTimeout(200); l = (await lijnen()).slice(6);
+  ok(l.length === 1 && l[0].pts.length === 4 && /2 stonden er al in/.test(await hint()) && /1 lijn van een onbekende soort/.test(await hint()), "alles aanvinken: bocht erbij, geen dubbele, onbekende soort gemeld");
+  await p.click("#valtraStop"); ok(!await p.isVisible("#valtraKies"), "Sluiten");
+  await kies([["TASKDATA.XML", Buffer.from(iso)], ["x.rar", Buffer.from("Rar!\x1a\x07\x00")], ["half.xml", Buffer.from(iso.slice(0, 5e5))]]);
+  ok(/2 velden met samen 3 lijnen/.test(await hint()) && /Niet gelukt: x\.rar, half\.xml/.test(await hint()) && /\.rar kan de app niet openen/.test(await hint()) && (await lijnen()).length === 7, "losse TASKDATA.XML ook; .rar en afgebroken bestand netjes gemeld");
   fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); await p.screenshot({ path: path.join(__dirname, "uit", "valtra.png") });
   await browser.close();
   console.log(fails ? fails + " FOUT" : "alles goed");

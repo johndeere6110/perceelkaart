@@ -119,6 +119,9 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await tikP(...opPad(2.8, -0.2)); await klaar(); const pad = (await lst()).pop(), hp = await p.textContent("#trekHint"); console.log("   rond pad: " + hp);
   const rs = pxy(pad).map(([x, y]) => Math.hypot(x - 100, y + 75)), mis = Math.max(...rs.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37)))), pLang = +(hp.match(/foto, (\d+) m/) || [])[1];
   ok(/^Bocht /.test(pad.naam) && Math.abs(pLang - 100) < 3 && mis < 0.15, "rond pad: " + pad.naam + " van begin tot eind (" + pLang + " m, echt 100), hoogstens " + mis.toFixed(2) + " m van de rand");
+  // Beide tikken ruim 1 m naast de rand: toch de rand van het pad
+  await tikP(...opPad(0.5, 1.2)); await tikP(...opPad(2.6, 1.2)); await klaar(); const pad2 = (await lst()).pop(), r2 = pxy(pad2).map(([x, y]) => Math.hypot(x - 100, y + 75)), m2 = Math.max(...r2.map(v => Math.min(Math.abs(v - 40), Math.abs(v - 37))));
+  ok(pad2.id !== pad.id && r2.length > 35 && m2 < 0.15, "ruim 1 m naast de rand getikt: toch op de rand (hoogstens " + m2.toFixed(2) + " m)");
   // Flauwe sloot (straal 400 m) met een gat van 10 m (struik): langer dan één stuk foto, het gat wordt overbrugd
   await tikP(15, 160 + 85 ** 2 / 800 + 0.9); await tikP(180, 160 + 80 ** 2 / 800 + 0.9); await klaar(); const sloot = (await lst()).pop(), hs = await p.textContent("#trekHint"); console.log("   sloot: " + hs);
   const sp = pxy(sloot), sMis = Math.max(...sp.map(([x, y]) => Math.abs(Math.abs(y - 160 - (x - 100) ** 2 / 800) - 1))), sLang = sp.length ? Math.abs(sp[sp.length - 1][0] - sp[0][0]) : 0;

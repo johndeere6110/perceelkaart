@@ -17,7 +17,7 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
       const x = (+q.get("lon") - lon0) * kx, w = x < 105 || x > 400 ? "Dijkweg" : "Burgemeester van der Testlaan", V = "Verzonnendorp";
       const adres = (straatnaam, nr) => ({ weergavenaam: straatnaam + " " + nr + ", 1234AB " + V, straatnaam, woonplaatsnaam: V, huisnummer: parseInt(nr), huis_nlt: nr });
       // dichtstbijzijnde adres ligt aan een andere straat: dat nummer mag niet meedoen; losse lijnen (x > 400) krijgen per plek een ander nummer
-      const docs = q.get("type") === "weg" ? [{ weergavenaam: w + ", " + V, straatnaam: w, woonplaatsnaam: V }] : x > 2000 ? [adres("Zijstraat", "99")] : [adres("Zijstraat", "99"), adres(w, x > 400 ? String(Math.round(x)) : "12a"), adres(w, "14")];
+      const docs = q.get("type") === "weg" ? [{ weergavenaam: w + ", " + V, straatnaam: w, woonplaatsnaam: V }] : x > 2000 ? [adres("Zijstraat", "99")] : [adres("Zijstraat", "99"), adres(w, x > 400 ? String(Math.round(x)) : "12a-U01"), adres(w, "14")];
       return r.fulfill({ contentType: "application/json", body: JSON.stringify({ response: { docs } }) });
     }
     return r.fulfill({ status: 404, body: "" });
@@ -57,8 +57,8 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
   bereik = true; await p.evaluate(() => window.dispatchEvent(new Event("online"))); await p.waitForTimeout(400); l = await lijnen();
   ok(l[5].startsWith("Achterste stuk/"), "zelf getypt veld blijft: " + l[5]);
   // losse lijnen buiten een perceel: vlak bij elkaar = zelfde veld, verderop een ander nummer, geen huis aan die weg = zonder nummer
-  await erbij(900, 20, 180); await erbij(940, 20, 180); await erbij(1500, 20, 180); await erbij(2500, 20, 180); l = (await lijnen()).slice(6);
-  ok(/Dijkweg 900\/AB 1$/.test(l[0]) && /Dijkweg 900\/AB 2$/.test(l[1]) && /Dijkweg 1500\/AB 1$/.test(l[2]) && /Dijkweg\/AB 1$/.test(l[3]), "losse lijnen: " + l.join(", "));
+  await erbij(900, 20, 180); await erbij(940, 20, 180); await erbij(1000, 20, 180); await erbij(2500, 20, 180); l = (await lijnen()).slice(6);
+  ok(/Dijkweg 900\/AB 1$/.test(l[0]) && /Dijkweg 900\/AB 2$/.test(l[1]) && /Dijkweg 1000\/AB 1$/.test(l[2]) && /Dijkweg\/AB 1$/.test(l[3]), "losse lijnen: " + l.join(", "));
   // Perceelgrens aanklikken: alle kanten in één veld, nog eens tikken = eruit
   await p.click("#trekLijst .naarlijn"); await p.waitForTimeout(700);
   await p.click("#trekWis"); await p.click("#trekWis"); await p.click("#trekKant"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);

@@ -645,7 +645,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 253</div>
+  <div class="voet" id="voetVersie">versie 254</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4183,7 +4183,7 @@ function start() {
   const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
   // Geen bedrijf op de kaart en ook geen bewaard bedrijf bij de lijn: klant GEEN_KLANT (met een 0, dan staat hij bovenaan op de FmX), bedrijf GEEN_BEDRIJF, veld = plaats + dichtstbijzijnde weg +
   // het dichtstbijzijnde huisnummer aan die weg. l.los = de naam die er anders stond (perceel n), l.losBij = het punt waar het adres bij gezocht is, l.wegBij = het punt waarvoor de weg nog opgezocht moet worden (blijft staan zonder bereik)
-  const GEEN_KLANT = "0div locaties percelenkaart", GEEN_BEDRIJF = "div locaties", LOS_SAMEN = 150, wegCache = new Map();
+  const GEEN_KLANT = "0div locaties percelenkaart", GEEN_BEDRIJF = "div locaties", LOS_SAMEN = 50, wegCache = new Map();
   let wegBezig = false, wegFout = 0;
   const wegSleutel = c => c[1].toFixed(5) + "," + c[0].toFixed(5);
   function wegVeld(plaats, weg, nr) { // past in TRIM_NAAM: eerst de plaats inkorten, dan de weg, nooit het huisnummer
@@ -4206,7 +4206,7 @@ function start() {
       let nr = "";
       if (weg) {
         const adr = await reverseDocs(c, "type=adres&rows=50&fl=weergavenaam,straatnaam,woonplaatsnaam,huisnummer,huis_nlt"); if (!adr) return null;
-        const h = adr.find(x => x.straatnaam === weg && (!plaats || x.woonplaatsnaam === plaats)); if (h) nr = String(h.huis_nlt || h.huisnummer || "");
+        const h = adr.find(x => x.straatnaam === weg && (!plaats || x.woonplaatsnaam === plaats)); if (h) nr = String(h.huis_nlt || h.huisnummer || "").split("-")[0]; // 30B-U01 (deel van een gebouw) → 30B
       }
       const v = wegVeld(plaats, weg, nr);
       wegCache.set(k, v); return v;

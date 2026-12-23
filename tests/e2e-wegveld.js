@@ -60,7 +60,8 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
   await erbij(900, 20, 180); await erbij(940, 20, 180); await erbij(1000, 20, 180); await erbij(2500, 20, 180); l = (await lijnen()).slice(6);
   ok(/Dijkweg 900\/AB 1$/.test(l[0]) && /Dijkweg 900\/AB 2$/.test(l[1]) && /Dijkweg 1000\/AB 1$/.test(l[2]) && /Dijkweg\/AB 1$/.test(l[3]), "losse lijnen: " + l.join(", "));
   // Perceelgrens aanklikken: alle kanten in één veld, nog eens tikken = eruit
-  await p.click("#trekLijst .naarlijn"); await p.waitForTimeout(700);
+  await p.evaluate(c => localStorage.setItem("kaartTestView", JSON.stringify({ lat: c[1], lon: c[0], z: 17 })), ll(100, 100)); await p.reload(); await p.waitForTimeout(1000);
+  await p.click("#tabPerc"); if (!(await p.isVisible("#trimNaar"))) await p.click("#bVrij"); await p.click("#trimNaar"); await p.waitForTimeout(300);
   await p.click("#trekWis"); await p.click("#trekWis"); await p.click("#trekKant"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
   // tikplekken uit het getekende perceel: links en rechts halverwege, een paar pixels naar binnen
   const vak = await p.evaluate(() => { const r = [...document.querySelectorAll("#map path")].map(e => e.getBoundingClientRect()).filter(r => r.width > 20).sort((a, b) => a.x - b.x)[0]; return r && { x: r.x, y: r.y, w: r.width, h: r.height }; });

@@ -11,6 +11,8 @@ const sector = [[0, 0]].concat(boog(120, 90)).map(p => ll(...p)); sector.push(ll
 const vierkant = [[200, 0], [400, 0], [400, 200], [200, 200], [200, 0]].map(p => ll(...p));
 const G = c => ({ type: "Polygon", coordinates: [c] });
 const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G(c)), bron: "online", geometry: G(c), oever: {}, alt: { geen: true } });
+// De gekozen werkbreedte (kaartTrimble.breedte, leeg = geen machine)
+const gekozen = p => p.evaluate(() => (JSON.parse(localStorage.getItem("kaartTrimble")) || {}).breedte || "");
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
@@ -29,12 +31,12 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
-  ok((await p.$$("#trekBandKies .btn")).length === 4 && /geen machine gekozen/.test(await p.textContent("#trekBreedteTxt")) && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "false", "niks gekozen, knoppen Zaaier, Spuit, Band op de kaart (uit) en Knoppen aanpassen");
+  ok((await p.$$("#trekBandKies .btn")).length === 4 && !(await gekozen(p)) && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "false", "niks gekozen, knoppen Zaaier, Spuit, Band op de kaart (uit) en Knoppen aanpassen");
   ok(!(await p.$("#trek_breedte")), "geen typvakje meer");
   ok(!(await p.$(".bandt")), "zonder werkbreedte geen band");
   await p.click("#trekBandKies .btn:has-text('Zaaier')"); await p.waitForTimeout(300);
   await (await p.$("#trekBandKies")).scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(__dirname, "uit", "band-paneel.png") });
-  ok(await p.textContent("#trekBreedteTxt") === "Werkbreedte: 6 m" && await p.getAttribute("#trekBandKies .btn:has-text('Zaaier')", "aria-pressed") === "true" && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "true", "Zaaier gekozen: werkbreedte 6, knop ingedrukt, band aan");
+  ok(await gekozen(p) === "6" && await p.getAttribute("#trekBandKies .btn:has-text('Zaaier')", "aria-pressed") === "true" && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "true", "Zaaier gekozen: werkbreedte 6, knop ingedrukt, band aan");
   const meta = await p.$$eval("#trekLijst li .meta", m => m.map(x => x.textContent));
   meta.forEach(m => console.log("   " + m));
   ok(/werkbreedte 6 m: rand 1 m van de kant$/.test(meta[0]), "lijn 4 m binnen de kant: rand 1 m van de kant");
@@ -67,7 +69,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p.click(".leaflet-control-zoom-in"); await p.waitForTimeout(700); await p.click(".leaflet-control-zoom-in"); await p.waitForTimeout(700);
   await p.screenshot({ path: path.join(__dirname, "uit", "band2.png"), clip: { x: 0, y: 40, width: 420, height: 500 } });
   await p.click("#trekBandKies .btn:has-text('Band op de kaart')"); await p.waitForTimeout(300);
-  ok(!(await p.$(".bandt")) && !(await p.$("path[stroke='#3bc9db']")) && await p.textContent("#trekBreedteTxt") === "Werkbreedte: 27 m", "band uit: band weg, breedte blijft 27");
+  ok(!(await p.$(".bandt")) && !(await p.$("path[stroke='#3bc9db']")) && await gekozen(p) === "27", "band uit: band weg, breedte blijft 27");
   ok(JSON.parse(await p.evaluate(() => localStorage.getItem("kaartTrimble"))).bandAan === false, "bewaard in kaartTrimble.bandAan");
   ok(/krapste bocht/.test(await p.textContent("#trekLijst li:nth-child(4) .meta")) && !/werkbreedte/.test(await p.textContent("#trekLijst li:nth-child(4) .meta")), "band uit: geen afstand in de lijst");
   await p.click("#trekBandKies .btn:has-text('Band op de kaart')"); await p.click("#trekMachPas"); await p.fill("#trekMach .machrij:nth-of-type(3) input[aria-label='Breedte in m']", "3,5"); await p.click("#trekMachPas"); await p.waitForTimeout(300);
@@ -91,7 +93,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   ok(los.includes("12 m*"), "oude breedte 12 zonder machine: eigen knop 12 m");
   await p2.click("#trekBandKies .btn:text-is('12 m')");
   let tk = await stand();
-  ok(tk.breedte === "" && tk.bandAan === false && !(await p2.$("#trekBandKies .btn:text-is('12 m')")) && /geen machine gekozen/.test(await p2.textContent("#trekBreedteTxt")), "nog eens tikken: breedte en band uit, knop weg");
+  ok(tk.breedte === "" && tk.bandAan === false && !(await p2.$("#trekBandKies .btn:text-is('12 m')")) && !(await gekozen(p2)), "nog eens tikken: breedte en band uit, knop weg");
   await p2.click("#trekBandKies .btn:has-text('Maiszaaier')"); await p2.click("#trekMachPas"); await p2.click("#trekMach .machrij:nth-of-type(4) button"); await p2.click("#trekMachPas");
   tk = await stand();
   ok(tk.breedte === "" && !(await p2.$("#trekBandKies .btn:has-text('Maiszaaier')")), "gekozen machine weggehaald: niks meer gekozen");
@@ -108,10 +110,10 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await p2.fill(rij(3) + " input[aria-label='Naam machine']", "Veldspuit");
   await p2.focus(rij(3) + " input[aria-label='Breedte in m']"); await p2.keyboard.press("Control+A"); await p2.keyboard.press("Backspace"); await p2.keyboard.type("28,5");
   let kn = await knoppen(); console.log("   " + kn.join(" | "));
-  ok(kn.includes("Veldspuit 28,5 m*") && await p2.textContent("#trekBreedteTxt") === "Werkbreedte: 28,5 m", "naam en breedte op de knop, gekozen machine: werkbreedte gaat mee");
+  ok(kn.includes("Veldspuit 28,5 m*") && await gekozen(p2) === "28,5", "naam en breedte op de knop, gekozen machine: werkbreedte gaat mee");
   await p2.fill(rij(4) + " input[aria-label='Breedte in m']", "4,5"); kn = await knoppen();
-  ok(kn.includes("Maiszaaier 4,5 m") && await p2.textContent("#trekBreedteTxt") === "Werkbreedte: 28,5 m", "andere machine aanpassen: werkbreedte blijft");
-  await (await p2.$("#trekBreedteTxt")).scrollIntoViewIfNeeded(); await p2.screenshot({ path: path.join(__dirname, "uit", "band-knoppen.png") });
+  ok(kn.includes("Maiszaaier 4,5 m") && await gekozen(p2) === "28,5", "andere machine aanpassen: werkbreedte blijft");
+  await (await p2.$("#trekBandKies")).scrollIntoViewIfNeeded(); await p2.screenshot({ path: path.join(__dirname, "uit", "band-knoppen.png") });
   await p2.click("#trekMachPas"); ok(!(await p2.isVisible("#trekMachBox")) && /Knoppen aanpassen/.test(await p2.textContent("#trekMachPas")), "Klaar met aanpassen: vakje dicht");
   await p2.reload(); await p2.waitForTimeout(1200);
   const mm = JSON.parse(await p2.evaluate(() => localStorage.getItem("kaartMachines"))), tb = JSON.parse(await p2.evaluate(() => localStorage.getItem("kaartTrimble")));

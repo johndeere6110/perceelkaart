@@ -536,7 +536,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div class="knoppen"><button type="button" class="btn klein" id="trekMachErbij">Machine erbij</button></div>
       </div>
       <details class="machbox" id="trekUitlegBox"><summary>Uitleg</summary><div class="meta" id="trekUitleg" style="margin-top:6px"></div></details>
-      <div class="meta" id="trekLeeg">Nog geen lijnen. Op de FmX heet het straks Klant → Bedrijf → Veld; het veld is het perceelnummer, of zonder bedrijf op de kaart de plaats en de weg (pas het gerust aan). Kies veldnamen die nog niet op de FmX staan: een veld met precies dezelfde namen kan bij het kopiëren overschreven worden.</div>
+      <div class="meta" id="trekLeeg">Nog geen lijnen. Op de FmX heet het straks Klant → Bedrijf → Veld; het veld is het perceelnummer, of zonder bedrijf op de kaart de plaats, de weg en het huisnummer (pas het gerust aan). Kies veldnamen die nog niet op de FmX staan: een veld met precies dezelfde namen kan bij het kopiëren overschreven worden.</div>
       <div class="trekkop" id="trekKop" hidden><span>Veld (perceel)</span><span>Lijnnaam</span></div>
       <datalist id="trekVelden"></datalist>
       <div class="namenzoek" id="trekZoekRij" hidden><input type="search" id="trekZoek" placeholder="Zoek veld of lijn" autocomplete="off" aria-label="Zoek veld of lijn"><span class="meta" id="trekZoekTel"></span></div>
@@ -645,7 +645,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 252</div>
+  <div class="voet" id="voetVersie">versie 253</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4181,24 +4181,34 @@ function start() {
   }
   const lijnPunten = l => l.pts && l.pts.length ? l.pts : [l.a, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], l.b];
   const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
-  // Geen bedrijf op de kaart en ook geen bewaard bedrijf bij de lijn: klant GEEN_KLANT (met een 0, dan staat hij bovenaan op de FmX), bedrijf GEEN_BEDRIJF, veld = plaats + dichtstbijzijnde weg.
-  // l.los = de naam die er anders stond (perceel n), l.wegBij = het punt waarvoor de weg nog opgezocht moet worden (blijft staan zonder bereik)
-  const GEEN_KLANT = "0div locaties percelenkaart", GEEN_BEDRIJF = "div locaties", wegCache = new Map();
+  // Geen bedrijf op de kaart en ook geen bewaard bedrijf bij de lijn: klant GEEN_KLANT (met een 0, dan staat hij bovenaan op de FmX), bedrijf GEEN_BEDRIJF, veld = plaats + dichtstbijzijnde weg +
+  // het dichtstbijzijnde huisnummer aan die weg. l.los = de naam die er anders stond (perceel n), l.losBij = het punt waar het adres bij gezocht is, l.wegBij = het punt waarvoor de weg nog opgezocht moet worden (blijft staan zonder bereik)
+  const GEEN_KLANT = "0div locaties percelenkaart", GEEN_BEDRIJF = "div locaties", LOS_SAMEN = 150, wegCache = new Map();
   let wegBezig = false, wegFout = 0;
   const wegSleutel = c => c[1].toFixed(5) + "," + c[0].toFixed(5);
-  function wegVeld(plaats, weg) { // past in TRIM_NAAM: liever de plaats inkorten dan de weg
-    plaats = trimbleTxt(plaats, 60); weg = trimbleTxt(weg, 60);
-    if (plaats && weg && plaats.length + 1 + weg.length > TRIM_NAAM) plaats = plaats.slice(0, Math.max(8, TRIM_NAAM - 1 - weg.length)).trim();
-    return trimbleTxt(plaats + " " + weg, TRIM_NAAM);
+  function wegVeld(plaats, weg, nr) { // past in TRIM_NAAM: eerst de plaats inkorten, dan de weg, nooit het huisnummer
+    plaats = trimbleTxt(plaats, 60); weg = trimbleTxt(weg, 60); nr = nr && weg ? " " + trimbleTxt(nr, 10) : "";
+    const ruimte = TRIM_NAAM - 1 - nr.length;
+    if (plaats && weg && plaats.length + weg.length > ruimte) plaats = plaats.slice(0, Math.max(8, ruimte - weg.length)).trim();
+    return trimbleTxt(plaats + " " + weg.slice(0, ruimte - plaats.length).trim() + nr, TRIM_NAAM);
+  }
+  async function reverseDocs(c, vraag) { // null = niet gelukt
+    const r = await fetch("https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?" + vraag + "&lat=" + c[1].toFixed(6) + "&lon=" + c[0].toFixed(6));
+    const d = await r.json(); return r.ok && d.response && Array.isArray(d.response.docs) ? d.response.docs : null;
   }
   // PDOK Locatieserver: de weg waarvan de lijn het dichtst bij het punt ligt. "" = geen weg gevonden, null = niet gelukt (geen bereik)
   async function wegOphalen(c) {
     const k = wegSleutel(c); if (wegCache.has(k)) return wegCache.get(k);
     try {
-      const r = await fetch("https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?type=weg&rows=1&fl=weergavenaam,straatnaam,woonplaatsnaam&lat=" + c[1].toFixed(6) + "&lon=" + c[0].toFixed(6));
-      const d = await r.json(); if (!r.ok || !d.response || !Array.isArray(d.response.docs)) return null;
-      const w = d.response.docs[0] || {}, wn = String(w.weergavenaam || "").split(",");
-      const v = wegVeld(w.woonplaatsnaam || wn[1] || "", w.straatnaam || wn[0]);
+      const wegen = await reverseDocs(c, "type=weg&rows=1&fl=weergavenaam,straatnaam,woonplaatsnaam"); if (!wegen) return null;
+      const w = wegen[0] || {}, wn = String(w.weergavenaam || "").split(","), weg = String(w.straatnaam || wn[0]).trim(), plaats = String(w.woonplaatsnaam || wn[1] || "").trim();
+      // Huisnummer: het dichtstbijzijnde adres aan diezelfde weg (niet dat van een andere straat); geen bij de 50 dichtste = zonder nummer
+      let nr = "";
+      if (weg) {
+        const adr = await reverseDocs(c, "type=adres&rows=50&fl=weergavenaam,straatnaam,woonplaatsnaam,huisnummer,huis_nlt"); if (!adr) return null;
+        const h = adr.find(x => x.straatnaam === weg && (!plaats || x.woonplaatsnaam === plaats)); if (h) nr = String(h.huis_nlt || h.huisnummer || "");
+      }
+      const v = wegVeld(plaats, weg, nr);
       wegCache.set(k, v); return v;
     } catch (e) { return null; }
   }
@@ -4227,11 +4237,17 @@ function start() {
     const eig = !naamActief && !vast ? eigenaarBij(pts || [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]) : null, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (eig) veld = eig.veld;
     veld = veld || veldBij(mid);
-    let los = null, wegBij = null;
+    let los = null, wegBij = null, losBij = null;
     if (!naamActief && !vast && !eig && /^(AB-lijn$|(perceel|kavel) \d)/i.test(veld)) { // een zelfbedachte kavelnaam blijft staan
       // Bij een perceel het midden daarvan, zodat alle kanten van dat perceel in hetzelfde veld komen
-      const o = objBijPunt(mid), g = o && veld !== "AB-lijn" ? vakVan(o.geom) : null;
+      // (uitgezoomd pakt objBijPunt ook een perceel honderden meters verderop: dan is het een losse lijn)
+      const o = objBijPunt(mid), ver = o && !Perceel.bevatPunt(o.geom, mid[0], mid[1]) && grensAfstand(mid, [o.geom]) > 50;
+      if (ver) veld = "AB-lijn";
+      const g = o && !ver && veld !== "AB-lijn" ? vakVan(o.geom) : null;
       los = veld; wegBij = g ? [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2] : mid;
+      // Losse lijnen vlak bij elkaar horen bij dezelfde klus: zelfde punt, anders krijgt elke lijn een ander huisnummer
+      if (!g) { const bij = trek.lijnen.find(l => l.los === los && l.losBij && Perceel.koers(l.losBij, mid).afstand <= LOS_SAMEN); if (bij) wegBij = bij.losBij; }
+      losBij = wegBij;
       const v = wegCache.get(wegSleutel(wegBij)); if (v !== undefined) { wegBij = null; veld = v || veld; }
     }
     const al = trek.lijnen.filter(l => l.veld === veld);
@@ -4239,7 +4255,7 @@ function start() {
     const soort = pts ? "Bocht " : "AB ";
     if (!naam) { let n = 1; while (al.some(l => l.naam === soort + n)) n++; naam = soort + n; } // eerste vrije nummer in dit veld
     const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), veld, naam, a: a.slice(), b: b.slice() };
-    if (los) l.los = los;
+    if (los) { l.los = los; l.losBij = losBij; }
     if (wegBij) l.wegBij = wegBij;
     if (pts) l.pts = pts.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]);
     trek.lijnen.push(l); if (!vast) trekNieuw.add(l.id);
@@ -4446,7 +4462,7 @@ function start() {
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
-      (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf is de klant " + GEEN_KLANT + " (de 0 zet hem bovenaan in de lijst) en het bedrijf " + GEEN_BEDRIJF + ", en wordt het veld de plaats met de dichtstbijzijnde weg (als er bereik is)." : "");
+      (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf is de klant " + GEEN_KLANT + " (de 0 zet hem bovenaan in de lijst) en het bedrijf " + GEEN_BEDRIJF + ", en wordt het veld de plaats met de dichtstbijzijnde weg en het huisnummer (als er bereik is)." : "");
     trekLijstTeken();
     $("trekLeeg").hidden = trek.lijnen.length > 0;
     $("trekUitBox").hidden = !trek.lijnen.length;

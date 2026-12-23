@@ -19,7 +19,7 @@ const boog = r => Array.from({ length: 31 }, (_, i) => { const t = Math.PI / 2 *
   ok(/trippel 9,5 m × 3 ✓ · Spuit 27 m × 1 ✓ · Maiszaaier 6 m × 3 ✓ · div 3 meter 3 m × 5 ✓$/.test(meta[0]), "ruime bocht (150 m): alles ✓");
   ok(/trippel 9,5 m × 3 ✗ te krap \(max 2\) · Spuit 27 m × 1 ✓ · Maiszaaier 6 m × 3 ✓ · div 3 meter 3 m × 5 ✓ \(binnenkant; buitenkant gaat altijd\)/.test(meta[1]), "krappe bocht (± 20 m): maaier max 2, spuit en 3 m goed");
   // machine aanpassen: spuit 3 rondes → ✗ bij de krappe
-  await p.click("#trekMachBox summary"); await p.waitForTimeout(100);
+  await p.click("#trekMachPas"); await p.waitForTimeout(100);
   await p.fill("#trekMach .machrij:nth-of-type(3) input[aria-label='Rondes naar binnen']", "2"); await p.waitForTimeout(100);
   meta = await p.$$eval("#trekLijst li .meta", m => m.map(x => x.textContent));
   ok(/Spuit 27 m × 2 ✗ te krap \(max 1\)/.test(meta[1]), "spuit 2 rondes: bij de krappe te krap (max 1)");
@@ -33,7 +33,7 @@ const boog = r => Array.from({ length: 31 }, (_, i) => { const t = Math.PI / 2 *
   meta = await p.$$eval("#trekLijst li .meta", m => m.map(x => x.textContent));
   ok(/Spuit 27 m × 2/.test(meta[1]) && /Schoffel 6 m × 1/.test(meta[1]), "na herladen bewaard");
   // alles weg: dan weer de tekst met de breedte
-  await p.click("#trekMachBox summary"); for (let i = 0; i < 5; i++) { await p.click("#trekMach .machrij button"); await p.waitForTimeout(50); }
+  await p.click("#trekMachPas"); for (let i = 0; i < 5; i++) { await p.click("#trekMach .machrij button"); await p.waitForTimeout(50); }
   meta = await p.$$eval("#trekLijst li .meta", m => m.map(x => x.textContent));
   ok(/gaan aan de binnenkant \d+ gangen goed/.test(meta[1]), "geen machines: weer de tekst met het vakje Breedte");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");

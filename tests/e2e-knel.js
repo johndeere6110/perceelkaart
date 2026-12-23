@@ -33,7 +33,7 @@ const ruim = Array.from({ length: 31 }, (_, i) => { const t = Math.PI / 2 * i / 
   console.log("   " + await p.textContent("#trekHint"));
   ok(/te krap \(± 1[3-5] m straal, nodig ± 24 m\)/.test(await p.textContent("#trekHint")), "melding: straal en wat nodig is (maaier 3 × 9,5 = 24 m)");
   await p.screenshot({ path: path.join(__dirname, "uit", "knel.png"), clip: { x: 0, y: 0, width: 420, height: 520 } });
-  await p.click("#trekMachBox summary"); await p.click("#trekMach .machrij button"); await p.waitForTimeout(300);
+  await p.click("#trekMachPas"); await p.click("#trekMach .machrij button"); await p.waitForTimeout(300);
   ok((await p.$$(".knel")).length === 1, "zonder de trippel knelt het nog: Maiszaaier 6 × 3 vraagt 15 m");
   await p.click("#trekMach .machrij:nth-of-type(3) button"); await p.waitForTimeout(300);
   ok((await p.$$(".knel")).length === 0 && (await p.$$("#trekLijst .knelknop")).length === 0, "ook de maiszaaier weg: hoek ± 14 m past (spuit en div 3 meter vragen 13,5) → niks rood");

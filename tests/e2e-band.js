@@ -29,7 +29,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(300);
-  ok((await p.$$("#trekBandKies .btn")).length === 3 && await p.inputValue("#trek_breedte") === "" && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "false", "vakje leeg, knoppen Zaaier, Spuit en Band op de kaart (uit)");
+  ok((await p.$$("#trekBandKies .btn")).length === 4 && await p.inputValue("#trek_breedte") === "" && await p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed") === "false", "vakje leeg, knoppen Zaaier, Spuit, Band op de kaart (uit) en Knoppen aanpassen");
   ok((await p.$$("#trek_breedte")).length === 1, "maar één vakje werkbreedte");
   ok(!(await p.$(".bandt")), "zonder werkbreedte geen band");
   await p.click("#trekBandKies .btn:has-text('Zaaier')"); await p.waitForTimeout(300);
@@ -83,5 +83,25 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   const p2 = await c2.newPage(); p2.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; }); await p2.goto("https://app/index.html"); await p2.waitForTimeout(1200);
   const t2 = JSON.parse(await p2.evaluate(() => localStorage.getItem("kaartTrimble")));
   ok(t2.breedte === "9,5" && t2.bandAan === true && !("band" in t2) && t2.klant === "K", "oude band 9,5 → werkbreedte 9,5 en band aan");
+  // Knoppen aanpassen, ook als er nog geen lijnen in de lijst staan
+  const knoppen = () => p2.$$eval("#trekBandKies .btn", k => k.map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")));
+  await p2.evaluate(() => localStorage.setItem("kaartExpert", "true"));
+  await p2.reload(); await p2.waitForTimeout(1200); await p2.click("#tabTrek"); await p2.waitForTimeout(300);
+  ok((await p2.$$("#trekLijst li")).length === 0, "geen lijnen in de lijst");
+  ok(!(await p2.isVisible("#trekMachBox")), "vakje met machines eerst dicht");
+  await p2.click("#trekBandKies .btn:has-text('Spuit')"); await p2.click("#trekMachPas");
+  ok(await p2.isVisible("#trekMachBox") && await p2.textContent("#trekMachPas") === "Klaar met aanpassen", "Knoppen aanpassen: vakje open");
+  const rij = n => "#trekMach .machrij:nth-of-type(" + n + ")"; // 1 = kopjes
+  await p2.fill(rij(3) + " input[aria-label='Naam machine']", "Veldspuit");
+  await p2.focus(rij(3) + " input[aria-label='Breedte in m']"); await p2.keyboard.press("Control+A"); await p2.keyboard.press("Backspace"); await p2.keyboard.type("28,5");
+  let kn = await knoppen(); console.log("   " + kn.join(" | "));
+  ok(kn.includes("Veldspuit 28,5 m*") && await p2.inputValue("#trek_breedte") === "28,5", "naam en breedte op de knop, gekozen machine: werkbreedte gaat mee");
+  await p2.fill(rij(4) + " input[aria-label='Breedte in m']", "4,5"); kn = await knoppen();
+  ok(kn.includes("Maiszaaier 4,5 m") && await p2.inputValue("#trek_breedte") === "28,5", "andere machine aanpassen: werkbreedte blijft");
+  await (await p2.$("#trek_breedte")).scrollIntoViewIfNeeded(); await p2.screenshot({ path: path.join(__dirname, "uit", "band-knoppen.png") });
+  await p2.click("#trekMachPas"); ok(!(await p2.isVisible("#trekMachBox")) && /Knoppen aanpassen/.test(await p2.textContent("#trekMachPas")), "Klaar met aanpassen: vakje dicht");
+  await p2.reload(); await p2.waitForTimeout(1200);
+  const mm = JSON.parse(await p2.evaluate(() => localStorage.getItem("kaartMachines"))), tb = JSON.parse(await p2.evaluate(() => localStorage.getItem("kaartTrimble")));
+  ok(mm[1].naam === "Veldspuit" && mm[1].breedte === 28.5 && mm[1].rondes === 1 && mm[2].breedte === 4.5 && tb.breedte === "28,5", "na herladen bewaard");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

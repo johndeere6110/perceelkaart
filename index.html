@@ -622,7 +622,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 230</div>
+  <div class="voet" id="voetVersie">versie 243</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -820,8 +820,28 @@ function start() {
       gezet.push(r);
     });
   }
-  const planLabels = () => { cancelAnimationFrame(pnrPlan); pnrPlan = requestAnimationFrame(pasLabels); };
+  const planLabels = () => { cancelAnimationFrame(pnrPlan); pnrPlan = requestAnimationFrame(() => { pasLabels(); pasTrekLabels(); }); };
   map.on("zoomend", planLabels);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => planLabels()); // met het echte lettertype zijn labels een andere maat
+  // Labels bij de AB-lijnen (naam, afstand tot de kant, "knelt") niet over elkaar of over andere labels: opschuiven naar de
+  // dichtstbijzijnde vrije plek; is die er niet (ver uitgezoomd), dan even weg. Namen eerst, dan de rode meldingen, dan de rest.
+  const LABEL_PLEKKEN = [];
+  for (let x = -120; x <= 120; x += 12) for (let y = -60; y <= 60; y += 4) LABEL_PLEKKEN.push([x, y]);
+  LABEL_PLEKKEN.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  function pasTrekLabels() {
+    const kaart = $("map"), alle = q => [...kaart.querySelectorAll(q)];
+    const schuif = alle(".leaflet-tooltip.abnaam").concat(alle(".knel, .bandt.over"), alle(".bandt:not(.over)"));
+    if (!schuif.length) return;
+    schuif.forEach(e => { e.style.margin = ""; e.style.visibility = ""; });
+    const bezet = alle(".leaflet-tooltip:not(.abnaam), .abl, .stukk").filter(e => getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect()).filter(v => v.width);
+    schuif.map(e => ({ e, v: e.getBoundingClientRect() })).forEach(({ e, v }) => {
+      const plek = LABEL_PLEKKEN.find(([x, y]) => !bezet.some(o => v.left + x < o.right + 3 && v.right + x > o.left - 3 && v.top + y < o.bottom + 3 && v.bottom + y > o.top - 3));
+      if (!plek) { e.style.visibility = "hidden"; return; }
+      const [x, y] = plek;
+      if (x || y) e.style.margin = y + "px 0 0 " + x + "px";
+      bezet.push({ left: v.left + x, right: v.right + x, top: v.top + y, bottom: v.bottom + y });
+    });
+  }
 
   // PDOK-achtergronden (Web Mercator, geen key)
   const attr = 'Kaart: <a href="https://www.pdok.nl">PDOK</a>, Kadaster';
@@ -4171,6 +4191,7 @@ function start() {
     }
   }
   function trekTeken() {
+    planLabels(); // na het tekenen: labels die over elkaar vallen opschuiven
     trekLaag.clearLayers(); trekPoly = {}; trekBand = {}; trekBandExtra = {};
     // Band: bij aanpassen (✎) of een bocht tikken alleen om die lijn, anders lopen de banden van de rest erdoorheen
     const bandAlleen = trek.lijnen.some(x => x.id === trekEdit) ? trekEdit : vbPunten.length >= 2 ? "_vb" : null;
@@ -4181,14 +4202,14 @@ function start() {
         kn.stukken.forEach(st => trekLaag.addLayer(L.polyline(st.map(p => [p[1], p[0]]), { color: "#e03131", weight: 12, opacity: .55, interactive: false })));
         if (kn.min) trekLaag.addLayer(L.marker([kn.min.c[1], kn.min.c[0]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="knel">knelt · ± ' + Math.round(kn.min.R) + " m straal</div>", iconSize: [0, 0] }) }));
         trekPoly[l.id] = L.polyline(l.pts.map(p => [p[1], p[0]]), { color: "#e8590c", weight: 4, interactive: false })
-          .bindTooltip(l.veld + " · " + l.naam, { permanent: true, direction: "center", className: "pnr trekl bocht" });
+          .bindTooltip(l.veld + " · " + l.naam, { permanent: true, direction: "center", className: "pnr trekl bocht abnaam" });
         trekLaag.addLayer(trekPoly[l.id]);
         return;
       }
       const k = Perceel.koers(l.a, l.b), v1 = Perceel.puntOpKoers(l.a, k.koers, 300), v2 = Perceel.puntOpKoers(l.a, (k.koers + 180) % 360, 300);
       trekLaag.addLayer(L.polyline([[v2[1], v2[0]], [v1[1], v1[0]]], { color: "#1f6feb", weight: 1.5, opacity: .7, dashArray: "8 6", interactive: false }));
       trekPoly[l.id] = L.polyline([[l.a[1], l.a[0]], [l.b[1], l.b[0]]], { color: "#1f6feb", weight: 4, interactive: false })
-        .bindTooltip(l.veld + " · " + l.naam, { permanent: true, direction: "center", className: "pnr trekl" });
+        .bindTooltip(l.veld + " · " + l.naam, { permanent: true, direction: "center", className: "pnr trekl abnaam" });
       trekLaag.addLayer(trekPoly[l.id]);
     });
     // Aanpassen: versleepbare punten (rechte lijn: A en B; zelf getikte bocht: zijn punten); de lijn rekent live mee

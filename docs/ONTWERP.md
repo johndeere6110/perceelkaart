@@ -102,6 +102,10 @@ AB-lijnen voor de trekker (paneelTrek, toonTab "trek", tabblad AB-lijnen met Exp
 
 AB-lijn meten (vrijTik): met de muis linkerknop = A, rechterknop = B (map contextmenu; muisLaatst = laatste pointerdown was een muis); met de vinger zoals altijd (eerst A, dan B, daarna het dichtstbijzijnde; knopje A/B = dat punt). A/B-keuze (vrijKies) en A+ gaan voor. Vleugeltjes (versie 215): bij A en B (ook bij ✎ van een rechte AB-lijn) een streepje dwars op de lijn door het punt (CSS .abl.vrijp.vleugel::before, hoek --vh = koers, vleugel(m, k)), omdat het blokje het punt zelf afdekt; draait mee bij slepen.
 
+## Afstand meten (tabblad AB-lijnen)
+
+Afstand meten (versie 247, knop trekMeet, trekModus "meet", wens van andy: opmeten hoeveel meter uit de kant een lijn moet): twee punten 1 en 2 (meet.a/b, meetTik, meetTeken, eigen lagen meetLaag/meetLijn), slepen of punt aantikken en dan de nieuwe plek, anders verplaatst een tik het dichtstbijzijnde. Afstand bij de lijn en in #meetBox, met per punt de kortste afstand tot de perceelgrens (grensAfstand). Alleen meten: komt niet in de lijst en wordt niet bewaard (blijft staan tot je de app sluit; buiten beeld bij opnieuw openen = leeg). Springt met opzet niet naar de grens: de echte kant op de foto ligt vaak ergens anders.
+
 ## Tekening over de kaart
 
 Tekening over de kaart (Instellingen → Experimenteel): .kaartlaag-bestand = JSON {app, soort "kaartlaag", v 1, naam, bron, grenzen [[zuid, west], [noord, oost]], png (base64, al rechtgezet in Web Mercator, wit doorzichtig)}; meer tegelijk: kaartTekening (IndexedDB) = lijst [{id, naam, bron, grenzen, png, aan}] (vroeger één object: tekLees maakt er een lijst van één van), laden mag met meer bestanden tegelijk (zelfde naam + grenzen = vervangen), per tekening Aan/Uit, Ernaartoe en Weghalen (#tekLijst), één zichtbaarheid-schuif voor allemaal in kaartTekeningStand.door; L.imageOverlay in pane "tekening" (z 350, tussen luchtfoto en percelen). Tekeningen van klanten nooit in de repo: alleen als bestand naar de gebruiker.

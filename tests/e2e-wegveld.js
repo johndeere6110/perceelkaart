@@ -1,4 +1,4 @@
-// AB-lijnen zonder bedrijf op de kaart: klant en bedrijf "div locaties", veld = plaats + dichtstbijzijnde weg (nagebootste Locatieserver)
+// AB-lijnen zonder bedrijf op de kaart: klant "0div locaties percelenkaart", bedrijf "div locaties", veld = plaats + dichtstbijzijnde weg (nagebootste Locatieserver)
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
 const Perceel = require(path.join(ROOT, "perceel.js"));
@@ -33,7 +33,7 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
     await p.click("#trimKnop"); await p.click("#trimNaar"); await p.waitForTimeout(500);
   };
   await erbij(50, 20, 180);
-  ok(await p.inputValue("#trek_klant") === "div locaties" && await p.inputValue("#trek_bedrijf") === "div locaties", "klant en bedrijf: div locaties");
+  ok(await p.inputValue("#trek_klant") === "0div locaties percelenkaart" && await p.inputValue("#trek_bedrijf") === "div locaties", "klant 0div locaties percelenkaart, bedrijf div locaties");
   let l = await lijnen();
   ok(l[0] === "mijn veld/AB 1", "bestaande lijn blijft: " + l[0]);
   ok(l[1] === "Verzonnendorp Dijkweg/AB 1" && vragen.every(t => t === "weg"), "veld = plaats en weg: " + l[1]);

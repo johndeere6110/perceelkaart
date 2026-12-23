@@ -645,7 +645,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 251</div>
+  <div class="voet" id="voetVersie">versie 252</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4181,9 +4181,9 @@ function start() {
   }
   const lijnPunten = l => l.pts && l.pts.length ? l.pts : [l.a, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], l.b];
   const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
-  // Geen bedrijf op de kaart en ook geen bewaard bedrijf bij de lijn: klant en bedrijf GEEN_KLANT, veld = plaats + dichtstbijzijnde weg.
+  // Geen bedrijf op de kaart en ook geen bewaard bedrijf bij de lijn: klant GEEN_KLANT (met een 0, dan staat hij bovenaan op de FmX), bedrijf GEEN_BEDRIJF, veld = plaats + dichtstbijzijnde weg.
   // l.los = de naam die er anders stond (perceel n), l.wegBij = het punt waarvoor de weg nog opgezocht moet worden (blijft staan zonder bereik)
-  const GEEN_KLANT = "div locaties", wegCache = new Map();
+  const GEEN_KLANT = "0div locaties percelenkaart", GEEN_BEDRIJF = "div locaties", wegCache = new Map();
   let wegBezig = false, wegFout = 0;
   const wegSleutel = c => c[1].toFixed(5) + "," + c[0].toFixed(5);
   function wegVeld(plaats, weg) { // past in TRIM_NAAM: liever de plaats inkorten dan de weg
@@ -4413,7 +4413,7 @@ function start() {
     if (!wie && !trek.klantZelf) trek.klant = "";
     if (!wie && !trek.bedrijfZelf) trek.bedrijf = "";
     if (!trek.klant) trek.klant = GEEN_KLANT;
-    if (!trek.bedrijf) trek.bedrijf = GEEN_KLANT;
+    if (!trek.bedrijf) trek.bedrijf = GEEN_BEDRIJF;
     ["klant", "bedrijf"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
     bandKnoppen();
     const n = trekObjs().length;
@@ -4436,7 +4436,7 @@ function start() {
     $("trekStuk").setAttribute("aria-pressed", vbVolgRecht); $("trekStuk").textContent = "Volgende stuk: " + (vbVolgRecht ? "recht" : "bocht");
     $("trekVbKlaar").disabled = vbPunten.length < 3; $("trekVbKlaar").textContent = "Bocht klaar" + (vbPunten.length ? " (" + vbPunten.length + " punten)" : "");
     $("trekVbTerug").disabled = $("trekVbWis").disabled = !vbPunten.length;
-    // Uitleg bij de knoppen, en waarom de klant "div locaties" heet als er geen bedrijf op de kaart staat
+    // Uitleg bij de knoppen, en waarom de klant "0div locaties percelenkaart" heet als er geen bedrijf op de kaart staat
     $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aanklikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
@@ -4446,7 +4446,7 @@ function start() {
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
-      (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf staat er " + GEEN_KLANT + ", en wordt het veld de plaats met de dichtstbijzijnde weg (als er bereik is)." : "");
+      (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf is de klant " + GEEN_KLANT + " (de 0 zet hem bovenaan in de lijst) en het bedrijf " + GEEN_BEDRIJF + ", en wordt het veld de plaats met de dichtstbijzijnde weg (als er bereik is)." : "");
     trekLijstTeken();
     $("trekLeeg").hidden = trek.lijnen.length > 0;
     $("trekUitBox").hidden = !trek.lijnen.length;

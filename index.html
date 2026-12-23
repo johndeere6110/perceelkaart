@@ -638,7 +638,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 233</div>
+  <div class="voet" id="voetVersie">versie 234</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -5484,8 +5484,14 @@ function start() {
     if (doc.getElementsByTagName("parsererror").length || !doc.getElementsByTagName("ISO11783_TaskData").length) throw new Error("geen ISOXML");
     return [...doc.getElementsByTagName("PFD")].map(pfd => {
       const uit = { veld: (pfd.getAttribute("C") || "").trim() || "Valtra", lijnen: [], grenzen: pfd.getElementsByTagName("GRENS").length, anders: 0 };
+      const isoPnt = g => [...g.getElementsByTagName("PNT")].map(x => ({ s: x.getAttribute("A"), c: [parseFloat(x.getAttribute("D")), parseFloat(x.getAttribute("C"))] })).filter(q => q.c.every(Number.isFinite) && Math.abs(q.c[0]) <= 180 && Math.abs(q.c[1]) < 90);
+      // Versie 3 (kleine Trimble, Precision-IQ): de lijn is een LSG met A = 5 direct onder het veld, zonder GGP/GPN
+      [...pfd.children].filter(x => x.tagName === "LSG" && x.getAttribute("A") === "5").forEach(g => {
+        const pts = isoPnt(g).map(q => q.c).filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]), naam = (g.getAttribute("B") || "").trim() || null;
+        if (pts.length < 2) uit.anders++; else uit.lijnen.push(pts.length === 2 ? { naam, a: pts[0], b: pts[1] } : { naam, a: pts[0], b: pts[pts.length - 1], pts });
+      });
       [...pfd.getElementsByTagName("GPN")].forEach(g => {
-        const p = [...g.getElementsByTagName("PNT")].map(x => ({ s: x.getAttribute("A"), c: [parseFloat(x.getAttribute("D")), parseFloat(x.getAttribute("C"))] })).filter(q => q.c.every(Number.isFinite) && Math.abs(q.c[0]) <= 180 && Math.abs(q.c[1]) < 90);
+        const p = isoPnt(g);
         const naam = (g.getAttribute("B") || (g.parentNode.tagName === "GGP" && g.parentNode.getAttribute("B")) || "").trim() || null, soort = g.getAttribute("C"), koers = parseFloat(g.getAttribute("G"));
         const punt = s => { const q = p.find(x => x.s === s); return q && q.c; }, a = punt("6") || (p[0] && p[0].c), zelfde = (q, z) => q[0] === z[0] && q[1] === z[1];
         if (soort === "1" && p.length >= 2) { const b = punt("7") || p[p.length - 1].c; if (zelfde(a, b)) uit.anders++; else uit.lijnen.push({ naam, a, b }); }

@@ -81,16 +81,20 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   await kies([["TASKDATA.XML", Buffer.from(iso)], ["x.rar", Buffer.from("Rar!\x1a\x07\x00")], ["half.xml", Buffer.from(iso.slice(0, 5e5))]]);
   ok(/2 velden met samen 3 lijnen/.test(await hint()) && /Niet gelukt: x\.rar, half\.xml/.test(await hint()) && /\.rar kan de app niet openen/.test(await hint()) && (await lijnen()).length === 7, "losse TASKDATA.XML ook; .rar en afgebroken bestand netjes gemeld");
   fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); await p.screenshot({ path: path.join(__dirname, "uit", "valtra.png") });
+  // ISOXML versie 3 van de kleine Trimble (Precision-IQ): LSG direct onder het veld
+  const iso3 = `<ISO11783_TaskData VersionMajor="3" VersionMinor="0"><CTR A="CTR1" B="Test"/><PFD A="PFD1" C="Trimble veld" D="0" E="CTR1"><LSG A="5" B="AB01" D="100">${pnt([4.95, 52.6], 2) + pnt([4.951, 52.601], 2)}</LSG><LSG A="1">${pnt(A, 2) + pnt(B, 2)}</LSG><LSG A="5" B="krom">${bocht.map(c => pnt([c[0] + 0.05, c[1]], 2)).join("")}</LSG></PFD></ISO11783_TaskData>`;
+  const was3 = (await lijnen()).length; await kies([["stick.zip", zip([["Output_AgData/TASKDATA/TASKDATA.XML", iso3]])]]); l = (await lijnen()).slice(was3);
+  ok(l.length === 2 && l[0].veld === "Trimble veld" && l[0].naam === "AB01" && !l[0].pts && l[1].naam === "krom" && l[1].pts.length === 4, "ISOXML 3 van de kleine Trimble: rechte lijn en bocht");
   // Lange lijst (honderden lijnen): 40 rijen tegelijk, zoeken, en op de kaart alleen namen als er weinig in beeld zijn
   const veelIso = `<ISO11783_TaskData>` + Array.from({ length: 150 }, (_, i) => `<PFD A="PFD-${i}" C="Veel ${String(i).padStart(3, "0")}" D="0">` + gpn("n1", 1, pnt([4.7 + i / 1000, 52.5], 6) + pnt([4.7 + i / 1000, 52.502], 7)) + gpn("n2", 1, pnt([4.7 + i / 1000, 52.51], 6) + pnt([4.7 + i / 1000, 52.512], 7)) + "</PFD>").join("") + "</ISO11783_TaskData>";
   await kies([["TASKDATA.XML", Buffer.from(veelIso)]]); await p.click("#valtraAlles"); await p.click("#valtraToe"); await p.click("#valtraStop"); await p.waitForTimeout(400); // Leaflet laat oude bordjes 0,2 s uitdoven
   const rij = () => p.locator("#trekLijst li").count(), bordjes = () => p.locator("#map .leaflet-tooltip.trekl").count();
-  ok((await lijnen()).length === 307 && await rij() === 40 && await bordjes() === 0 && await p.isVisible("#trekMeer"), "307 lijnen: 40 in de lijst, geen naambordjes over elkaar op de kaart");
+  ok((await lijnen()).length === 309 && await rij() === 40 && await bordjes() === 0 && await p.isVisible("#trekMeer"), "309 lijnen: 40 in de lijst, geen naambordjes over elkaar op de kaart");
   await p.click("#trekMeer"); ok(await rij() === 80, "Toon er nog 40");
-  await p.fill("#trekZoek", "veel 123"); ok(await rij() === 2 && /2 van 307/.test(await p.textContent("#trekZoekTel")) && !await p.isVisible("#trekMeer"), "zoeken op veldnaam");
+  await p.fill("#trekZoek", "veel 123"); ok(await rij() === 2 && /2 van 309/.test(await p.textContent("#trekZoekTel")) && !await p.isVisible("#trekMeer"), "zoeken op veldnaam");
   await p.click("#trekLijst .naarlijn >> nth=0"); await p.waitForTimeout(400);
   const nb = await bordjes(); ok(nb > 0 && nb <= 60 && await p.locator("#map .leaflet-tooltip.trekl", { hasText: "Veel 123 · n1" }).count() === 1, "ingezoomd: naambordjes van wat in beeld is (" + nb + ")");
-  await p.locator("#trekLijst li button.x").first().click(); ok((await lijnen()).length === 306 && await rij() === 1, "lijn weghalen uit de gezochte lijst");
+  await p.locator("#trekLijst li button.x").first().click(); ok((await lijnen()).length === 308 && await rij() === 1, "lijn weghalen uit de gezochte lijst");
   const [dl2] = await Promise.all([p.waitForEvent("download"), p.click("#trekDown")]); const z2 = fs.readFileSync(await dl2.path()).toString("latin1");
   ok(z2.includes("/Veel 000/Swaths.shp") && z2.includes("/Veel 149/Swaths.shp"), "export: alle lijnen, ook die niet in de lijst of in beeld zijn");
   await browser.close();

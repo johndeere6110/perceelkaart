@@ -30,13 +30,13 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   ok(await p.isVisible("#paneelTrek") && /AB-lijnen voor de trekker/.test(await p.textContent("#paneelTrek h2")), "AB-lijnen exporteren open via de knop bij het bedrijf");
   ok(await p.inputValue("#trek_klant") === "Jan Testboer" && await p.inputValue("#trek_bedrijf") === "Testdorp", "klant = bedrijf op de kaart, bedrijf = plaats van de boerderij, ook met oude lijst en oude 'perceelkaart' (" + await p.inputValue("#trek_klant") + " / " + await p.inputValue("#trek_bedrijf") + ")");
   await p.click("#trekLijst li .x"); await p.waitForTimeout(150); // oude lijn weg
-  ok(/rand van alle 2 percelen van Jan Testboer/.test(await p.textContent("#trekAlle")), "knop: " + await p.textContent("#trekAlle"));
-  await p.click("#trekAlle"); await p.waitForTimeout(300);
+  ok(!(await p.$("#trekAlle")) && await p.isVisible("#trekKant"), "geen knop voor alle randen tegelijk, wel Kanten aantikken");
+  // Twee lijnen op de rand klaarzetten (langste rechte kant, 15 m van de hoeken af)
+  const randLijnen = SEL.map((q, i) => { const r = Perceel.sporen(q.geometry, 3, {}).rand; return { id: "r" + i, veld: "perceel " + (i + 1), naam: "AB-kant", a: r[0], b: r[1] }; });
+  await p.evaluate(l => localStorage.setItem("kaartTrekLijnen", JSON.stringify(l)), randLijnen); await p.reload(); await p.waitForTimeout(1200); await openTrek();
   const rijen = async () => p.$$eval("#trekLijst li", lis => lis.map(li => [...li.querySelectorAll("input")].map(i => i.value).join("/") + " | " + li.querySelector(".meta").textContent));
   console.log("   " + (await rijen()).join("\n   "));
-  ok((await rijen()).length === 2 && /^perceel 1\/AB-kant \| koers 90,000° · 270 m/.test((await rijen())[0]) && /^perceel 2\/AB-kant/.test((await rijen())[1]), "AB-kant van alle percelen: perceel 1 (langste kant, 270 m: 15 m van de hoeken af) en perceel 2");
-  await p.click("#trekAlle"); await p.waitForTimeout(200);
-  ok((await rijen()).length === 2, "nog eens: geen dubbele");
+  ok((await rijen()).length === 2 && /^perceel 1\/AB-kant \| koers 90,000° · 270 m/.test((await rijen())[0]) && /^perceel 2\/AB-kant/.test((await rijen())[1]), "twee lijnen in de lijst: perceel 1 (langste kant, 270 m: 15 m van de hoeken af) en perceel 2");
   // Zelf tikken in perceel 2
   await p.click("#trekTik"); await p.evaluate(() => window.scrollTo(0, 0));
   const px = async c => p.evaluate(c => { const m = document.getElementById("map").getBoundingClientRect(); const pt = window.__map ? null : null; return null; }, c);
@@ -91,7 +91,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   ok(await p.isVisible("#paneelTrek"), "vanuit AB-lijn meten: knop AB-lijnen exporteren opent het scherm");
   const namen = (await rijen()).map(r => r.split(" | ")[0]);
   ok(new Set(namen).size === namen.length, "geen dubbele lijnnamen: " + namen.join(", "));
-  await p.screenshot({ path: path.join(__dirname, "uit", "trekker.png"), fullPage: true }); console.log("   knoppen: " + [await p.textContent("#trekAlle"), await p.textContent("#trekKant"), await p.textContent("#trekTik")].join(" | ")); ok(await p.isHidden("#trekSoortBox"), "zonder experimenteel: geen keuze Recht/Bocht"); console.log("   uitleg: " + await p.textContent("#trekUitleg"));
+  await p.screenshot({ path: path.join(__dirname, "uit", "trekker.png"), fullPage: true }); console.log("   knoppen: " + [await p.textContent("#trekKant"), await p.textContent("#trekTik")].join(" | ")); ok(await p.isHidden("#trekSoortBox"), "zonder experimenteel: geen keuze Recht/Bocht"); console.log("   uitleg: " + await p.textContent("#trekUitleg"));
   await browser.close();
   fs.writeFileSync(path.join(UIT, "verwacht.json"), JSON.stringify({ p1: SEL[0].geometry, p2: SEL[1].geometry }));
   console.log(fails ? fails + " FOUT" : "alles goed");

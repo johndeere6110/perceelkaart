@@ -104,7 +104,7 @@ AB-lijn meten (vrijTik): met de muis linkerknop = A, rechterknop = B (map contex
 
 ## Afstand meten (tabblad AB-lijnen)
 
-Afstand meten (versie 247, knop trekMeet, trekModus "meet", wens van andy: opmeten hoeveel meter uit de kant een lijn moet): twee punten 1 en 2 (meet.a/b, meetTik, meetTeken, eigen lagen meetLaag/meetLijn), slepen of punt aantikken en dan de nieuwe plek, anders verplaatst een tik het dichtstbijzijnde. Afstand bij de lijn en in #meetBox, met per punt de kortste afstand tot de perceelgrens (grensAfstand). Alleen meten: komt niet in de lijst en wordt niet bewaard (blijft staan tot je de app sluit; buiten beeld bij opnieuw openen = leeg). Springt met opzet niet naar de grens: de echte kant op de foto ligt vaak ergens anders.
+Afstand meten (versie 247, knop trekMeet, trekModus "meet", wens van andy: opmeten hoeveel meter uit de kant een lijn moet): twee punten 1 en 2 (meet.a/b, meetTik, meetTeken, eigen lagen meetLaag/meetLijn), slepen of punt aantikken en dan de nieuwe plek, anders verplaatst een tik het dichtstbijzijnde; met de muis links = 1, rechts = 2 (versie 248). Afstand bij de lijn en in #meetBox, met per punt de kortste afstand tot de perceelgrens (grensAfstand). Alleen meten: komt niet in de lijst en wordt niet bewaard (blijft staan tot je de app sluit; buiten beeld bij opnieuw openen = leeg). Springt met opzet niet naar de grens: de echte kant op de foto ligt vaak ergens anders.
 
 ## Tekening over de kaart
 

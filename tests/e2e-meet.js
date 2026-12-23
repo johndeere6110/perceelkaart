@@ -52,6 +52,13 @@ const Q = { key: "v", gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G), b
   ok(!(await p.$(".abl.meet")), "ander tabblad: meting van de kaart");
   await p.click("#tabTrek"); await p.click("#trekTik"); await p.waitForTimeout(200); await p.touchscreen.tap(X + 40, Y); await p.waitForTimeout(400);
   ok(!(await p.$(".abl.meet")) && !!(await p.$(".abl.vrijp")), "Zelf lijn maken werkt gewoon door");
+  // Met de muis: links = punt 1, rechts = punt 2, ook als het andere punt dichterbij ligt
+  await p.click("#trekMeet"); await p.click("#meetWis").catch(() => {}); await p.waitForTimeout(200);
+  await p.mouse.click(X + px(12), Y, { button: "right" }); await p.waitForTimeout(400);
+  ok((await p.$$eval(".abl.meet", m => m.map(e => e.textContent).join())) === "2" && await p.isVisible("#meetWis"), "rechtermuisknop zet punt 2, ook als eerste");
+  await p.mouse.click(X, Y); await p.waitForTimeout(400); ok(rond(await getal(), 12), "linkermuisknop zet punt 1: 12 m");
+  await p.mouse.click(X + px(7), Y); await p.waitForTimeout(400); ok(rond(await getal(), 5), "links dicht bij punt 2 verplaatst toch punt 1: 5 m");
+  await p.mouse.click(X + px(2), Y, { button: "right" }); await p.waitForTimeout(400); ok(rond(await getal(), 5), "rechts verplaatst punt 2: 5 m aan de andere kant");
   await browser.close();
   console.log(fails ? fails + " FOUT" : "alles goed");
 })();

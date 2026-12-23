@@ -129,7 +129,10 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #paneelTrek .knoppen[hidden], #fotoSoortBox[hidden] { display: none; }
 #paneelTrek .keus .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #trekLijst .pas, #trekLijst .oz { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 17px; margin-left: 0; }
-#trekLijst .pas[aria-pressed="true"], #trekLijst .oz[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#trekLijst .bandk { flex: none; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+#trekLijst .bandk svg { opacity: .45; }
+#trekLijst .bandk[aria-pressed="true"] svg { opacity: 1; }
+#trekLijst .pas[aria-pressed="true"], #trekLijst .oz[aria-pressed="true"], #trekLijst .bandk[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #trekLijst li.bewerk { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 #paneelTrek .knoppen .btn { flex: 1 1 auto; }
 #trekLijst li { grid-template-columns: 1fr; }
@@ -4287,7 +4290,7 @@ function start() {
       if (!beeld.namen && l.id !== trekEdit) { // ver uitgezoomd: alleen een streepje per lijn
         trekPoly[l.id] = L.polyline((l.pts ? l.pts : [l.a, l.b]).map(p => [p[1], p[0]]), { color: l.pts ? "#e8590c" : "#1f6feb", weight: 4, interactive: false }); trekLaag.addLayer(trekPoly[l.id]); return;
       }
-      if (bandM() && (!bandAlleen || bandAlleen === l.id)) bandErbij(l.pts || [l.a, l.b], l.id, lijnGeoms(l));
+      if (bandM() && !l.geenBand && (!bandAlleen || bandAlleen === l.id)) bandErbij(l.pts || [l.a, l.b], l.id, lijnGeoms(l));
       if (l.pts) { // bocht: precies de punten, geen doorgetrokken stuk
         const kn = knelStukken(l.pts); // te krap voor de machines: rood eronder, met de straal erbij
         kn.stukken.forEach(st => trekLaag.addLayer(L.polyline(st.map(p => [p[1], p[0]]), { color: "#e03131", weight: 12, opacity: .55, interactive: false })));
@@ -4389,7 +4392,7 @@ function start() {
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
-      " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
+      " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij." : "");
@@ -4426,12 +4429,12 @@ function start() {
       vk.append(iv, inp(l.naam, "Lijnnaam", v => { l.naam = v; }, TRIM_LIJN));
       const m = el("div", "meta", l.pts ? "bocht · " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m (" + l.pts.length + " punten)" + krapTxt(l.pts)
         : "koers " + k.koers.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + "° · " + Math.round(k.afstand).toLocaleString("nl-NL") + " m");
-      if (bandM()) { const ka = kantAfstand(l.pts || [l.a, l.b], bandM(), lijnGeoms(l)); if (ka) m.textContent += " · " + bandTekst(ka, true); }
+      if (bandM() && !l.geenBand) { const ka = kantAfstand(l.pts || [l.a, l.b], bandM(), lijnGeoms(l)); if (ka) m.textContent += " · " + bandTekst(ka, true); }
       if (l.offset && l.offset.m) m.textContent += " · offset " + nlGetal(l.offset.m) + " m" + (l.offset.kant ? " " + l.offset.kant : "") + (l.offset.van ? " van " + l.offset.van : "");
       const go = el("div", "trekonder"), naar = el("button", "naarlijn"); naar.type = "button"; naar.title = "Toon deze lijn op de kaart"; naar.append(m); go.append(naar);
       naar.addEventListener("click", () => { zoomLijnen([l]); window.scrollTo(0, 0); });
       const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Lijn weghalen");
-      x.addEventListener("click", () => { trek.lijnen = trek.lijnen.filter(y => y !== l); bewaarTrek(); trekPaneel(); trekTeken(); });
+      x.addEventListener("click", () => { trek.lijnen = trek.lijnen.filter(y => y !== l); if (trek.lijnen.length && trek.lijnen.every(y => y.geenBand)) bandAlle(false); bewaarTrek(); trekPaneel(); trekTeken(); });
       const pas = el("button", "pas", trekEdit === l.id ? "✓" : "✎");
       pas.type = "button"; pas.setAttribute("aria-label", trekEdit === l.id ? "Klaar met aanpassen" : "Lijn aanpassen"); pas.setAttribute("aria-pressed", trekEdit === l.id);
       pas.addEventListener("click", () => {
@@ -4450,7 +4453,7 @@ function start() {
       if (trekEdit === l.id) li.className = "bewerk";
       const oz = el("button", "oz", "⇆"); oz.type = "button"; oz.title = "Offset: lijn opzij verschuiven"; oz.setAttribute("aria-label", "Lijn opzij verschuiven"); oz.setAttribute("aria-pressed", trekOpzij === l.id);
       oz.addEventListener("click", () => { trekOpzij = trekOpzij === l.id ? null : l.id; trekPaneel(); if (trekOpzij) setTimeout(() => { const i = $("trekOpzijM"); if (i) i.focus(); }, 0); });
-      go.append(oz, pas, x); li.append(vk, go);
+      go.append(bandKnop(l), oz, pas, x); li.append(vk, go);
       if (l.pts) { const kn = knelStukken(l.pts); if (kn.stukken.length) {
         const kb = el("button", "btn knelknop", "Toon waar het knelt"); kb.type = "button";
         kb.addEventListener("click", () => {
@@ -4677,11 +4680,26 @@ function start() {
       box.appendChild(k);
     });
     const u = el("button", "btn klein", "Band op de kaart"); u.type = "button"; u.setAttribute("aria-pressed", !!trek.bandAan);
-    u.addEventListener("click", () => zetBand(trek.breedte, !trek.bandAan)); box.appendChild(u);
+    u.addEventListener("click", () => zetBand(trek.breedte, !trek.bandAan)); u.title = "Band bij alle lijnen aan of uit"; box.appendChild(u);
     const open = pasAan, a = el("button", "btn klein", open ? "Klaar met aanpassen" : "✎ Knoppen aanpassen"); a.type = "button"; a.id = "trekMachPas"; a.setAttribute("aria-expanded", open);
     a.addEventListener("click", () => { $("trekMachBox").hidden = open; bandKnoppen(); $("trekMachPas").focus(); }); box.appendChild(a);
   }
-  function zetBand(breedte, aan) { trek.breedte = breedte; trek.bandAan = aan; bewaarTrek(); trekPaneel(); trekTeken(); }
+  function zetBand(breedte, aan) { trek.breedte = breedte; if (aan !== !!trek.bandAan) bandAlle(aan); bewaarTrek(); trekPaneel(); trekTeken(); }
+  // Band per lijn: l.geenBand = bij deze lijn niet. Gaat de band aan of uit voor alles, dan vervallen die keuzes.
+  function bandAlle(aan) { trek.bandAan = aan; trek.lijnen.forEach(l => delete l.geenBand); }
+  // Knopje bij de lijn: band aan/uit voor alleen die lijn. Stond de band helemaal uit, dan komt hij alleen bij deze lijn.
+  function bandKnop(l) {
+    const aan = !!trek.bandAan && !l.geenBand, k = el("button", "bandk"); k.type = "button"; k.title = "Band op de kaart bij deze lijn";
+    k.setAttribute("aria-label", "Band bij deze lijn"); k.setAttribute("aria-pressed", aan);
+    k.innerHTML = '<svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="5" y="1" width="14" height="18" fill="#3bc9db" stroke="#0b7285"/><path d="M12 1v18" stroke="#1f6feb" stroke-width="2.5"/></svg>';
+    k.addEventListener("click", () => {
+      if (!trek.bandAan) { trek.bandAan = true; trek.lijnen.forEach(y => { if (y === l) delete y.geenBand; else y.geenBand = true; }); }
+      else if (aan) { l.geenBand = true; if (trek.lijnen.every(y => y.geenBand)) bandAlle(false); }
+      else delete l.geenBand;
+      bewaarTrek(); trekPaneel(); trekTeken();
+    });
+    return k;
+  }
   // Uitleg in- en uitklappen; onthouden (kaartTrekUitleg, standaard dicht)
   $("trekUitlegBox").open = !!store.get("kaartTrekUitleg", false);
   $("trekUitlegBox").addEventListener("toggle", () => store.set("kaartTrekUitleg", $("trekUitlegBox").open));

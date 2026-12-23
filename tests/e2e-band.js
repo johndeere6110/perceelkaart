@@ -52,6 +52,24 @@ const gekozen = p => p.evaluate(() => (JSON.parse(localStorage.getItem("kaartTri
   let b2 = await breedte(); ok(Math.abs(b2.w[0] - 2 * b.w[0]) < 0.05, "inzoomen: band twee keer zo dik (" + b2.w[0].toFixed(1) + " px)");
   await p.click(".leaflet-control-zoom-out"); await p.waitForTimeout(800);
   await p.screenshot({ path: path.join(__dirname, "uit", "band.png") });
+  // Band per lijn: blauw knopje in de lijst
+  const banden = async () => (await p.$$("path[stroke='#3bc9db']")).length;
+  const bk = n => p.click("#trekLijst li:nth-child(" + n + ") .bandk").then(() => p.waitForTimeout(250));
+  const bkAan = async () => (await p.$$eval("#trekLijst .bandk", k => k.map(x => x.getAttribute("aria-pressed") === "true" ? 1 : 0))).join("");
+  const hoofd = () => p.getAttribute("#trekBandKies .btn:has-text('Band op de kaart')", "aria-pressed");
+  ok(await bkAan() === "1111", "band aan: knopje bij alle lijnen aan");
+  await bk(2);
+  ok(await bkAan() === "1011" && await banden() === 3 && !/werkbreedte/.test(await p.textContent("#trekLijst li:nth-child(2) .meta")) && !(await p.$(".bandt.over")), "lijn 2 uit: 3 banden, zijn label en afstand weg");
+  await p.screenshot({ path: path.join(__dirname, "uit", "band-perlijn.png"), fullPage: true });
+  await p.click("#trekBandKies .btn:has-text('Spuit')"); await p.click("#trekBandKies .btn:has-text('Zaaier')"); await p.waitForTimeout(250);
+  ok(await bkAan() === "1011", "andere machine: keuze per lijn blijft");
+  await bk(1); await bk(3); await bk(4);
+  ok(await bkAan() === "0000" && await hoofd() === "false" && await banden() === 0, "laatste uit: Band op de kaart ook uit");
+  await bk(3);
+  ok(await bkAan() === "0010" && await hoofd() === "true" && await banden() === 1, "band stond uit, tik bij lijn 3: alleen daar een band");
+  ok(JSON.parse(await p.evaluate(() => localStorage.getItem("kaartTrekLijnen"))).map(l => l.geenBand ? 0 : 1).join("") === "0010", "bewaard bij de lijn");
+  await p.click("#trekBandKies .btn:has-text('Band op de kaart')"); await p.click("#trekBandKies .btn:has-text('Band op de kaart')"); await p.waitForTimeout(250);
+  ok(await bkAan() === "1111" && await banden() === 4, "Band op de kaart uit en aan: weer bij alle lijnen");
   // slepen met ✎: band gaat mee
   await p.click("#trekLijst li:nth-child(1) button[aria-label='Lijn aanpassen']"); await p.waitForTimeout(300);
   ok((await p.$$("path[stroke='#3bc9db']")).length === 1 && (await p.$$(".bandt")).length === 1, "bij ✎ alleen de band van die lijn");

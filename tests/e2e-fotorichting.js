@@ -127,7 +127,7 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
   await tikP(15, 160 + 85 ** 2 / 800 + 0.9); await tikP(180, 160 + 80 ** 2 / 800 + 0.9); await klaar(); const sloot = (await lst()).pop(), hs = await p.textContent("#trekHint"); console.log("   sloot: " + hs);
   const sp = pxy(sloot), sMis = Math.max(...sp.map(([x, y]) => Math.abs(Math.abs(y - 160 - (x - 100) ** 2 / 800) - 1))), sLang = sp.length ? Math.abs(sp[sp.length - 1][0] - sp[0][0]) : 0;
   ok(/^Bocht /.test(sloot.naam) && Math.abs(sLang - 165) < 3 && sMis < 0.4 && /niet te zien en is vloeiend overbrugd/.test(hs), "flauwe sloot met een struik erover: " + sLang.toFixed(0) + " m, hoogstens " + sMis.toFixed(2) + " m van de slootkant, gat gemeld");
-  // Lijstje: alleen Rechte lijn en Bocht (punten zetten gaat met Zelf tikken)
+  // Lijstje: alleen Rechte lijn en Bocht (punten zetten gaat met Zelf lijn maken)
   ok((await p.$$eval("#fotoSoort option", o => o.map(e => e.textContent).join("|"))) === "Rechte lijn|Bocht", "lijstje: Rechte lijn en Bocht");
   // Rechte naad met Zoek bocht: gewoon een AB-lijn
   await tikP(-50, 69.8); await tikP(-10, 69.8); await klaar(); const rn = (await lst()).pop(), hr = await p.textContent("#trekHint"); console.log("   rechte naad: " + hr);

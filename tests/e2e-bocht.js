@@ -23,13 +23,14 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]])];
   await p.goto("https://app/index.html"); await p.waitForTimeout(1500);
   // Zonder Expert: geen tabblad AB-lijnen en geen knop bij het bedrijf
   ok(await p.isHidden("#tabTrek") && (await p.$$("#namenBox .btn:has-text('AB-lijnen exporteren')")).length === 0, "zonder Expert: geen tabblad AB-lijnen, geen knop bij het bedrijf");
-  // Instellingen -> Expert aan -> tabblad AB-lijnen -> Rand volgen
+  // Instellingen -> Expert aan -> tabblad AB-lijnen -> Perceelgrens met bochten
   await p.click("#bInst"); await p.waitForTimeout(200);
   await p.click("#bExpert"); await p.waitForTimeout(200);
   ok(await p.getAttribute("#bExpert", "aria-pressed") === "true" && await p.isVisible("#tabTrek"), "Expert aan: tabblad AB-lijnen zichtbaar");
   await p.click("#bInst"); await p.click("#tabTrek"); await p.waitForTimeout(200);
   await p.click("#trekBocht"); await p.waitForTimeout(200);
-  ok(await p.isVisible("#paneelTrek") && await p.isVisible("#trekBocht") && await p.getAttribute("#trekBocht", "aria-pressed") === "true" && await p.getAttribute("#tabTrek", "aria-selected") === "true", "tabblad AB-lijnen open, Rand volgen aan");
+  ok(await p.isVisible("#paneelTrek") && await p.isVisible("#trekBocht") && await p.getAttribute("#trekBocht", "aria-pressed") === "true" && await p.getAttribute("#tabTrek", "aria-selected") === "true", "tabblad AB-lijnen open, Perceelgrens met bochten aan");
+  await p.click("#trekBocht"); ok(await p.textContent("#trekBocht") === "Perceelgrens met bochten", "knop heet Perceelgrens met bochten"); await p.click("#trekBocht");
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150);
   const r = (await p.$$eval("#map path", a => a.map(e => e.getBoundingClientRect()).filter(r => r.width > 50 && r.height > 20).map(r => [r.x, r.y, r.width, r.height])))[0];
   const scherm = (x, y) => [r[0] + r[2] * x / 300, r[1] + r[3] * (1 - y / 60)];

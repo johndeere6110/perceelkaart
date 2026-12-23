@@ -5,7 +5,7 @@ const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, ".
 let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
 const lon0 = 5.2, lat0 = 52.68, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110574;
 const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky], xy = c => [(c[0] - lon0) * kx, (c[1] - lat0) * ky];
-// recht 100 m naar het oosten, boog r=80 (90° linksom), 60 m recht naar het noorden; om de 2 m een punt (zoals Rand volgen)
+// recht 100 m naar het oosten, boog r=80 (90° linksom), 60 m recht naar het noorden; om de 2 m een punt (zoals Perceelgrens met bochten)
 const M = [];
 for (let x = 0; x < 100; x += 2) M.push([x, 0]);
 for (let t = 0; t < 90; t += 1.5) { const a = (t - 90) * Math.PI / 180; M.push([100 + 80 * Math.cos(a), 80 + 80 * Math.sin(a)]); }

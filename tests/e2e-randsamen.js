@@ -1,4 +1,4 @@
-// Rand volgen over twee percelen die tegen elkaar liggen (één veld, in tweeën opgegeven); los perceel (sloot ertussen) weigeren
+// Perceelgrens met bochten over twee percelen die tegen elkaar liggen (één veld, in tweeën opgegeven); los perceel (sloot ertussen) weigeren
 const { chromium } = require("playwright");
 require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true });
 const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");

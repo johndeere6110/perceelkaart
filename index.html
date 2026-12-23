@@ -510,7 +510,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <div class="advice vrij trek">
       <div class="vrow"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <div class="vrow"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
-      <div class="knoppen"><button type="button" class="btn" id="trekKant" aria-pressed="false">Kanten aantikken</button><button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf tikken</button><button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button><button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Rand volgen (bocht)</button><button type="button" class="btn" id="trekBochtOm" hidden>Andere kant om</button><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
+      <div class="knoppen"><button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aantikken</button><button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf tikken</button><button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button><button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Rand volgen (bocht)</button><button type="button" class="btn" id="trekBochtOm" hidden>Andere kant om</button><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
       <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
       <div class="machbox" id="valtraKies" hidden>
         <div class="lbl2" id="valtraKop"></div>
@@ -638,7 +638,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 240</div>
+  <div class="voet" id="voetVersie">versie 241</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4301,7 +4301,7 @@ function start() {
     ["klant", "bedrijf"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
     bandKnoppen();
     const n = trekObjs().length;
-    $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met kanten" : "Kanten aantikken";
+    $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met perceelgrens" : "Perceelgrens aantikken";
     $("trekFoto").setAttribute("aria-pressed", trekModus === "foto"); $("trekFoto").textContent = trekModus === "foto" ? "Klaar met de foto" : "Richting van de foto";
     const tikt = trekModus === "ab" || trekModus === "vrijbocht";
     $("trekTik").setAttribute("aria-pressed", tikt); $("trekTik").textContent = tikt ? "Klaar met tikken" : "Zelf tikken";
@@ -4320,7 +4320,7 @@ function start() {
     $("trekVbKlaar").disabled = vbPunten.length < 3; $("trekVbKlaar").textContent = "Bocht klaar" + (vbPunten.length ? " (" + vbPunten.length + " punten)" : "");
     $("trekVbTerug").disabled = $("trekVbWis").disabled = !vbPunten.length;
     // Uitleg bij de knoppen, en waarom de klant "perceelkaart" heet als er geen bedrijf op de kaart staat
-    $("trekUitleg").innerHTML = (n ? "<b>Kanten aantikken</b>: tik bij een kant van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
+    $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aantikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten ? "<b>Zelf tikken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf tikken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf tikken." : "") +
@@ -4787,14 +4787,14 @@ function start() {
     trekErbij(kort[0], kort[kort.length - 1], veld, null, kort);
     const l = trek.lijnen[trek.lijnen.length - 1]; bochtAlt = { id: l.id, pts: lang };
     bewaarTrek(); trekPaneel(); trekTeken();
-    trekSay(l.naam + " in " + l.veld + ": " + Math.round(padLengte(kort)).toLocaleString("nl-NL") + " m langs de rand" + (samen ? " van " + st.o.naam + " en " + rp.o.naam + " samen" : "") + ". Verkeerde kant? Tik Andere kant om. Of tik een volgend beginpunt." + (samen ? " Altijd als één stuk (ook Rand en Kanten aantikken)? Koppel ze bij Percelen met Percelen koppelen." : ""));
+    trekSay(l.naam + " in " + l.veld + ": " + Math.round(padLengte(kort)).toLocaleString("nl-NL") + " m langs de rand" + (samen ? " van " + st.o.naam + " en " + rp.o.naam + " samen" : "") + ". Verkeerde kant? Tik Andere kant om. Of tik een volgend beginpunt." + (samen ? " Altijd als één stuk (ook Rand en Perceelgrens aantikken)? Koppel ze bij Percelen met Percelen koppelen." : ""));
   }
   function trekTik(ll) {
     if (trekEdit) { trekSay("Sleep de punten van de lijn; tik Klaar met aanpassen als hij goed ligt."); return; }
     if (trekModus === "bocht") { bochtTik(ll); return; }
     if (trekModus === "vrijbocht") { vbTik(ll); return; }
     if (trekModus === "foto") { fotoTik(ll); return; }
-    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (kanten aantikken, zelf tikken, richting van de foto" + (expBochten ? " of rand volgen" : "") + ")."); return; }
+    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aantikken, zelf tikken, richting van de foto" + (expBochten ? " of rand volgen" : "") + ")."); return; }
     const c = [ll.lng, ll.lat];
     if (trekModus === "kant") {
       // Zoals AB-kant kiezen bij Percelen: de dichtstbijzijnde rand (binnen 30 px), dan de rechte kant daar
@@ -4813,7 +4813,7 @@ function start() {
       }
       bewaarTrek(); trekPaneel(); trekTeken();
       const k = Perceel.koers(rand[0], rand[1]).koers;
-      trekSay((nieuw ? "Lijn op deze kant van " : "Eruit gehaald: deze kant van ") + best.o.naam + " (koers " + k.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "°). Tik een volgende kant, of Klaar met kanten.");
+      trekSay((nieuw ? "Lijn op deze kant van " : "Eruit gehaald: deze kant van ") + best.o.naam + " (koers " + k.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "°). Tik een volgende kant, of Klaar met perceelgrens.");
       return;
     }
     if (!trekA) { trekA = c; trekSay("A staat. Tik nu B."); trekTeken(); return; }
@@ -5670,7 +5670,7 @@ function start() {
   });
   ["klant", "bedrijf"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; bewaarTrek(); }));
   const zetTrekModus = m => { const opgeslagen = trekModus === "vrijbocht" ? vbOpslaan() : ""; trekModus = !m || trekModus === m ? "" : m; trekA = null; fotoAlt = null; bochtStart = null; vbPunten = []; vbRecht = []; if (trekModus) trekEdit = null; $("map").classList.toggle("oever", !!trekModus); trekPaneel(); trekTeken(); if (trekModus) window.scrollTo(0, 0); if (opgeslagen) setTimeout(() => trekSay(opgeslagen + " " + $("trekHint").textContent), 0); };
-  $("trekKant").addEventListener("click", () => { zetTrekModus("kant"); trekSay(trekModus ? "Tik bij een kant van een perceel: daar komt een lijn op. Nog eens tikken haalt hem weg." : "Klaar met kanten."); });
+  $("trekKant").addEventListener("click", () => { zetTrekModus("kant"); trekSay(trekModus ? "Tik bij een kant van een perceel: daar komt een lijn op. Nog eens tikken haalt hem weg." : "Klaar met perceelgrens."); });
   $("trekFoto").addEventListener("click", () => { fotoAB = null; zetTrekModus("foto"); if (trekModus) fotoHint(); else trekSay("Klaar met de foto."); });
   $("fotoSoort").addEventListener("change", e => kiesFotoSoort(e.target.value));
   $("trekBocht").addEventListener("click", () => { zetTrekModus("bocht"); trekSay(trekModus ? "Tik een beginpunt op de rand van een perceel, dan het eindpunt." : "Klaar met bochten."); });

@@ -521,7 +521,6 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
-      <div id="trekBreedteTxt" style="margin-top:10px"></div>
       <div class="knoppen bandkies" id="trekBandKies"></div>
       <div class="machbox" id="trekMachBox" hidden>
         <div class="meta">Zet hier je eigen machines neer: naam en breedte komen op de knoppen hierboven. Rondes is voor de bochtcontrole: hoe vaak je naar de binnenkant van een bocht rijdt (de lijn zelf is de eerste; de buitenkant gaat altijd). Bij elke bocht zie je dan of de machine past (✓) of dat het te krap is (✗).</div>
@@ -638,7 +637,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 236</div>
+  <div class="voet" id="voetVersie">versie 237</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4592,7 +4591,6 @@ function start() {
   function isGekozen(m) { const b = getal(trek.breedte); return b > 0 && m.breedte > 0 && nlGetal(b) === nlGetal(m.breedte); } // nlGetal: trek.breedte is afgerond bewaard
   function bandKnoppen() {
     const box = $("trekBandKies"); box.innerHTML = ""; const b = getal(trek.breedte), pasAan = !$("trekMachBox").hidden;
-    $("trekBreedteTxt").textContent = b > 0 ? "Werkbreedte: " + nlGetal(b) + " m" : "Werkbreedte: geen machine gekozen (telt als 3 m)";
     const keuze = machines.filter(m => m.breedte > 0);
     if (b > 0 && !pasAan && !keuze.some(isGekozen)) keuze.push({ naam: " ", breedte: b });
     keuze.forEach(m => {

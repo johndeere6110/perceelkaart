@@ -30,7 +30,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   ok(await p.isVisible("#paneelTrek") && /AB-lijnen voor de trekker/.test(await p.textContent("#paneelTrek h2")), "AB-lijnen exporteren open via de knop bij het bedrijf");
   ok(await p.inputValue("#trek_klant") === "Jan Testboer" && await p.inputValue("#trek_bedrijf") === "Testdorp", "klant = bedrijf op de kaart, bedrijf = plaats van de boerderij, ook met oude lijst en oude 'perceelkaart' (" + await p.inputValue("#trek_klant") + " / " + await p.inputValue("#trek_bedrijf") + ")");
   await p.click("#trekLijst li .x"); await p.waitForTimeout(150); // oude lijn weg
-  ok(!(await p.$("#trekAlle")) && await p.isVisible("#trekKant"), "geen knop voor alle randen tegelijk, wel Kanten aantikken");
+  ok(!(await p.$("#trekAlle")) && await p.textContent("#trekKant") === "Perceelgrens aantikken", "geen knop voor alle randen tegelijk, wel Perceelgrens aantikken");
   // Twee lijnen op de rand klaarzetten (langste rechte kant, 15 m van de hoeken af)
   const randLijnen = SEL.map((q, i) => { const r = Perceel.sporen(q.geometry, 3, {}).rand; return { id: "r" + i, veld: "perceel " + (i + 1), naam: "AB-kant", a: r[0], b: r[1] }; });
   await p.evaluate(l => localStorage.setItem("kaartTrekLijnen", JSON.stringify(l)), randLijnen); await p.reload(); await p.waitForTimeout(1200); await openTrek();
@@ -51,7 +51,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   ok((await rijen()).length === 3 && /^perceel 2\/AB 1/.test((await rijen())[2]), "getikte lijn: veld perceel 2, naam AB 1 (" + (await rijen())[2] + ")");
   await p.click("#trekTik");
   ok(!(await p.$("#trekVrij")), "knop Lijn uit AB-lijn meten is weg");
-  // Kanten aantikken: linkerkant en bovenkant van perceel 1 (onder op de kaart), en de linkerkant nog eens = eruit
+  // Perceelgrens aantikken: linkerkant en bovenkant van perceel 1 (onder op de kaart), en de linkerkant nog eens = eruit
   await p.click("#trekKant"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
   const vlakken = await p.$$eval("#map path", a => a.map(e => e.getBoundingClientRect()).filter(r => r.width > 50 && r.height > 20).map(r => [r.x, r.y, r.width, r.height]));
   const p1 = vlakken.sort((a, b) => b[1] - a[1])[0];

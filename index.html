@@ -521,7 +521,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
-      <div class="vrow"><label for="trek_breedte">Werkbreedte</label><input id="trek_breedte" class="num" type="text" inputmode="decimal" autocomplete="off" placeholder="m (leeg = 3)"><span></span></div>
+      <div id="trekBreedteTxt" style="margin-top:10px"></div>
       <div class="knoppen bandkies" id="trekBandKies"></div>
       <div class="machbox" id="trekMachBox" hidden>
         <div class="meta">Zet hier je eigen machines neer: naam en breedte komen op de knoppen hierboven. Rondes is voor de bochtcontrole: hoe vaak je naar de binnenkant van een bocht rijdt (de lijn zelf is de eerste; de buitenkant gaat altijd). Bij elke bocht zie je dan of de machine past (✓) of dat het te krap is (✗).</div>
@@ -638,7 +638,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 235</div>
+  <div class="voet" id="voetVersie">versie 236</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4282,7 +4282,7 @@ function start() {
     if (!wie && !trek.bedrijfZelf) trek.bedrijf = "";
     if (!trek.klant) trek.klant = "perceelkaart";
     if (!trek.bedrijf) trek.bedrijf = "perceelkaart";
-    ["klant", "bedrijf", "breedte"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
+    ["klant", "bedrijf"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
     bandKnoppen();
     const n = trekObjs().length;
     $("trekAlle").hidden = !n; $("trekAlle").textContent = n === 1 ? "Lijn op de rand van het perceel" : "Lijn op de rand van alle " + n + " percelen" + (naamActief ? " van " + naamActief : "");
@@ -4312,7 +4312,7 @@ function start() {
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf tikken." : "") +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
-      " <b>Werkbreedte</b>: vul hem in of kies een machine (geldt ook voor de export en de bochtcontrole). Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
+      " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij." : "");
@@ -4446,7 +4446,7 @@ function start() {
   }
   function krapsteStraal(pts) { let min = Infinity; straalProfiel(pts).forEach(x => { if (x.R < min) min = x.R; }); return min; }
   // Waar knelt de bocht: stukken met een kleinere straal dan de strengste machine nodig heeft ((rondes − 1)·b + b/2);
-  // zonder machines: één gang naar binnen met het vakje Breedte (1,5·b)
+  // zonder machines: één gang naar binnen met de werkbreedte (1,5·b)
   function knelGrens() {
     const ms = machines.filter(m => m.breedte > 0 && m.rondes >= 1);
     return ms.length ? Math.max(...ms.map(m => (m.rondes - 1) * m.breedte + m.breedte / 2)) : 1.5 * breedteM();
@@ -4476,11 +4476,15 @@ function start() {
       const r = el("div", "machrij");
       const veld = (w, lbl, set, num) => { const inp = el("input", num ? "num" : ""); inp.type = "text"; inp.autocomplete = "off"; inp.value = w; inp.setAttribute("aria-label", lbl); if (num) inp.inputMode = "decimal"; else inp.maxLength = 20; inp.addEventListener("input", () => { set(inp.value); store.set("kaartMachines", machines); trekPaneel(); trekTeken(); }); return inp; };
       const x = el("button", "pas", "×"); x.type = "button"; x.setAttribute("aria-label", "Machine weghalen");
-      x.addEventListener("click", () => { machines.splice(i, 1); store.set("kaartMachines", machines); machTeken(); trekPaneel(); trekTeken(); });
+      x.addEventListener("click", () => {
+        const weg = isGekozen(m); machines.splice(i, 1); store.set("kaartMachines", machines); machTeken();
+        if (weg && !machines.some(isGekozen)) { zetBand("", false); return; } // de gekozen machine is weg: niks meer gekozen
+        trekPaneel(); trekTeken();
+      });
       // Is dit de gekozen machine, dan gaat de werkbreedte mee (bij focus onthouden: tijdens het typen is het vakje even leeg)
       let gekozen = false;
       const br = veld(m.breedte > 0 ? nlGetal(m.breedte) : "", "Breedte in m", v => { m.breedte = getal(v); if (gekozen && m.breedte > 0) { trek.breedte = nlGetal(m.breedte); bewaarTrek(); } }, true);
-      br.addEventListener("focus", () => { gekozen = m.breedte > 0 && getal(trek.breedte) === m.breedte; });
+      br.addEventListener("focus", () => { gekozen = isGekozen(m); });
       r.append(veld(m.naam, "Naam machine", v => { m.naam = v; }), br, veld(m.rondes > 0 ? String(m.rondes) : "", "Rondes naar binnen", v => { const g = getal(v); m.rondes = g == null ? null : Math.round(g); }, true), x);
       box.appendChild(r);
     });
@@ -4583,17 +4587,22 @@ function start() {
     if (ka && ka.pt) extra.push(L.marker([ka.pt[1], ka.pt[0]], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<div class="bandt' + (bandOver(ka) ? " over" : "") + '">' + bandTekst(ka) + "</div>", iconSize: [0, 0] }) }));
     extra.forEach(x => trekLaag.addLayer(x));
   }
-  // Snelkeuze: de machines uit de bochtcontrole (zet de werkbreedte en de band aan), en Band op de kaart aan/uit
+  // Werkbreedte kiezen: de machines uit de bochtcontrole (tik = breedte en band aan, nog eens = allebei uit), en Band op de kaart aan/uit.
+  // Een breedte die bij geen machine hoort (zelf getypt in het vakje van voor versie 236) krijgt een eigen knop, zodat je hem ziet en uit kunt zetten.
+  function isGekozen(m) { const b = getal(trek.breedte); return b > 0 && m.breedte > 0 && nlGetal(b) === nlGetal(m.breedte); } // nlGetal: trek.breedte is afgerond bewaard
   function bandKnoppen() {
-    const box = $("trekBandKies"); box.innerHTML = ""; const b = getal(trek.breedte);
-    machines.filter(m => m.breedte > 0).forEach(m => {
-      const k = el("button", "btn klein", (m.naam || "machine").trim() + " " + nlGetal(m.breedte) + " m"); k.type = "button"; k.setAttribute("aria-pressed", b === m.breedte);
-      k.addEventListener("click", () => zetBand(nlGetal(m.breedte), true));
+    const box = $("trekBandKies"); box.innerHTML = ""; const b = getal(trek.breedte), pasAan = !$("trekMachBox").hidden;
+    $("trekBreedteTxt").textContent = b > 0 ? "Werkbreedte: " + nlGetal(b) + " m" : "Werkbreedte: geen machine gekozen (telt als 3 m)";
+    const keuze = machines.filter(m => m.breedte > 0);
+    if (b > 0 && !pasAan && !keuze.some(isGekozen)) keuze.push({ naam: " ", breedte: b });
+    keuze.forEach(m => {
+      const k = el("button", "btn klein", ((m.naam || "machine").trim() + " " + nlGetal(m.breedte) + " m").trim()); k.type = "button"; k.setAttribute("aria-pressed", isGekozen(m));
+      k.addEventListener("click", () => isGekozen(m) ? zetBand("", false) : zetBand(nlGetal(m.breedte), true));
       box.appendChild(k);
     });
     const u = el("button", "btn klein", "Band op de kaart"); u.type = "button"; u.setAttribute("aria-pressed", !!trek.bandAan);
     u.addEventListener("click", () => zetBand(trek.breedte, !trek.bandAan)); box.appendChild(u);
-    const open = !$("trekMachBox").hidden, a = el("button", "btn klein", open ? "Klaar met aanpassen" : "✎ Knoppen aanpassen"); a.type = "button"; a.id = "trekMachPas"; a.setAttribute("aria-expanded", open);
+    const open = pasAan, a = el("button", "btn klein", open ? "Klaar met aanpassen" : "✎ Knoppen aanpassen"); a.type = "button"; a.id = "trekMachPas"; a.setAttribute("aria-expanded", open);
     a.addEventListener("click", () => { $("trekMachBox").hidden = open; bandKnoppen(); $("trekMachPas").focus(); }); box.appendChild(a);
   }
   function zetBand(breedte, aan) { trek.breedte = breedte; trek.bandAan = aan; bewaarTrek(); trekPaneel(); trekTeken(); }
@@ -5402,7 +5411,7 @@ function start() {
     const klant = trimbleTxt(trek.klant, TRIM_NAAM), bedrijf = trimbleTxt(trek.bedrijf, TRIM_NAAM), br = parse(trek.breedte) || 3;
     let ingekort = [trek.klant, trek.bedrijf].filter(t => String(t || "").trim().length > TRIM_NAAM).length;
     if (!klant || !bedrijf) { trekSay("Vul klant en bedrijf in.", true); return null; }
-    if (!(br > 0 && br <= 99)) { trekSay("Werkbreedte klopt niet (meter), of laat hem leeg.", true); return null; }
+    if (!(br > 0 && br <= 99)) { trekSay("De werkbreedte klopt niet (hoogstens 99 m): pas de machine aan of zet hem uit.", true); return null; }
     const per = new Map();
     for (const l of trek.lijnen) {
       const veld = trimbleTxt(l.veld, TRIM_NAAM);
@@ -5646,7 +5655,7 @@ function start() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
-  ["klant", "bedrijf", "breedte"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; if (k !== "breedte") { trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; } bewaarTrek(); if (k === "breedte") { trekPaneel(); trekTeken(); } }));
+  ["klant", "bedrijf"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; bewaarTrek(); }));
   $("trekAlle").addEventListener("click", () => {
     let erbij = 0, geen = 0;
     trekObjs().forEach(o => { const ab = abKantVan(o); if (!ab) { geen++; return; } if (trekErbij(ab[0], ab[1], o.naam, "AB-kant")) erbij++; });

@@ -53,7 +53,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]])];
   ok(/dichter bij de rand/.test(await p.textContent("#trekHint")), "midden in het perceel: melding");
   // Zelf een bocht tikken: 4 punten in een boog door het perceel
   await p.click("#trekBocht"); await p.click("#trekTik"); await p.waitForTimeout(100);
-  ok(await p.isVisible("#trekSoortBox"), "Zelf tikken: keuze Recht / Bocht zichtbaar");
+  ok(await p.isVisible("#trekSoortBox"), "Zelf lijn maken: keuze Recht / Bocht zichtbaar");
   await p.click("#trekSoortBocht"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150);
   const boog = [[40, 10], [110, 45], [190, 45], [260, 10]];
   for (let i = 0; i < 2; i++) { await p.mouse.click(...scherm(...boog[i])); await p.waitForTimeout(120); }
@@ -104,14 +104,14 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]])];
   ok(!/koers 90,0/.test(await rij()), "B gesleept: koers veranderd");
   await p.click("#trekEditKlaar");
   ok(!(await p.isDisabled("#trekLijst li:first-child .pas")), "bocht langs de rand: ✎ kan nu ook (wordt omgezet naar punten)");
-  // Klaar met tikken / Terug slaan de getikte bocht op (zonder Bocht klaar)
+  // Klaar met lijn maken / Terug slaan de getikte bocht op (zonder Bocht klaar)
   const aantal = async () => (await p.$$("#trekLijst li")).length;
   const tikBocht = async pts => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(60); for (const q of pts) { await p.mouse.click(...scherm(...q)); await p.waitForTimeout(70); } };
   let n0 = await aantal();
   await p.click("#trekTik"); if (await p.getAttribute("#trekSoortBocht", "aria-pressed") !== "true") await p.click("#trekSoortBocht");
   await tikBocht([[30, 50], [80, 40], [130, 50]]);
   await p.click("#trekTik"); await p.waitForTimeout(150);
-  ok(await aantal() === n0 + 1 && /opgeslagen/.test(await p.textContent("#trekHint")), "3 punten + Klaar met tikken: bocht opgeslagen (" + await p.textContent("#trekHint") + ")");
+  ok(await aantal() === n0 + 1 && /opgeslagen/.test(await p.textContent("#trekHint")), "3 punten + Klaar met lijn maken: bocht opgeslagen (" + await p.textContent("#trekHint") + ")");
   n0 = await aantal();
   await p.click("#trekTik"); await tikBocht([[30, 50], [80, 40]]);
   await p.click("#trekTik"); await p.waitForTimeout(150);

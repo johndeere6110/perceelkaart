@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   await p.click("#tabTrek"); await p.waitForTimeout(300);
   ok(await p.isVisible("#trekUitlegBox summary") && !(await p.isVisible("#trekUitleg")), "uitleg standaard dicht");
   await p.click("#trekUitlegBox summary"); await p.waitForTimeout(200);
-  ok(await p.isVisible("#trekUitleg") && /Zelf tikken/.test(await p.textContent("#trekUitleg")), "open: uitleg zichtbaar");
+  ok(await p.isVisible("#trekUitleg") && /Zelf lijn maken/.test(await p.textContent("#trekUitleg")), "open: uitleg zichtbaar");
   await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
   ok(await p.isVisible("#trekUitleg"), "na herladen nog open");
   // Het toggle-event komt pas na de klik: eerst even wachten zodat het bewaard is, dan pas herladen

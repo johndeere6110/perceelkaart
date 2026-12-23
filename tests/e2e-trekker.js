@@ -37,7 +37,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   const rijen = async () => p.$$eval("#trekLijst li", lis => lis.map(li => [...li.querySelectorAll("input")].map(i => i.value).join("/") + " | " + li.querySelector(".meta").textContent));
   console.log("   " + (await rijen()).join("\n   "));
   ok((await rijen()).length === 2 && /^perceel 1\/AB-kant \| koers 90,000° · 270 m/.test((await rijen())[0]) && /^perceel 2\/AB-kant/.test((await rijen())[1]), "twee lijnen in de lijst: perceel 1 (langste kant, 270 m: 15 m van de hoeken af) en perceel 2");
-  // Zelf tikken in perceel 2
+  // Zelf lijn maken in perceel 2
   await p.click("#trekTik"); await p.evaluate(() => window.scrollTo(0, 0));
   const px = async c => p.evaluate(c => { const m = document.getElementById("map").getBoundingClientRect(); const pt = window.__map ? null : null; return null; }, c);
   const scherm = await p.evaluate(([a, b]) => { const r = document.getElementById("map").getBoundingClientRect(); return { r: [r.x, r.y, r.width, r.height] }; }, [0, 0]);

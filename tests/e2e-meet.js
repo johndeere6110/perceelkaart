@@ -1,0 +1,57 @@
+// Afstand meten op het tabblad AB-lijnen: twee punten tikken, kiezen, slepen; komt niet in de lijst
+const { chromium } = require("playwright");
+require("fs").mkdirSync(require("path").join(__dirname, "uit"), { recursive: true });
+const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
+const Perceel = require(path.join(ROOT, "perceel.js"));
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); if (!c) fails++; };
+const lon0 = 5.2, lat0 = 52.68, ky = 111320, kx = 111320 * Math.cos(lat0 * Math.PI / 180);
+const ll = (x, y) => [lon0 + x / kx, lat0 + y / ky];
+const G = { type: "Polygon", coordinates: [[[0, 0], [200, 0], [200, 200], [0, 200], [0, 0]].map(p => ll(...p))] };
+const Q = { key: "v", gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G), bron: "online", geometry: G, oever: {}, alt: { geen: true } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, hasTouch: true });
+  await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
+  await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
+    localStorage.setItem("kaartExpert", "true"); localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan", ts: 1, sel: [d.q] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan"));
+    localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 19 })); }, { q: Q, c: ll(0, 100) });
+  const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
+  await p.goto("https://app/index.html"); await p.waitForTimeout(1200);
+  await p.click("#tabTrek"); await p.click("#trekMeet"); await p.waitForTimeout(400);
+  // Midden van de kaart = op de linkerkant van het perceel; schaal bij zoom 19
+  const bb = await p.locator("#map").boundingBox(), mpp = 40075016.686 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, 27);
+  const X = bb.x + bb.width / 2, Y = bb.y + bb.height / 2, px = m => m / mpp;
+  const tekst = () => p.textContent("#meetUit"), getal = async () => parseFloat(((await tekst()).match(/2([\d,.]+) m/) || [])[1].replace(",", "."));
+  const rond = (a, b, t = 0.35) => Math.abs(a - b) <= t, hint = () => p.textContent("#trekHint");
+  await p.touchscreen.tap(X, Y); await p.waitForTimeout(400);
+  ok((await p.$$(".abl.meet")).length === 1 && /tweede punt/.test(await hint()), "eerste tik: punt 1, vraagt om punt 2");
+  await p.touchscreen.tap(X + px(12), Y); await p.waitForTimeout(400);
+  ok(rond(await getal(), 12), "tweede tik: 12 m (" + await tekst() + ")");
+  ok(/punt 1 0,\d m, punt 2 1[12],\d m/.test(await tekst()), "afstand tot de perceelgrens per punt");
+  ok(/1[12],\d m/.test(await p.textContent(".leaflet-tooltip.meet")) && (await p.$$(".abl.meet.vleugel")).length === 2, "afstand op de kaart en vleugeltjes");
+  await p.touchscreen.tap(X + px(20), Y); await p.waitForTimeout(400);
+  ok(rond(await getal(), 20), "nog een tik verplaatst het dichtstbijzijnde punt: 20 m (" + await getal() + ")");
+  // Punt 1 kiezen en dicht bij punt 2 zetten
+  await p.touchscreen.tap(X, Y); await p.waitForTimeout(400);
+  ok((await p.$$(".abl.meet.gekozen")).length === 1 && /Punt 1 gekozen/.test(await hint()), "tik op punt 1 kiest het");
+  await p.touchscreen.tap(X + px(10), Y); await p.waitForTimeout(400);
+  ok(rond(await getal(), 10) && !(await p.$(".abl.meet.gekozen")), "gekozen punt komt op de tik: 10 m (" + await getal() + ")");
+  // Slepen rekent live mee
+  const m2 = await p.locator(".abl.meet", { hasText: "2" }).boundingBox(), mx = m2.x + m2.width / 2, my = m2.y + m2.height / 2;
+  await p.mouse.move(mx, my); await p.mouse.down(); await p.mouse.move(mx + px(4), my, { steps: 5 });
+  ok(rond(await getal(), 14), "tijdens het slepen: 14 m"); await p.mouse.up(); await p.waitForTimeout(400);
+  ok(rond(await getal(), 14), "na het slepen: 14 m");
+  await p.screenshot({ path: path.join(__dirname, "uit", "meet.png") });
+  ok(!(await p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]"))).length, "niets in de lijst met AB-lijnen");
+  await p.click("#trekMeet"); await p.waitForTimeout(200);
+  ok(!(await p.$(".abl.meet")) && !(await p.isVisible("#meetBox")) && /Het was (14|13,\d|14,\d) m/.test(await hint()), "Klaar met meten: van de kaart, afstand in de melding");
+  await p.click("#trekMeet"); await p.waitForTimeout(200);
+  ok((await p.$$(".abl.meet")).length === 2, "opnieuw openen: de meting staat er nog");
+  await p.click("#meetWis"); ok(!(await p.$(".abl.meet")) && /eerste punt/.test(await hint()), "Meting wissen");
+  await p.touchscreen.tap(X, Y); await p.waitForTimeout(400); await p.click("#tabPerc"); await p.waitForTimeout(200);
+  ok(!(await p.$(".abl.meet")), "ander tabblad: meting van de kaart");
+  await p.click("#tabTrek"); await p.click("#trekTik"); await p.waitForTimeout(200); await p.touchscreen.tap(X + 40, Y); await p.waitForTimeout(400);
+  ok(!(await p.$(".abl.meet")) && !!(await p.$(".abl.vrijp")), "Zelf lijn maken werkt gewoon door");
+  await browser.close();
+  console.log(fails ? fails + " FOUT" : "alles goed");
+})();

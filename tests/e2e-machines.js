@@ -35,6 +35,6 @@ const boog = r => Array.from({ length: 31 }, (_, i) => { const t = Math.PI / 2 *
   // alles weg: dan weer de tekst met de breedte
   await p.click("#trekMachPas"); for (let i = 0; i < 5; i++) { await p.click("#trekMach .machrij button"); await p.waitForTimeout(50); }
   meta = await p.$$eval("#trekLijst li .meta", m => m.map(x => x.textContent));
-  ok(/gaan aan de binnenkant \d+ gangen goed/.test(meta[1]), "geen machines: weer de tekst met het vakje Breedte");
+  ok(/gaan aan de binnenkant \d+ gangen goed/.test(meta[1]), "geen machines: weer de tekst met de werkbreedte");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

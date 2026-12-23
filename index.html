@@ -503,7 +503,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <div class="advice vrij trek">
       <div class="vrow"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <div class="vrow"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
-      <div class="knoppen"><button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aantikken</button><button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button><button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button><button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Rand volgen (bocht)</button><button type="button" class="btn" id="trekBochtOm" hidden>Andere kant om</button><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button></div>
+      <div class="knoppen"><button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aantikken</button><button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button><button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button><button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button><button type="button" class="btn" id="trekBochtOm" hidden>Andere kant om</button><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button></div>
       <div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div>
       <div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
@@ -622,7 +622,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 242</div>
+  <div class="voet" id="voetVersie">versie 243</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4102,7 +4102,7 @@ function start() {
   }
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
   // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort de lijn (naam, veld = perceel n of kavelnaam). Een lijn op de rand
-  // (Rand volgen, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
+  // (Perceelgrens met bochten, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
   // perceel met de meeste punten wint (bij gelijk: de meeste echt binnen).
   const RAND_MARGE = 2;
   function bijGrens(geom, c) {
@@ -4254,7 +4254,7 @@ function start() {
     if (trekEdit && !lE) trekEdit = null;
     $("trekEditBox").hidden = !lE;
     if (lE) $("trekEditTxt").textContent = "Aanpassen: " + lE.veld + " · " + lE.naam + ". Sleep de " + (lE.knopen ? "punten op de kaart; tik op bocht/recht op een stuk om dat stuk te wisselen." : "punten A en B op de kaart.");
-    $("trekBocht").hidden = !(expBochten && n); $("trekBocht").setAttribute("aria-pressed", trekModus === "bocht"); $("trekBocht").textContent = trekModus === "bocht" ? "Klaar met bochten" : "Rand volgen (bocht)";
+    $("trekBocht").hidden = !(expBochten && n); $("trekBocht").setAttribute("aria-pressed", trekModus === "bocht"); $("trekBocht").textContent = trekModus === "bocht" ? "Klaar met bochten" : "Perceelgrens met bochten";
     $("trekBochtOm").hidden = !(bochtAlt && trek.lijnen.some(l => l.id === bochtAlt.id));
     $("trekFotoOm").hidden = !(trekModus === "foto" && fotoAlt && fotoAlt.lijnen.length > 1 && !trekEdit && trek.lijnen.some(l => l.id === fotoAlt.id));
     $("trekVbBox").hidden = trekModus !== "vrijbocht";
@@ -4264,7 +4264,7 @@ function start() {
     // Uitleg bij de knoppen, en waarom de klant "perceelkaart" heet als er geen bedrijf op de kaart staat
     $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aantikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
-      (expBochten && n ? " <b>Rand volgen</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
+      (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant)." +
@@ -4717,7 +4717,7 @@ function start() {
     if (trekModus === "bocht") { bochtTik(ll); return; }
     if (trekModus === "vrijbocht") { vbTik(ll); return; }
     if (trekModus === "foto") { fotoTik(ll); return; }
-    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aantikken, zelf een lijn maken, richting van de foto" + (expBochten ? " of rand volgen" : "") + ")."); return; }
+    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aantikken, zelf een lijn maken, richting van de foto" + (expBochten ? " of perceelgrens met bochten" : "") + ")."); return; }
     const c = [ll.lng, ll.lat];
     if (trekModus === "kant") {
       // Zoals AB-kant kiezen bij Percelen: de dichtstbijzijnde rand (binnen 30 px), dan de rechte kant daar

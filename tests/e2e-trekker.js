@@ -18,7 +18,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]]), P("p2", [[0, 80], 
   await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
   await ctx.addInitScript(d => { if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1); localStorage.setItem("kaartExpert", "true");
     localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Jan Testboer", ts: 1, opKaart: true, erf: { lat: 52.68, lon: 5.21, adres: "Akkerweg 22, 1234HK Testdorp" } }]));
-    localStorage.setItem("kaartTrimble", JSON.stringify({ klant: "perceelkaart", bedrijf: "perceelkaart" })); localStorage.setItem("kaartTrekLijnen", JSON.stringify([{ id: "x", veld: "oud", naam: "AB 1", a: [5.1, 52.6], b: [5.101, 52.6] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan Testboer"));
+    localStorage.setItem("kaartTrimble", JSON.stringify({ klant: "perceelkaart", bedrijf: "perceelkaart" })); localStorage.setItem("kaartTrekLijnen", JSON.stringify([{ id: "x", wie: "Jan Testboer", veld: "oud", naam: "AB 1", a: [5.1, 52.6], b: [5.101, 52.6] }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Jan Testboer"));
     localStorage.setItem("kaartTestSelectie", JSON.stringify(d.SEL)); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 16 }));
     localStorage.setItem("kaartVrijAB", JSON.stringify({ a: d.va, b: d.vb, s: "", links: false, k: "" })); },
     { SEL, c: ll(150, 90), va: ll(10, 100), vb: ll(190, 100) });

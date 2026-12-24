@@ -705,7 +705,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 273</div>
+  <div class="voet" id="voetVersie">versie 274</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4212,7 +4212,7 @@ function start() {
     el.classList.toggle("vleugel", k != null); if (k != null) el.style.setProperty("--vh", k.toFixed(3) + "deg");
   }
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
-  // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort de lijn (naam, veld = perceel n of kavelnaam). Een lijn op de rand
+  // Bij welk bewaard bedrijf hoort de lijn, ook als er een ander op de kaart staat; in niemands perceel = van niemand (wens van andy, versie 274) (naam, veld = perceel n of kavelnaam). Een lijn op de rand
   // (Perceelgrens met bochten, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
   // perceel met de meeste punten wint (bij gelijk: de meeste echt binnen).
   const RAND_MARGE = 2;
@@ -4245,14 +4245,14 @@ function start() {
     });
     return best;
   }
-  // Bij wie hoort een lijn: { naam, veld } of null (niemand bekend). Eerst op ligging (eigenaarBij). Ligt hij in niemands perceel, dan
-  // hoort hij bij het bedrijf op de kaart als hij daar in de buurt ligt (erf, goot, perceel dat nog niet gekozen is), niet als hij ver weg ligt.
-  const BUURT = 500;
-  function boerBij(punten) {
-    const e = eigenaarBij(punten); if (e || !naamActief) return e;
-    const n = namen.find(x => x.naam === naamActief), geoms = sel.map(q => q.geometry), erf = n && n.erf;
-    const dichtbij = !geoms.length && !erf || punten.some(c => (geoms.length && grensAfstand(c, geoms) <= BUURT) || (erf && Perceel.koers(c, [erf.lon, erf.lat]).afstand <= BUURT));
-    return dichtbij ? { naam: naamActief, veld: null } : null;
+  // Lijn op de rand van een los gekozen perceel: de punten 3 m naar binnen, zodat hij niet bij de buurman komt die dezelfde grens heeft
+  function plekIn(P) {
+    const uit = [], stap = Math.max(1, Math.floor(P.length / 9));
+    for (let i = 0; i + 1 < P.length; i += stap) {
+      const m = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2];
+      for (const d of [3, -3]) { const [c] = Perceel.verschuifLijn(m, P[i + 1], d); if (sel.some(q => Perceel.bevatPunt(q.geometry, c[0], c[1]))) { uit.push(c); break; } }
+    }
+    return uit.length ? uit : null;
   }
   const lijnPunten = l => l.pts && l.pts.length ? l.pts : [l.a, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], l.b];
   const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
@@ -4311,7 +4311,7 @@ function start() {
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     // Perceel van het bedrijf op de kaart aangetikt (veld meegegeven): dan is het van dat bedrijf. Anders op ligging: veld zoals het
     // perceel bij zijn eigen boer heet, en is er geen boer bekend, dan het nummer in de losse keuze
-    const eig = vast ? vast.boer : naamActief && veld ? { naam: naamActief, veld: null } : boerBij(pts || [a, mid, b]), wie = eig ? eig.naam : "";
+    const plek = !vast && !naamActief && veld ? plekIn(pts || [a, b]) : null, eig = plek ? eigenaarBij(plek) : vast ? vast.boer : naamActief && veld ? { naam: naamActief, veld: null } : eigenaarBij(pts || [a, mid, b]), wie = eig ? eig.naam : "";
     if (!vast && wie !== (naamActief || "")) veld = eig ? eig.veld : "AB-lijn";
     veld = veld || veldBij(mid);
     let los = null, wegBij = null, losBij = null;
@@ -4332,6 +4332,7 @@ function start() {
     const soort = pts ? "Bocht " : "AB ";
     if (!naam) { let n = 1; while (al.some(l => l.naam === soort + n)) n++; naam = soort + n; } // eerste vrije nummer in dit veld
     const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), wie, veld, naam, a: a.slice(), b: b.slice() };
+    if (plek && !wie) l.plek = plek;
     if (los) { l.los = los; l.losBij = losBij; }
     if (wegBij) l.wegBij = wegBij;
     if (pts) l.pts = pts.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]);
@@ -4510,7 +4511,7 @@ function start() {
           else { if (i) lE.b = c2; else lE.a = c2; if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs([[lE.a[1], lE.a[0]], [lE.b[1], lE.b[0]]]); abM.forEach(x => vleugel(x, Perceel.koers(lE.a, lE.b).koers)); }
           if (trekBand[lE.id]) trekBand[lE.id].setLatLngs((lE.pts || [lE.a, lE.b]).map(p => [p[1], p[0]]));
         });
-        m.on("dragend", () => { bewaarTrek(); trekPaneel(); trekTeken(); });
+        m.on("dragend", () => { delete lE.plek; bewaarTrek(); trekPaneel(); trekTeken(); });
         trekLaag.addLayer(m); if (!lE.knopen) { abM.push(m); vleugel(m, Perceel.koers(lE.a, lE.b).koers); }
       });
       if (lE.knopen) stukKnoppen(lE.knopen, lE.recht || [], lE.pts, i => {
@@ -4555,17 +4556,17 @@ function start() {
     if (Object.keys(z).length) trek.klanten[wie] = z; else delete trek.klanten[wie];
     bewaarTrek();
   }
-  // Lijnen zonder boer: opnieuw kijken als er bij Bedrijven iets veranderde (het perceel kan inmiddels bewaard zijn). Lijnen van voor
-  // versie 273 (wie onbekend) die in niemands perceel liggen: de klant waar de lijst op stond, anders het bedrijf op de kaart.
+  // Lijnen zonder boer: opnieuw kijken als er bij Bedrijven iets veranderde (het perceel kan inmiddels bewaard zijn). Ook voor lijnen
+  // van voor versie 273 (wie onbekend).
   let boerStand = "";
   function trekBoeren() {
     const stand = namen.map(n => n.naam + ":" + (n.sel || []).map(q => q.key).join()).join("|"), nieuw = stand !== boerStand; boerStand = stand; let anders = false;
-    const zoek = trek.lijnen.filter(l => !(l.wie || l.wieZelf || (l.wie === "" && !nieuw))), bij = new Map(zoek.map(l => [l, eigenaarBij(lijnPunten(l))]));
+    const zoek = trek.lijnen.filter(l => !(l.wie || l.wieZelf || (l.wie === "" && !nieuw))), bij = new Map(zoek.map(l => [l, eigenaarBij(l.plek || lijnPunten(l))]));
     // Eén veld (eigen naam, niet perceel 1) blijft bij één boer, ook als een lijn ervan net buiten zijn percelen ligt
     const perVeld = new Map(); bij.forEach((e, l) => { if (e && !/^(AB-lijn$|(perceel|kavel) \d)/i.test(l.veld) && !perVeld.has(l.veld)) perVeld.set(l.veld, e); });
     zoek.forEach(l => {
-      const e = bij.get(l) || perVeld.get(l.veld), oud = l.wie === undefined ? (!trek.klantZelf && namen.some(n => n.naam === trek.klant) ? trek.klant : naamActief || "") : "";
-      const w = e ? e.naam : oud; if (w !== l.wie) { l.wie = w; anders = true; }
+      const e = bij.get(l) || perVeld.get(l.veld), w = e ? e.naam : "";
+      if (w !== l.wie) { l.wie = w; anders = true; }
     });
     // Zelf getypte klant/bedrijf van voor versie 273: gold voor de hele lijst, zolang hetzelfde bedrijf op de kaart stond
     if (trek.klantZelf || trek.bedrijfZelf) {
@@ -4624,7 +4625,7 @@ function start() {
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Reed je om het perceel heen, dan komt die buitenlijn als roze stippellijn met naam en hectares op de kaart (alleen om te zien, hij gaat niet mee in de export). Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
-      " <b>Meer boeren</b>: maak eerst de lijnen bij de ene boer en dan bij de volgende. Elke lijn hoort bij de boer van het perceel waar hij in ligt, met een eigen kopje in de lijst, en alles gaat samen in één bestand. Staat een lijn bij de verkeerde boer, tik dan op ✎ en kies bij Hoort bij de goede." +
+      " <b>Meer boeren</b>: maak eerst de lijnen bij de ene boer en dan bij de volgende. Elke lijn hoort bij de boer van het perceel waar hij in ligt (buiten een perceel: bij niemand, dus " + GEEN_KLANT + "), met een eigen kopje in de lijst, en alles gaat samen in één bestand. Staat een lijn bij de verkeerde boer, tik dan op ✎ en kies bij Hoort bij de goede." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf is de klant " + GEEN_KLANT + " (de 0 zet hem bovenaan in de lijst) en het bedrijf " + GEEN_BEDRIJF + ", en wordt het veld de plaats met de dichtstbijzijnde weg en het huisnummer (als er bereik is)." : "");
@@ -4968,6 +4969,7 @@ function start() {
     while (al.some(x => x.naam === nm)) nm = naam.slice(0, TRIM_LIJN - 4) + " (" + i++ + ")";
     const uit = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), wie: l.wie, veld: l.veld, naam: nm, offset: { van: l.naam, m: Math.abs(d), kant: kant || "" } }, nw);
     if (l.wieZelf) uit.wieZelf = true;
+    if (l.plek) uit.plek = l.plek;
     if (l.wegBij) uit.wegBij = l.wegBij; // zelfde punt, dus straks hetzelfde veld
     trek.lijnen.splice(trek.lijnen.indexOf(l) + 1, 0, uit);
     return uit;
@@ -5095,7 +5097,7 @@ function start() {
     if (!vbPunten.length) return "";
     if (vbPunten.length < 3) { const n = vbPunten.length; vbPunten = []; vbRecht = []; trekPaneel(); trekTeken(); return "Bocht niet opgeslagen: een bocht heeft minstens 3 punten (" + n + " getikt)."; }
     const glad = gladdeBocht(vbPunten, vbRecht), mid = glad[Math.floor(glad.length / 2)];
-    const e = naamActief && boerBij(glad); // bocht in het perceel van een ander dan die op de kaart staat: veld en boer op ligging
+    const e = naamActief && eigenaarBij(glad); // bocht in het perceel van een ander dan die op de kaart staat: veld en boer op ligging
     trekErbij(glad[0], glad[glad.length - 1], naamActief && (!e || e.naam !== naamActief) ? null : veldBij(mid), null, glad);
     const l = trek.lijnen[trek.lijnen.length - 1]; l.knopen = vbPunten.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]); if (vbRecht.some(Boolean)) l.recht = vbRecht.map(Boolean); vbPunten = []; vbRecht = []; bochtAlt = null;
     bewaarTrek(); trekPaneel(); trekTeken();
@@ -6066,7 +6068,6 @@ function start() {
       // Een veld blijft heel: alle lijnen bij dezelfde boer, die van de eerste lijn (of buitenlijn) die in een bekend perceel ligt
       const stukken = r.lijnen.map(lijnPunten).concat(r.randen || []); let boer = null;
       for (const pt of stukken) if ((boer = eigenaarBij(pt))) break;
-      if (!boer) for (const pt of stukken) if ((boer = boerBij(pt))) break;
       r.lijnen.forEach(l => { if (trekErbij(l.a, l.b, r.veld, l.naam, l.pts, { boer })) velden.add(r.veld); else dubbel++; });
       grenzen += r.grenzen; anders += r.anders;
     });

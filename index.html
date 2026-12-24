@@ -305,7 +305,7 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 #paneelKm .tankrij { margin-top: 14px; }
 #kmHint:empty { display: none; }
 /* Icoontjes op de knoppen van AB-lijnen: via CSS, zodat ze blijven staan als de tekst van de knop wisselt. Modus aan = vinkje (klaar) */
-:is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #trekNaarValtra, #trekWis)::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 7px; vertical-align: -4px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+:is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #valtraDeel, #valtraDown, #valtraUsb, #trekWis)::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 7px; vertical-align: -4px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
 #trekKant { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 4.5 19 7l1 11-13 2%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M6 4.5 7 20%22 stroke-width=%224%22/%3E%3C/svg%3E"); }
 #trekTik, #markLijn { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.5 16.5l9-9%22/%3E%3Ccircle cx=%225.5%22 cy=%2218.5%22 r=%222.7%22/%3E%3Ccircle cx=%2218.5%22 cy=%225.5%22 r=%222.7%22/%3E%3C/svg%3E"); }
 #trekFoto { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 8h4l2-3h6l2 3h4v11H3z%22/%3E%3Ccircle cx=%2212%22 cy=%2213%22 r=%223.5%22/%3E%3C/svg%3E"); }
@@ -316,13 +316,13 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 #meetWis, #markWeg, #trekVbWis, #trekWis { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 6l12 12M18 6L6 18%22/%3E%3C/svg%3E"); }
 #trekVbKlaar, #trekEditKlaar { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 13l5 5L20 6%22/%3E%3C/svg%3E"); }
 #trekVbTerug { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3%22/%3E%3C/svg%3E"); }
-#trekDeel { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%2212%22 r=%222.5%22/%3E%3Ccircle cx=%2218%22 cy=%225.5%22 r=%222.5%22/%3E%3Ccircle cx=%2218%22 cy=%2218.5%22 r=%222.5%22/%3E%3Cpath d=%22M8.3 10.8l7.4-4M8.3 13.2l7.4 4%22/%3E%3C/svg%3E"); }
-#trekDown, #trekNaarValtra { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11M7 10.5l5 5 5-5M4 20h16%22/%3E%3C/svg%3E"); }
-#trekUsb { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 10h10v11H7zM9 10V3h6v7M11 6h.01M13 6h.01%22/%3E%3C/svg%3E"); }
+#trekDeel, #valtraDeel { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%2212%22 r=%222.5%22/%3E%3Ccircle cx=%2218%22 cy=%225.5%22 r=%222.5%22/%3E%3Ccircle cx=%2218%22 cy=%2218.5%22 r=%222.5%22/%3E%3Cpath d=%22M8.3 10.8l7.4-4M8.3 13.2l7.4 4%22/%3E%3C/svg%3E"); }
+#trekDown, #valtraDown { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11M7 10.5l5 5 5-5M4 20h16%22/%3E%3C/svg%3E"); }
+#trekUsb, #valtraUsb { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 10h10v11H7zM9 10V3h6v7M11 6h.01M13 6h.01%22/%3E%3C/svg%3E"); }
 #trekValtra { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 15V4M7 9l5-5 5 5M4 14v6h16v-6%22/%3E%3C/svg%3E"); }
 #trekKant[aria-pressed="true"], #trekTik[aria-pressed="true"], #trekFoto[aria-pressed="true"], #trekBocht[aria-pressed="true"], #trekMeet[aria-pressed="true"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 13l5 5L20 6%22/%3E%3C/svg%3E"); }
-@media (max-width: 430px) { #paneelTrek .knoppen :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #trekNaarValtra, #trekWis) { font-size: 15px; padding: 0 5px; }
-  :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #trekNaarValtra, #trekWis)::before { width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; } } /* anders passen er op een telefoon minder knoppen naast elkaar */
+@media (max-width: 430px) { #paneelTrek .knoppen :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #valtraDeel, #valtraDown, #valtraUsb, #trekWis) { font-size: 15px; padding: 0 5px; }
+  :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #valtraDeel, #valtraDown, #valtraUsb, #trekWis)::before { width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; } } /* anders passen er op een telefoon minder knoppen naast elkaar */
 @media (max-width: 385px) { #paneelTrek .knoppen :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekValtra) { flex: 1 1 40%; min-width: 0; } }
 /* Tabblad Meten */
 #paneelMet .vk { display: grid; grid-template-columns: 6em 1fr; gap: 8px; align-items: center; margin-top: 8px; }
@@ -573,7 +573,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div class="lbl2">Voor Trimble (FmX en kleine GFX)</div>
         <div class="knoppen"><button type="button" class="btn" id="trekDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="trekDown">Downloaden</button><button type="button" class="btn" id="trekUsb" hidden>Op de USB-stick zetten</button></div>
         <div class="lbl2">Voor Valtra (scherm in de leuning)</div>
-        <div class="knoppen"><button type="button" class="btn" id="trekNaarValtra">Naar de Valtra</button></div>
+        <div class="knoppen"><button type="button" class="btn" id="valtraDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="valtraDown">Downloaden</button><button type="button" class="btn" id="valtraUsb" hidden>Op de USB-stick zetten</button></div>
         <div class="knoppen trekwis"><button type="button" class="btn klein" id="trekWis">Lijst wissen</button></div>
       </div>
     </div>
@@ -674,7 +674,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 264</div>
+  <div class="voet" id="voetVersie">versie 265</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4533,7 +4533,7 @@ function start() {
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
-      " <b>Naar de Valtra</b>: dezelfde lijnen voor een Valtra met SmartTouch (scherm in de leuning); de andere knoppen onderaan zijn voor Trimble (FmX en GFX)." +
+      " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand." +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
@@ -4545,7 +4545,7 @@ function start() {
     $("trekUitBox").hidden = !trek.lijnen.length;
     trekTelBij();
     let kanDelen = false; try { kanDelen = !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "x.zip", { type: "application/zip" })] })); } catch (e) {}
-    $("trekDeel").hidden = !kanDelen;
+    $("trekDeel").hidden = $("valtraDeel").hidden = !kanDelen;
   }
   // Lange lijst (Valtra inlezen kan honderden lijnen geven): boven TREK_VEEL lijnen toont de lijst er TREK_RIJEN tegelijk met een
   // zoekvak, en tekent de kaart alleen wat in beeld is (trekInBeeld); anders kost elke tik of letter seconden.
@@ -5690,23 +5690,28 @@ function start() {
     }).join("");
     return '<?xml version="1.0" encoding="UTF-8"?>\n<ISO11783_TaskData VersionMajor="4" VersionMinor="2" ManagementSoftwareManufacturer="Perceelkaart" ManagementSoftwareVersion="1" DataTransferOrigin="1">\n' + pfd + "</ISO11783_TaskData>\n";
   }
-  $("trekNaarValtra").addEventListener("click", () => {
-    const z = trekMaak(); if (!z) return;
-    const naam = z.bestand.replace(/^trimble-/, "valtra-"), blob = maakZip([{ naam: "TASKDATA/TASKDATA.XML", data: new TextEncoder().encode(valtraXml(z.klant, z.lijst)) }]);
+  const VALTRA_IN = " Op de Valtra: Importeer → USB - Taakdata → aanvinken → Import. Je oude velden blijven staan. Zelfde lijnen nog een keer importeren kan ze dubbel geven.";
+  function valtraMaak() {
+    const z = trekMaak(); if (!z) return null;
+    const data = new TextEncoder().encode(valtraXml(z.klant, z.lijst));
+    return { data, blob: maakZip([{ naam: "TASKDATA/TASKDATA.XML", data }]), bestand: z.bestand.replace(/^trimble-/, "valtra-"),
+      tekst: z.aantal + (z.aantal === 1 ? " lijn" : " lijnen") + " in " + z.velden + (z.velden === 1 ? " veld" : " velden") + "." + (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort." : "") };
+  }
+  const VALTRA_PC = " Op de pc: zip uitpakken en de map TASKDATA los op een lege USB-stick zetten.";
+  const zipDown = (blob, naam) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = naam; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
-    trekSay("Bewaard als " + naam + " in Downloads: " + z.aantal + (z.aantal === 1 ? " lijn" : " lijnen") + " in " + z.velden + (z.velden === 1 ? " veld" : " velden") + " voor de Valtra met SmartTouch." +
-      (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort." : "") +
-      " Op de pc: zip uitpakken en de map TASKDATA los op een lege USB-stick zetten. Op de Valtra: Importeer → USB - Taakdata → aanvinken → Import. Je oude velden blijven staan. Zelfde lijnen nog een keer importeren kan ze dubbel geven.");
-  });
-  $("trekDeel").addEventListener("click", async () => {
-    const z = trekMaak(); if (!z) return;
-    let file = null; try { file = new File([z.blob], z.bestand, { type: "application/zip" }); } catch (e) {}
+  };
+  async function zipDeel(blob, naam, tekst) {
+    let file = null; try { file = new File([blob], naam, { type: "application/zip" }); } catch (e) {}
     try {
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: z.bestand }); trekSay("Gedeeld: " + z.bestand + ", " + trekKlaarTxt(z)); }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: naam }); trekSay("Gedeeld: " + naam + ", " + tekst); }
       else trekSay("Delen kan hier niet: gebruik Downloaden.", true);
     } catch (e) { if (!e || e.name !== "AbortError") trekSay("Delen lukte niet: gebruik Downloaden.", true); }
-  });
+  }
+  $("valtraDeel").addEventListener("click", () => { const v = valtraMaak(); if (v) zipDeel(v.blob, v.bestand, v.tekst + VALTRA_PC + VALTRA_IN); });
+  $("valtraDown").addEventListener("click", () => { const v = valtraMaak(); if (!v) return; zipDown(v.blob, v.bestand); trekSay("Bewaard als " + v.bestand + " in Downloads: " + v.tekst + VALTRA_PC + VALTRA_IN); });
+  $("trekDeel").addEventListener("click", () => { const z = trekMaak(); if (z) zipDeel(z.blob, z.bestand, trekKlaarTxt(z)); });
   // ---------- Valtra inlezen (Field_<naam>.zip met een .kml en .ini, zoals de Valtra ze op de stick zet) ----------
   // Zip uitpakken via de inhoudsopgave achterin; geeft [{ naam, data }] van de .kml's en [{ naam, iso }] van
   // TASKDATA.XML (en van zips in de zip, één laag diep)
@@ -5918,10 +5923,31 @@ function start() {
       await usbSchrijf({ dir, z, skip });
     } catch (er) { trekSay("Op de stick zetten lukte niet: " + ((er && er.message) || er) + ". Gebruik Downloaden.", true); }
   });
+  // Valtra: TASKDATA/TASKDATA.XML op de stick. Staat er al een TASKDATA.XML, dan eerst melden; staat er meer in die map (een export van
+  // een trekker), dan niet aankomen: dat kan iemands enige kopie zijn, en oude bijlagen horen niet bij ons bestand.
+  let valtraUsbWacht = null;
+  $("valtraUsb").hidden = typeof window.showDirectoryPicker !== "function";
+  async function valtraSchrijf(w) {
+    const d = await usbMapIn(w.dir, w.pad, true), fh = await d.getFileHandle("TASKDATA.XML", { create: true }), wr = await fh.createWritable();
+    await wr.write(w.v.data); await wr.close();
+    trekSay("Op de USB-stick gezet (map TASKDATA): " + w.v.tekst + " Stick veilig verwijderen." + VALTRA_IN);
+  }
+  $("valtraUsb").addEventListener("click", async e => {
+    const knop = e.currentTarget;
+    try {
+      if (knop.dataset.armed === "1" && valtraUsbWacht) { armed(knop); const w = valtraUsbWacht; valtraUsbWacht = null; await valtraSchrijf(w); return; }
+      const v = valtraMaak(); if (!v) return;
+      let dir; try { dir = await window.showDirectoryPicker({ id: "usbstick", mode: "readwrite" }); } catch (er) { if (er && er.name === "AbortError") return; throw er; }
+      const w = { dir, v, pad: dir.name.toUpperCase() === "TASKDATA" ? [] : ["TASKDATA"] }, er = [];
+      try { for await (const [n] of (await usbMapIn(dir, w.pad, false)).entries()) er.push(n.toUpperCase()); } catch (x) { if (!x || x.name !== "NotFoundError") throw x; }
+      if (er.some(n => n !== "TASKDATA.XML")) { trekSay("In de map TASKDATA op deze stick staat al iets anders, misschien een export van een trekker. Daar kom ik niet aan: neem een lege stick, of zet die map eerst ergens anders neer.", true); return; }
+      if (er.length) { valtraUsbWacht = w; armed(knop, "Tik nog eens: overschrijven"); trekSay("Op de stick staat al een TASKDATA. Tik binnen 3 seconden nog eens om hem te vervangen door deze lijnen.", true); return; }
+      await valtraSchrijf(w);
+    } catch (er) { trekSay("Op de stick zetten lukte niet: " + ((er && er.message) || er) + ". Gebruik Downloaden.", true); }
+  });
   $("trekDown").addEventListener("click", () => {
     const z = trekMaak(); if (!z) return;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(z.blob); a.download = z.bestand; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+    zipDown(z.blob, z.bestand);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
   ["klant", "bedrijf"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; bewaarTrek(); }));

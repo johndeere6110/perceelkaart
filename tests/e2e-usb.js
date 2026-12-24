@@ -47,11 +47,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   await p.click("#trekUsb"); await p.waitForTimeout(300);
   l = await p.evaluate(() => window.__lijst(window.__usb2));
   ok(l.includes("AgGPS/Data/Test Boer/Test Boer/perceel 1/Swaths.shp") && !l.some(x => x.includes("AgGPS/AgGPS")), "map AgGPS gekozen: komt in AgGPS/Data, niet dubbel");
+  // Valtra: TASKDATA/TASKDATA.XML op de stick; een export van een trekker die er al staat blijft heel
+  const xml = r => p.evaluate(r => { const t = window[r].kids.get("TASKDATA"), f = t && t.kids.get("TASKDATA.XML"); return f && f.data ? new TextDecoder().decode(f.data[0]) : null; }, r);
+  await p.evaluate(() => { window.__v = window.__kies = new window.__usb.constructor("USB3"); });
+  await p.click("#valtraUsb"); await p.waitForTimeout(300);
+  let x = await xml("__v"); ok(x && x.includes('C="Test Boer perceel 1"') && (x.match(/<GPN /g) || []).length === 2 && /USB - Taakdata/.test(await p.textContent("#trekHint")), "Valtra: TASKDATA op de stick, kale veldnaam krijgt de klant ervoor");
+  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") === x && /overschrijven/.test(await p.textContent("#valtraUsb")), "Valtra: staat er al, eerst melden");
+  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") !== x && /Op de USB-stick gezet/.test(await p.textContent("#trekHint")), "Valtra: nog eens tikken = vervangen");
+  await p.evaluate(() => { window.__v2 = window.__kies = new window.__usb.constructor("USB4"); window.__maak(window.__v2, "TASKDATA/TASKDATA.XML"); window.__maak(window.__v2, "TASKDATA/LINKLIST.XML"); });
+  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v2") === null && /Daar kom ik niet aan/.test(await p.textContent("#trekHint")), "Valtra: export van een trekker op de stick blijft staan");
   // Telefoon zonder showDirectoryPicker: knop verborgen
   const p2 = await ctx.newPage(); await p2.addInitScript(() => { delete window.showDirectoryPicker; Object.defineProperty(window, "showDirectoryPicker", { value: undefined }); });
   await p2.goto("https://app/index.html"); await p2.waitForTimeout(1000);
   await p2.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p2.waitForTimeout(200);
-  ok(await p2.isHidden("#trekUsb"), "zonder die mogelijkheid (telefoon): knop verborgen");
+  ok(await p2.isHidden("#trekUsb") && await p2.isHidden("#valtraUsb"), "zonder die mogelijkheid (telefoon): knop verborgen");
   await browser.close();
   console.log(fails ? fails + " FOUT" : "alles goed");
 })();

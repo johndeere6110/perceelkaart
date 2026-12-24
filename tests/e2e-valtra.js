@@ -58,7 +58,7 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#trekDown")]); const z = fs.readFileSync(await dl.path()).toString("latin1");
   ok(z.includes("/Proefveld Een/Swaths.shp") && z.includes("/Proefveld Twee/Swaths.shp") && z.includes("a plus"), "export naar de Trimble: de Valtra-velden zitten erin");
   // Naar de Valtra: ISOXML 4 uit dezelfde lijst, en weer in te lezen met dezelfde punten
-  const [dlV] = await Promise.all([p.waitForEvent("download"), p.click("#trekNaarValtra")]), vz = fs.readFileSync(await dlV.path()), vt = vz.toString("utf8");
+  const [dlV] = await Promise.all([p.waitForEvent("download"), p.click("#valtraDown")]), vz = fs.readFileSync(await dlV.path()), vt = vz.toString("utf8");
   fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); fs.writeFileSync(path.join(__dirname, "uit", "naar-valtra.zip"), vz);
   const ids = [...vt.matchAll(/ A="((?:PFD|GGP|GPN)-\d+)"/g)].map(m => m[1]);
   ok(/^valtra-.*\.zip$/.test(dlV.suggestedFilename()) && vt.includes("TASKDATA/TASKDATA.XML") && /VersionMajor="4"/.test(vt) && ids.length === 11 && new Set(ids).size === 11, "Naar de Valtra: zip met TASKDATA, elk veld en elke lijn een eigen nummer");

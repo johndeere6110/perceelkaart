@@ -108,7 +108,7 @@ Op de stick zetten (versie 267): heeft de app het veld er zelf op gezet en is de
 
 Buitenlijnen uit de Valtra (versie 271, wens van andy: zien welk perceel een veld is): BoundaryStyle in de KML of PLN A = 1 in de ISOXML (isoRand), uitgedund tot 0,3 m (dunRand), per veldnaam in kaartValtraGrens (IndexedDB), aan/uit kaartValtraGrensAan. Eigen laag valtraLaag, roze stippellijn, alleen op AB-lijnen; namen vanaf zoom 14; vak valtraGrensBox (Ga naar, aan/uit, wissen). Gaat niet mee in de export en niet naar de groep.
 
-Knoppen bovenin (versie 266, .modi): twee kolommen, en wat bij een knop hoort (tikBox, fotoBox, bochtBox, meetBox, markBox, valtraKies) staat in de HTML direct achter die knop en komt zo op een eigen rij er vlak onder (grid dense). Iets nieuws bij een knop: ook daar neerzetten, niet onderaan.
+Knoppen bovenin (versie 266, .modi): twee kolommen, en wat bij een knop hoort (tikBox, fotoBox, bochtBox, meetBox, markBox) staat in de HTML direct achter die knop en komt zo op een eigen rij er vlak onder (grid dense). Iets nieuws bij een knop: ook daar neerzetten, niet onderaan. Volgorde: de twee perceelgrens-knoppen (trekKant, trekBocht) naast elkaar bovenaan (versie 272, wens van andy). Valtra inlezen (met valtraKies en valtraGrensBox) staat sinds 272 niet meer in .modi maar onderaan in valtraInBox, onder het exporteren (weinig gebruikt); na het inlezen scrolt de app naar de melding bovenaan of naar de keuzelijst.
 
 ## Afstand meten (tabblad AB-lijnen)
 

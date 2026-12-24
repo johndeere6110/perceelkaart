@@ -128,6 +128,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #paneelTrek .knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #paneelTrek .knoppen[hidden], #fotoSoortBox[hidden] { display: none; }
 /* Zes knoppen in twee kolommen; dense: het vak van een knop komt op een eigen rij eronder en de volgende knop vult het gat ernaast */
+#paneelTrek .percrij { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#paneelTrek .percrij .meta { flex: 1; min-width: 0; margin: 0; }
+#paneelTrek .percrij .btn { flex: none; }
 #paneelTrek .modi { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
 #paneelTrek .modi > .btn { min-width: 0; }
 #paneelTrek .modi > .btn.breed { grid-column: 1 / -1; }
@@ -555,12 +558,13 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
   </div>
   <div id="paneelTrek" hidden>
     <div class="instkop"><h2>AB-lijnen voor de trekker</h2><button type="button" class="btn" id="trekTerug" hidden>Terug</button></div>
-    <div class="hint" id="trekHint">Voor de trekker (Trimble FmX). Zet de lijnen hieronder in de lijst en exporteer ze in één keer.</div>
+    <div class="hint" id="trekHint">Voor de trekker (Trimble FmX). Tik een perceel aan, maak de lijnen en exporteer ze in één keer.</div>
     <div class="advice vrij trek">
       <div class="meta" id="trekKlantMeer" hidden></div>
       <div class="vrow" id="trekKlantRij"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <div class="vrow" id="trekBedrijfRij"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <!-- Wat bij een knop hoort (modusbox) staat er in de HTML direct achter: zo komt het vlak onder die knop -->
+      <div class="percrij"><div class="meta" id="trekPercTxt"></div><button type="button" class="btn klein" id="trekPercWeg" hidden>Percelen weg</button></div>
       <div class="knoppen modi">
         <button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aanklikken</button>
         <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
@@ -709,7 +713,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 277</div>
+  <div class="voet" id="voetVersie">versie 278</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -3217,7 +3221,7 @@ function start() {
     if (was === t) return;
     // Trekker: lijnen op de kaart; tikken op de kaart zet A en B (de gewone lagen blijven)
     if (t === "trek") { if (vrijModus) setVrij(false); if (abModus) setAB(false); if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); valtraLaag.addTo(map); trekLaag.addTo(map); trekPaneel(); trekTeken(); valtraTeken(); }
-    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); map.removeLayer(valtraLaag); trekModus = ""; meetTeken(); markTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
+    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); map.removeLayer(valtraLaag); trekModus = ""; percNu = null; percNr++; meetTeken(); markTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
     const eigen = x => x === "km" || x === "met";
     if (was === "km") map.removeLayer(kmLaag);
     if (was === "met") map.removeLayer(metLaag);
@@ -4265,11 +4269,11 @@ function start() {
     return best;
   }
   // Lijn op de rand van een los gekozen perceel: de punten 3 m naar binnen, zodat hij niet bij de buurman komt die dezelfde grens heeft
-  function plekIn(P) {
+  function plekIn(P, geoms) {
     const uit = [], stap = Math.max(1, Math.floor(P.length / 9));
     for (let i = 0; i + 1 < P.length; i += stap) {
       const m = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2];
-      for (const d of [3, -3]) { const [c] = Perceel.verschuifLijn(m, P[i + 1], d); if (sel.some(q => Perceel.bevatPunt(q.geometry, c[0], c[1]))) { uit.push(c); break; } }
+      for (const d of [3, -3]) { const [c] = Perceel.verschuifLijn(m, P[i + 1], d); if ((geoms || sel.map(q => q.geometry)).some(g => Perceel.bevatPunt(g, c[0], c[1]))) { uit.push(c); break; } }
     }
     return uit.length ? uit : null;
   }
@@ -4330,14 +4334,16 @@ function start() {
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     // Perceel van het bedrijf op de kaart aangetikt (veld meegegeven): dan is het van dat bedrijf. Anders op ligging: veld zoals het
     // perceel bij zijn eigen boer heet, en is er geen boer bekend, dan het nummer in de losse keuze
-    const plek = !vast && !naamActief && veld ? plekIn(pts || [a, b]) : null, eig = plek ? eigenaarBij(plek) : vast ? vast.boer : naamActief && veld ? { naam: naamActief, veld: null } : eigenaarBij(pts || [a, mid, b]), wie = eig ? eig.naam : "";
-    if (!vast && wie !== (naamActief || "")) veld = eig ? eig.veld : "AB-lijn";
+    const eigen = vast ? null : veld && veld.geoms ? veld : veld ? null : trekVeld(percBij(pts ? pts[Math.floor(pts.length / 2)] : mid)); // aangetikt in dit tabblad
+    if (eigen) veld = eigen.naam;
+    const plek = eigen ? plekIn(pts || [a, b], eigen.geoms) : !vast && !naamActief && veld ? plekIn(pts || [a, b]) : null, eig = eigen ? (eigen.wie ? { naam: eigen.wie, veld } : null) : plek ? eigenaarBij(plek) : vast ? vast.boer : naamActief && veld ? { naam: naamActief, veld: null } : eigenaarBij(pts || [a, mid, b]), wie = eig ? eig.naam : "";
+    if (!vast && !eigen && wie !== (naamActief || "")) veld = eig ? eig.veld : "AB-lijn";
     veld = veld || veldBij(mid);
     let los = null, wegBij = null, losBij = null;
-    if (!vast && !eig && /^(AB-lijn$|(perceel|kavel) \d)/i.test(veld)) { // een zelfbedachte kavelnaam blijft staan
+    if (!vast && !eig && /^(AB-lijn$|(los perceel|perceel|kavel) \d)/i.test(veld)) { // een zelfbedachte kavelnaam blijft staan
       // Bij een perceel het midden daarvan, zodat alle kanten van dat perceel in hetzelfde veld komen
       // (uitgezoomd pakt objBijPunt ook een perceel honderden meters verderop: dan is het een losse lijn)
-      const o = objBijPunt(mid), ver = o && !Perceel.bevatPunt(o.geom, mid[0], mid[1]) && grensAfstand(mid, [o.geom]) > 50;
+      const o = eigen ? { geom: eigen.geoms[0] } : objBijPunt(mid), ver = !eigen && o && !Perceel.bevatPunt(o.geom, mid[0], mid[1]) && grensAfstand(mid, [o.geom]) > 50;
       if (ver) veld = "AB-lijn";
       const g = o && !ver && veld !== "AB-lijn" ? vakVan(o.geom) : null;
       los = veld; wegBij = g ? [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2] : mid;
@@ -4358,9 +4364,47 @@ function start() {
     trek.lijnen.push(l); if (!vast) trekNieuw.add(l.id);
     return true;
   }
+  // ---------- Percelen aantikken in het tabblad AB-lijnen (versie 278) ----------
+  // Eigen keuze (kaartTrekPercelen), los van de percelen in het tabblad Percelen en van de bedrijven: alleen om lijnen langs te leggen.
+  // [{ key, gewas, ha, geometry, nr, wie, veld }]; wie/veld = de boer onder wie het bewaard staat ("" = niemand bekend).
+  let trekPerc = store.get("kaartTrekPercelen", []), percNr = 0, percNu = null; // percNu: key van het laatst aangetikte perceel (tot je het tabblad verlaat)
+  if (!Array.isArray(trekPerc)) trekPerc = [];
+  trekPerc = trekPerc.filter(q => q && q.geometry);
+  const bewaarPerc = () => store.set("kaartTrekPercelen", trekPerc);
+  function percBoer(q) { // van wie is het: 3 m binnen de rand kijken, anders wint een buurman met dezelfde grens
+    const ring = q.geometry.type === "Polygon" ? q.geometry.coordinates[0] : q.geometry.coordinates[0][0], e = eigenaarBij(plekIn(ring, [q.geometry]) || ring);
+    q.wie = e ? e.naam : ""; q.veld = e ? e.veld : "los perceel " + q.nr;
+  }
+  const percObjs = () => trekPerc.filter(q => !sel.some(x => x.key === q.key)).map(q => ({ obj: q, geom: q.geometry, naam: q.veld, eigen: true }));
+  const percBij = c => percObjs().find(o => Perceel.bevatPunt(o.geom, c[0], c[1])) || null;
+  // Wat trekErbij meekrijgt: bij een eigen perceel het object, anders de naam van het perceel uit de kaart
+  const trekVeld = o => o ? o.eigen ? { geoms: [o.geom], wie: o.obj.wie, naam: o.naam } : o.naam : null;
+  function percErbij(q) {
+    q.nr = trekPerc.reduce((m, x) => Math.max(m, x.nr || 0), 0) + 1; percBoer(q); trekPerc.push(q); percNu = q.key; bewaarPerc(); trekPaneel(); trekTeken();
+    trekSay((q.wie ? q.veld.replace(/^p/, "P") + " van " + q.wie : (q.gewas || "Perceel") + ", bij geen boer bewaard") + " (" + haTxt(q.ha) + " ha) erbij. Kies nu hoe je de lijn maakt, of tik nog een perceel. Nog eens tikken haalt het weg.");
+  }
+  async function percTik(ll) {
+    const lon = ll.lng, lat = ll.lat;
+    if (map.getZoom() < 14) { map.setView([lat, lon], 16); trekSay("Ingezoomd. Tik nog eens op het perceel."); return; }
+    const al = percBij([lon, lat]);
+    if (al) { trekPerc = trekPerc.filter(q => q !== al.obj); bewaarPerc(); trekPaneel(); trekTeken(); trekSay((al.obj.wie ? al.naam + " van " + al.obj.wie : "Perceel") + " weggehaald uit AB-lijnen. Lijnen die er al lagen blijven staan."); return; }
+    const op = sel.findIndex(q => Perceel.bevatPunt(q.geometry, lon, lat));
+    if (op >= 0) { trekSay("Perceel " + (op + 1) + (naamActief ? " van " + naamActief : "") + " staat al op de kaart, je kunt het zo gebruiken. Kies hoe je de lijn maakt."); return; }
+    const nr = ++percNr;
+    // Staat het bij een bedrijf bewaard, dan die grens: werkt ook zonder bereik
+    for (const n of namen) for (const q of n.sel || []) if (q.geometry && Perceel.bevatPunt(q.geometry, lon, lat)) { percErbij({ key: q.key, gewas: q.gewas || "", ha: q.ha, geometry: q.geometry }); return; }
+    trekSay("Perceel ophalen…");
+    try {
+      const p = (await Perceel.zoekOpPunt(lon, lat, bronRef ? { api: Perceel.API_REF, cacheKey: "perceelCacheRef" } : undefined)).perceel; p.ref = bronRef;
+      if (nr !== percNr || tabNu !== "trek") return; // intussen ergens anders getikt
+      const key = sleutel(p); if (!trekPerc.some(q => q.key === key)) percErbij({ key, gewas: p.gewas || "", ha: p.ha, geometry: p.geometry });
+    } catch (e) {
+      if (nr === percNr) trekSay(e && e.code === "geen-perceel" ? "Hier ligt geen landbouwperceel" + (bronRef ? "" : " in de BRP") + ". Tik binnen een perceel, of gebruik Zelf lijn maken." : (e && e.message) || "Ophalen lukte niet.", true);
+    }
+  }
   function trekObjs() {
     return kavels.map(kv => ({ obj: kv, geom: kavelVorm(kv), naam: kv.naam }))
-      .concat(sel.filter(q => !kavelVan(q)).map(q => ({ obj: q, geom: q.geometry, naam: "perceel " + (sel.indexOf(q) + 1) }))).filter(o => o.geom);
+      .concat(sel.filter(q => !kavelVan(q)).map(q => ({ obj: q, geom: q.geometry, naam: "perceel " + (sel.indexOf(q) + 1) })), percObjs()).filter(o => o.geom);
   }
   function stukKnoppen(punten, recht, glad, wissel) {
     const lat = punten[0][1], kxx = Math.cos(lat * Math.PI / 180);
@@ -4496,6 +4540,8 @@ function start() {
     trekLaag.clearLayers(); trekPoly = {}; trekBand = {}; trekBandExtra = {};
     // Band: bij aanpassen (✎) of een bocht tikken alleen om die lijn, anders lopen de banden van de rest erdoorheen
     const bandAlleen = trek.lijnen.some(x => x.id === trekEdit) ? trekEdit : vbPunten.length >= 2 ? "_vb" : null;
+    percObjs().forEach(o => trekLaag.addLayer(L.geoJSON(o.geom, { style: Object.assign(stijl(), { dashArray: "8 6" }), interactive: false })
+      .bindTooltip((/^perceel \d+$/.test(o.naam) ? o.naam.slice(8) : o.obj.wie ? "" : "los") + "<small>" + haTxt(o.obj.ha) + " ha</small>", { permanent: true, direction: "center", className: "pnr trekperc" })));
     const beeld = trekInBeeld();
     beeld.lijnen.forEach(l => {
       if (!beeld.namen && l.id !== trekEdit) { // ver uitgezoomd: alleen een streepje per lijn
@@ -4580,9 +4626,10 @@ function start() {
   let boerStand = "";
   function trekBoeren() {
     const stand = namen.map(n => n.naam + ":" + (n.sel || []).map(q => q.key).join()).join("|"), nieuw = stand !== boerStand; boerStand = stand; let anders = false;
+    if (nieuw && trekPerc.length) { trekPerc.forEach(percBoer); bewaarPerc(); }
     const zoek = trek.lijnen.filter(l => !(l.wie || l.wieZelf || (l.wie === "" && !nieuw))), bij = new Map(zoek.map(l => [l, eigenaarBij(l.plek || lijnPunten(l))]));
     // Eén veld (eigen naam, niet perceel 1) blijft bij één boer, ook als een lijn ervan net buiten zijn percelen ligt
-    const perVeld = new Map(); bij.forEach((e, l) => { if (e && !/^(AB-lijn$|(perceel|kavel) \d)/i.test(l.veld) && !perVeld.has(l.veld)) perVeld.set(l.veld, e); });
+    const perVeld = new Map(); bij.forEach((e, l) => { if (e && !/^(AB-lijn$|(los perceel|perceel|kavel) \d)/i.test(l.veld) && !perVeld.has(l.veld)) perVeld.set(l.veld, e); });
     zoek.forEach(l => {
       const e = bij.get(l) || perVeld.get(l.veld), w = e ? e.naam : "";
       if (w !== l.wie) { l.wie = w; anders = true; }
@@ -4602,7 +4649,7 @@ function start() {
     const anders = trekBoeren(), wies = trekWies();
     // Wie staat er nu op de kaart: het bedrijf, of bij losse percelen de boer van het laatst gekozen perceel; null = geen percelen
     const q = sel[sel.length - 1], g = !naamActief && q && q.geometry, e = g && eigenaarBij((g.type === "Polygon" ? g.coordinates[0] : g.coordinates[0][0]).slice());
-    const nu = naamActief || (g ? (e ? e.naam : "") : null);
+    const pn = trekPerc.find(q => q.key === percNu), nu = pn ? pn.wie : naamActief || (g ? (e ? e.naam : "") : null);
     trekKop1 = !wies.length ? nu || "" : wies.length === 1 && (nu === null || nu === wies[0]) ? wies[0] : null;
     let weg = false; Object.keys(trek.klanten).forEach(w => { if (!wies.includes(w) && w !== (nu || "")) { delete trek.klanten[w]; weg = true; } });
     if (trekKop1 !== null) { trek.klant = trekNaam(trekKop1, "klant"); trek.bedrijf = trekNaam(trekKop1, "bedrijf"); }
@@ -4616,6 +4663,8 @@ function start() {
     trekKoppen();
     bandKnoppen();
     const n = trekObjs().length;
+    const np = percObjs().length; $("trekPercWeg").hidden = !trekPerc.length;
+    $("trekPercTxt").textContent = np ? np + (np === 1 ? " perceel" : " percelen") + " aangetikt voor de lijnen. Tik er nog een bij, of tik er weer op om het weg te halen." : "Tik een perceel op de kaart aan om het hier te gebruiken. Het tabblad Percelen verandert niet mee.";
     $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met perceelgrens" : "Perceelgrens aanklikken";
     $("trekFoto").setAttribute("aria-pressed", trekModus === "foto"); $("trekFoto").textContent = trekModus === "foto" ? "Klaar met de foto" : "Richting van de foto";
     $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten"; $("trekMeet").classList.toggle("breed", expBochten || !n); // oneven aantal knoppen: de laatste over de hele breedte
@@ -4636,7 +4685,7 @@ function start() {
     $("trekVbKlaar").disabled = vbPunten.length < 3; $("trekVbKlaar").textContent = "Bocht klaar" + (vbPunten.length ? " (" + vbPunten.length + " punten)" : "");
     $("trekVbTerug").disabled = $("trekVbWis").disabled = !vbPunten.length;
     // Uitleg bij de knoppen, en waarom de klant "0div locaties percelenkaart" heet als er geen bedrijf op de kaart staat
-    $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aanklikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
+    $("trekUitleg").innerHTML = "<b>Perceel aantikken</b>: staat er geen knop aan, dan zet een tik op de kaart een perceel klaar om lijnen langs te maken (gele stippelrand); nog eens tikken haalt het weg. Dit staat los van het tabblad Percelen. Zoek je de percelen van een boer, ga dan naar Bedrijven. " + (n ? "<b>Perceelgrens aanklikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
       (expBochten && n ? "<b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om. " : "") +
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
@@ -5117,7 +5166,7 @@ function start() {
     if (vbPunten.length < 3) { const n = vbPunten.length; vbPunten = []; vbRecht = []; trekPaneel(); trekTeken(); return "Bocht niet opgeslagen: een bocht heeft minstens 3 punten (" + n + " getikt)."; }
     const glad = gladdeBocht(vbPunten, vbRecht), mid = glad[Math.floor(glad.length / 2)];
     const e = naamActief && eigenaarBij(glad); // bocht in het perceel van een ander dan die op de kaart staat: veld en boer op ligging
-    trekErbij(glad[0], glad[glad.length - 1], naamActief && (!e || e.naam !== naamActief) ? null : veldBij(mid), null, glad);
+    trekErbij(glad[0], glad[glad.length - 1], trekVeld(percBij(mid)) || naamActief && (!e || e.naam !== naamActief) ? null : veldBij(mid), null, glad);
     const l = trek.lijnen[trek.lijnen.length - 1]; l.knopen = vbPunten.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]); if (vbRecht.some(Boolean)) l.recht = vbRecht.map(Boolean); vbPunten = []; vbRecht = []; bochtAlt = null;
     bewaarTrek(); trekPaneel(); trekTeken();
     return l.naam + " in " + l.veld + " opgeslagen: " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m.";
@@ -5144,6 +5193,9 @@ function start() {
     const vooruit = randPad(ring, s1, s2), terug = randPad(ring, s2, s1).reverse();
     const [kort, lang] = padLengte(vooruit) <= padLengte(terug) ? [vooruit, terug] : [terug, vooruit];
     if (padLengte(kort) < 5) { trekTeken(); trekSay("Begin en eind liggen te dicht bij elkaar (minder dan 5 m). Tik het beginpunt opnieuw.", true); return; }
+    // Een perceel dat in dit tabblad is aangetikt houdt zijn eigen boer; twee percelen van verschillende boeren: die van het begin
+    const van = o => o.eigen ? o.obj.wie : naamActief || "";
+    if (st.o.eigen || rp.o.eigen) veld = { geoms: [st.o.geom, rp.o.geom], wie: van(st.o), naam: van(st.o) === van(rp.o) ? veld : st.o.naam };
     trekErbij(kort[0], kort[kort.length - 1], veld, null, kort);
     const l = trek.lijnen[trek.lijnen.length - 1]; bochtAlt = { id: l.id, pts: lang };
     bewaarTrek(); trekPaneel(); trekTeken();
@@ -5155,7 +5207,7 @@ function start() {
     if (trekModus === "bocht") { bochtTik(ll); return; }
     if (trekModus === "vrijbocht") { vbTik(ll); return; }
     if (trekModus === "foto") { fotoTik(ll); return; }
-    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aanklikken, " + (expBochten ? "perceelgrens met bochten, " : "") + "zelf een lijn maken, richting van de foto of afstand meten)."); return; }
+    if (!trekModus) { percTik(ll); return; }
     const c = [ll.lng, ll.lat];
     if (trekModus === "kant") {
       // Zoals AB-kant kiezen bij Percelen: de dichtstbijzijnde rand (binnen 30 px), dan de rechte kant daar
@@ -5167,7 +5219,7 @@ function start() {
       if (!best || best.d > 30) { trekSay("Tik dichter bij de rand van een perceel.", true); return; }
       let rand = null; try { const sp = Perceel.sporen(best.o.geom, 3, { abPunt: c }); rand = sp && sp.rand; } catch (e) {}
       if (!rand) { trekSay("Hier vond ik geen rechte kant.", true); return; }
-      const nieuw = trekErbij(rand[0], rand[1], best.o.naam);
+      const nieuw = trekErbij(rand[0], rand[1], trekVeld(best.o));
       if (!nieuw) { // al in de lijst: nog eens tikken = eruit
         const zelfde = l => (l.veld === best.o.naam || l.los === best.o.naam) && Math.abs(l.a[0] - rand[0][0]) + Math.abs(l.a[1] - rand[0][1]) + Math.abs(l.b[0] - rand[1][0]) + Math.abs(l.b[1] - rand[1][1]) < 2e-7;
         trek.lijnen = trek.lijnen.filter(l => !zelfde(l));
@@ -5773,7 +5825,7 @@ function start() {
     const [a, b] = fotoLijn(c, r.koers, o ? o.geom : null);
     const kTxt = r.koers.toLocaleString("nl-NL", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + "°";
     if (Perceel.koers(a, b).afstand < 5) { trekSay("Hier past geen lijn (minder dan 5 m). Tik verder van de rand.", true); return; }
-    const nieuw = trekErbij(a, b, o ? o.naam : null); bewaarTrek(); trekPaneel(); trekTeken();
+    const nieuw = trekErbij(a, b, trekVeld(o)); bewaarTrek(); trekPaneel(); trekTeken();
     if (!nieuw) { trekSay("Deze lijn staat al in de lijst.", true); return; }
     const l = trek.lijnen[trek.lijnen.length - 1];
     const nl = v => v.toLocaleString("nl-NL", { maximumFractionDigits: 3 });
@@ -6314,6 +6366,7 @@ function start() {
     if (trekModus === "ab" || trekModus === "vrijbocht") { const m = trekModus === "vrijbocht" ? vbOpslaan() : ""; zetTrekModus(""); trekSay(m || "Klaar met lijn maken."); return; }
     zetTrekModus(expBochten ? trekSoort : "ab"); tikHint();
   });
+  $("trekPercWeg").addEventListener("click", () => { trekPerc = []; bewaarPerc(); zetTrekModus(""); trekSay("Aangetikte percelen weg. De lijnen staan er nog."); });
   $("trekWis").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; trek.lijnen = []; trek.klanten = {}; bewaarTrek(); trekPaneel(); trekTeken(); trekSay("Lijst leeg."); });
   // In AB-lijn meten: knop om de lijn in de lijst te zetten
   function trimbleBlok(uit) {

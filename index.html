@@ -5694,7 +5694,7 @@ function start() {
   // De Valtra kent alleen velden, geen klant of bedrijf (zijn eigen export heeft ze ook niet). Daarom staat de klant voor het veld
   // (andy, 24-12-2026): zo staan de velden van één klant bij elkaar. Het veld blijft altijd heel, de klant wordt zo nodig ingekort.
   // Staat de klant er al voor: alleen het veld. Zonder bedrijf op de kaart (GEEN_KLANT): "00 " + veld, zoals het bestand dat op
-  // de trekker werkte ("00 Kerkbuurt 35"); past dat niet, dan "0 ", zodat het huisnummer heel blijft.
+  // de trekker werkte; past dat niet, dan "0 ", zodat het huisnummer heel blijft.
   const valtraVeld = (klant, veld) => {
     if (klant === GEEN_KLANT) return /^0/.test(veld) ? veld : (veld.length + 3 > VALTRA_NAAM ? "0 " : "00 ") + veld;
     const ruimte = VALTRA_NAAM - veld.length - 1, k = klant.slice(0, Math.max(0, ruimte)).trim();

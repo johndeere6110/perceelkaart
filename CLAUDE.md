@@ -21,7 +21,7 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 
 ## Opslag (gebruikers mogen niks kwijtraken)
 - Bestaande sleutels nooit hernoemen. De opslag wordt gedeeld met de Zaaihulp (zelfde github.io-domein): sleutels groep*/groepUrl zijn van de Zaaihulp.
-- Grote gegevens (kaartNamen, kaartTestSelectie, kaartKavels, perceelCache, perceelCacheRef, kaartTekening) staan in IndexedDB via window.Opslag: lees en schrijf die nooit rechtstreeks in localStorage. De app start pas als Opslag.klaar is.
+- Grote gegevens (kaartNamen, kaartTestSelectie, kaartKavels, perceelCache, perceelCacheRef, kaartTekening, kaartValtraGrens) staan in IndexedDB via window.Opslag: lees en schrijf die nooit rechtstreeks in localStorage. De app start pas als Opslag.klaar is.
 - Nieuwe kaart*-sleutels gaan vanzelf mee in de back-up.
 - Offline tegels: cache "tegels-perceelkaart" (mag niet met "perceelkaart-" of "zaaihulp-" beginnen).
 

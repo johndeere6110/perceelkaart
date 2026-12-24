@@ -274,6 +274,7 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 .leaflet-tooltip.pnr { background: var(--hl); border: 0; color: #1C2318; font: 700 15px "Barlow Semi Condensed", "Barlow", system-ui, sans-serif; padding: 1px 7px; border-radius: 8px; box-shadow: none; text-align: center; line-height: 1.15; }
 .leaflet-tooltip.pnr small { display: block; font-size: 11px; font-weight: 600; }
 .leaflet-tooltip.pnr.meet { background: #c2255c; color: #fff; font-size: 18px; }
+.leaflet-tooltip.pnr.vgrens { background: #a3147a; color: #fff; font-size: 13px; }
 .leaflet-tooltip.pnr::before { display: none; }
 .leaflet-tooltip.pnr.pnrKlein small { display: none; }
 .leaflet-tooltip.pnr.pnrWeg { display: none; }
@@ -345,7 +346,7 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 #paneelMet .log li { grid-template-columns: 8px 1fr auto 8px; cursor: pointer; }
 #paneelMet .log li.gekozen .name { color: #e8590c; font-weight: 700; }
 #paneelMet [hidden] { display: none !important; }
-#paneelMet select, #fotoSoort { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 16px "Barlow", system-ui, sans-serif; padding: 6px 8px; }
+#paneelMet select, #fotoSoort, #valtraGrensNaar { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 16px "Barlow", system-ui, sans-serif; padding: 6px 8px; }
 #paneelMet .vk .knoppen { margin-top: 0; }
 #paneelMet .opslaanrij { display: flex; gap: 6px; }
 #paneelMet .opslaanrij input { flex: 1; }
@@ -565,8 +566,9 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div class="lbl2" id="valtraKop"></div>
         <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
         <div id="valtraLijst"></div>
-        <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button></div>
+        <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button><button type="button" class="btn" id="valtraGrensAlle" hidden></button></div>
       </div>
+      <div class="modusbox" id="valtraGrensBox" hidden><div class="meta" id="valtraGrensTel"></div><div class="vrow"><label for="valtraGrensNaar">Ga naar</label><select id="valtraGrensNaar"></select><span></span></div><div class="knoppen keus"><button type="button" class="btn" id="valtraGrensToon" aria-pressed="true">Op de kaart</button><button type="button" class="btn" id="valtraGrensWis">Buitenlijnen wissen</button></div></div>
       </div>
       <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
@@ -689,7 +691,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 270</div>
+  <div class="voet" id="voetVersie">versie 271</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -706,7 +708,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
 // dan blijft alles in localStorage zoals vroeger. Staat er na het overzetten tóch weer iets in localStorage (een oude
 // versie van de app die leeg begon), dan wint IndexedDB en gaat het andere apart als reserve ("reserve:<sleutel>:<tijd>").
 window.Opslag = (function () {
-  const GROOT = ["kaartNamen", "kaartTestSelectie", "kaartKavels", "perceelCache", "perceelCacheRef", "kaartTekening"];
+  const GROOT = ["kaartNamen", "kaartTestSelectie", "kaartKavels", "perceelCache", "perceelCacheRef", "kaartTekening", "kaartValtraGrens"];
   const groot = k => GROOT.indexOf(k) >= 0;
   const mem = new Map(), bezig = new Set(), wacht = new Set(), klaarFns = [];
   let db = null, foutFn = null, bevroren = false;
@@ -3194,8 +3196,8 @@ function start() {
     // Bemesten en Meten hebben een eigen kaartlaag: de gewone lagen (percelen op de kaart, sporen) dan even weg
     if (was === t) return;
     // Trekker: lijnen op de kaart; tikken op de kaart zet A en B (de gewone lagen blijven)
-    if (t === "trek") { if (vrijModus) setVrij(false); if (abModus) setAB(false); if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); trekLaag.addTo(map); trekPaneel(); trekTeken(); }
-    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); trekModus = ""; meetTeken(); markTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
+    if (t === "trek") { if (vrijModus) setVrij(false); if (abModus) setAB(false); if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); valtraLaag.addTo(map); trekLaag.addTo(map); trekPaneel(); trekTeken(); valtraTeken(); }
+    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); map.removeLayer(valtraLaag); trekModus = ""; meetTeken(); markTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
     const eigen = x => x === "km" || x === "met";
     if (was === "km") map.removeLayer(kmLaag);
     if (was === "met") map.removeLayer(metLaag);
@@ -4176,7 +4178,7 @@ function start() {
   trek.lijnen = store.get("kaartTrekLijnen", []);
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
-  const trekLaag = L.layerGroup();
+  const trekLaag = L.layerGroup(), valtraLaag = L.layerGroup(); // valtraLaag: buitenlijnen uit de Valtra
   const TREK_VEEL = 60, TREK_RIJEN = 40, trekNieuw = new Set(); // trekNieuw: id's die je nu zelf tikte (niet ingelezen)
   let trekRijen = TREK_RIJEN;
   const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "", bandAan: !!trek.bandAan }); };
@@ -4549,7 +4551,7 @@ function start() {
       (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart 00 + veld)." +
-      " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Tik op de koers onder een lijn om hem op de kaart te zien." +
+      " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Reed je om het perceel heen, dan komt die buitenlijn als roze stippellijn met naam en hectares op de kaart (alleen om te zien, hij gaat niet mee in de export). Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
@@ -5761,6 +5763,76 @@ function start() {
     }
     return uit;
   }
+  // ---------- Buitenlijnen uit de Valtra (het rondje dat je om een perceel reed) ----------
+  // kaartValtraGrens (IndexedDB) = [{ veld, randen: [[[lon, lat], …]] }]; zelfde veldnaam opnieuw ingelezen = vervangen. Alleen om te
+  // zien welk perceel het is: gaat niet mee in de export. Aan/uit in kaartValtraGrensAan.
+  const RAND_M = 0.3; // m: zoveel mag de uitgedunde lijn afwijken (ruim 1000 punten worden er zo'n 50)
+  function dunRand(pts) {
+    const p = pts.filter((c, i) => c.length === 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) < 90 && (!i || c[0] !== pts[i - 1][0] || c[1] !== pts[i - 1][1]));
+    if (p.length < 3) return [];
+    const kx = 111320 * Math.cos(p[0][1] * Math.PI / 180), ky = 111250, m = p.concat([p[0]]).map(c => [(c[0] - p[0][0]) * kx, (c[1] - p[0][1]) * ky]);
+    const houd = new Set([0, m.length - 1]), doen = [[0, m.length - 1]];
+    while (doen.length) {
+      const [a, b] = doen.pop(), dx = m[b][0] - m[a][0], dy = m[b][1] - m[a][1], l2 = dx * dx + dy * dy; let ver = RAND_M, k = -1;
+      for (let i = a + 1; i < b; i++) {
+        const t = l2 ? Math.max(0, Math.min(1, ((m[i][0] - m[a][0]) * dx + (m[i][1] - m[a][1]) * dy) / l2)) : 0, d = Math.hypot(m[i][0] - m[a][0] - t * dx, m[i][1] - m[a][1] - t * dy);
+        if (d > ver) { ver = d; k = i; }
+      }
+      if (k > 0) { houd.add(k); doen.push([a, k], [k, b]); }
+    }
+    return [...houd].sort((a, b) => a - b).slice(0, -1).map(i => p[i].map(v => +v.toFixed(7)));
+  }
+  const randHa = q => {
+    const f = q[0][1] * Math.PI / 180, ky = 111132.92 - 559.82 * Math.cos(2 * f), kx = 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f); let t = 0;
+    for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; t += (a[0] - q[0][0]) * (b[1] - q[0][1]) - (b[0] - q[0][0]) * (a[1] - q[0][1]); }
+    return Math.abs(t) * kx * ky / 2e4;
+  };
+  const randenHa = v => v.randen.reduce((t, q) => t + randHa(q), 0), haKort = h => h.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) + " ha";
+  const randVak = v => L.latLngBounds(v.randen.flat().map(c => [c[1], c[0]]));
+  let valtraGrens = store.get("kaartValtraGrens", []); if (!Array.isArray(valtraGrens)) valtraGrens = [];
+  let valtraGrensAan = store.get("kaartValtraGrensAan", true) !== false;
+  const grensBeeld = vakken => { const b = vakken.reduce((t, v) => t.extend(v), L.latLngBounds([])); if (b.isValid()) map.fitBounds(b, { padding: [30, 30], maxZoom: 18, animate: false }); };
+  function valtraTeken() {
+    valtraLaag.clearLayers(); if (!valtraGrensAan || !valtraGrens.length) return;
+    const beeld = map.getBounds().pad(0.2), namen = map.getZoom() >= 14;
+    valtraGrens.forEach(v => {
+      if (!beeld.intersects(randVak(v))) return;
+      v.randen.forEach((q, i) => {
+        const g = L.polygon(q.map(c => [c[1], c[0]]), { color: "#d6249f", weight: 3, dashArray: "8 6", fillOpacity: .07, interactive: false });
+        if (namen && !i) g.bindTooltip(el("span", "", v.veld + " · " + haKort(randenHa(v))), { permanent: true, direction: "center", className: "pnr vgrens" });
+        valtraLaag.addLayer(g);
+      });
+    });
+    planLabels();
+  }
+  map.on("moveend", () => { if (valtraGrens.length && map.hasLayer(valtraLaag)) valtraTeken(); });
+  function valtraGrensPaneel() {
+    const n = valtraGrens.length; $("valtraGrensBox").hidden = !n; if (!n) return;
+    $("valtraGrensTel").textContent = "Buitenlijnen uit de Valtra: " + n + (n === 1 ? " veld" : " velden");
+    $("valtraGrensToon").setAttribute("aria-pressed", valtraGrensAan); $("valtraGrensToon").textContent = valtraGrensAan ? "Op de kaart" : "Niet op de kaart";
+    const kies = $("valtraGrensNaar"); kies.innerHTML = ""; kies.append(new Option("Kies een veld…", ""));
+    valtraGrens.forEach((v, i) => kies.append(new Option(v.veld + " · " + haKort(randenHa(v)), String(i))));
+  }
+  // Randen van deze velden bewaren; geeft de velden terug die er een hebben
+  function grensErbij(lijst) {
+    const met = lijst.filter(v => v.randen && v.randen.length); if (!met.length) return met;
+    const per = new Map(valtraGrens.map(v => [v.veld, v]));
+    met.forEach(v => per.set(v.veld, { veld: v.veld, randen: v.randen }));
+    valtraGrens = [...per.values()].sort((a, b) => a.veld.localeCompare(b.veld, "nl", { numeric: true })); valtraGrensAan = true;
+    store.set("kaartValtraGrens", valtraGrens); store.set("kaartValtraGrensAan", true);
+    valtraGrensPaneel(); valtraTeken(); return met;
+  }
+  $("valtraGrensToon").addEventListener("click", () => { valtraGrensAan = !valtraGrensAan; store.set("kaartValtraGrensAan", valtraGrensAan); valtraGrensPaneel(); valtraTeken(); });
+  $("valtraGrensNaar").addEventListener("change", e => {
+    const v = valtraGrens[e.target.value === "" ? -1 : +e.target.value]; if (!v) return;
+    if (!valtraGrensAan) { valtraGrensAan = true; store.set("kaartValtraGrensAan", true); $("valtraGrensToon").setAttribute("aria-pressed", true); $("valtraGrensToon").textContent = "Op de kaart"; }
+    grensBeeld([randVak(v)]); valtraTeken(); window.scrollTo(0, 0); trekSay(v.veld + ": " + haKort(randenHa(v)) + " binnen de buitenlijn.");
+  });
+  $("valtraGrensWis").addEventListener("click", e => {
+    if (!armed(e.currentTarget, "Tik nog eens: wissen")) return;
+    valtraGrens = []; Opslag.removeItem("kaartValtraGrens"); valtraGrensPaneel(); valtraTeken(); trekSay("Buitenlijnen gewist. De AB-lijnen staan er nog.");
+  });
+  valtraGrensPaneel();
   // KML van de Valtra → { veld, lijnen: [{ naam, a, b, pts }], grenzen, anders }. WaylineType 0 = A en B (eerste twee punten),
   // 2 = A + koers (WaylineHeading in radialen, echte koers op de ellipsoïde), 3 = bocht (alle punten). Bij 0 en 2 zijn de laatste
   // twee punten alleen een verlenging (100 m achter A tot 900 m vooruit): die niet als lijn gebruiken.
@@ -5771,13 +5843,20 @@ function start() {
   }
   // ISOXML (TASKDATA.XML, versie 4) uit een stroom → [{ veld, lijnen, grenzen, anders }]. Zo'n bestand kan 100 MB zijn, bijna alles
   // bewerkt oppervlak (PLN): die blokken en de taken (TSK) gooien we tijdens het lezen al weg; wat overblijft is klein genoeg voor DOMParser.
+  // Buitenlijn (PLN A = 1, daarin LSG A = 1) → <GRENS P="lon,lat lon,lat …"/>, al uitgedund
+  const isoRand = t => t.split(/<LSG(?=[\s>])/).slice(1).filter(x => /^[^>]*\sA="1"/.test(x)).map(x => {
+    const pts = [...x.matchAll(/<PNT\b[^>]*>/g)].map(q => [/\sD="([^"]*)"/, /\sC="([^"]*)"/].map(re => parseFloat((re.exec(q[0]) || [])[1])));
+    return '<GRENS P="' + dunRand(pts).map(c => c.join(",")).join(" ") + '"/>';
+  }).join("") || "<GRENS/>";
   async function isoLijnen(stroom) {
     const lezer = stroom.getReader(), dec = new TextDecoder(), over = [];
-    let buf = "", weg = "";
+    let buf = "", weg = "", rand = false;
     const verwerk = eind => {
       for (;;) {
         if (weg) {
           const i = buf.indexOf("</" + weg + ">");
+          if (i < 0 && rand) return; // buitenlijn: heel nodig (hooguit een paar honderd kB)
+          if (rand) { over.push(isoRand(buf.slice(0, i))); rand = false; }
           if (i < 0) { buf = buf.slice(-(weg.length + 2)); return; } // genoeg om een doorgeknipte sluittag nog te herkennen
           buf = buf.slice(i + weg.length + 3); weg = ""; continue;
         }
@@ -5786,8 +5865,7 @@ function start() {
         const e = buf.indexOf(">", m.index); over.push(buf.slice(0, m.index)); buf = buf.slice(m.index);
         if (e < 0) return;
         const tag = buf.slice(0, e - m.index + 1); buf = buf.slice(tag.length);
-        if (m[1] === "PLN" && /\sA="1"/.test(tag)) over.push("<GRENS/>");
-        if (!tag.endsWith("/>")) weg = m[1];
+        if (!tag.endsWith("/>")) { weg = m[1]; rand = m[1] === "PLN" && /\sA="1"/.test(tag); }
       }
     };
     for (;;) { const { done, value } = await lezer.read(); buf += done ? dec.decode() : dec.decode(value, { stream: true }); verwerk(done); if (done) break; }
@@ -5795,7 +5873,8 @@ function start() {
     const doc = new DOMParser().parseFromString(over.join("").replace(/^\uFEFF/, ""), "text/xml");
     if (doc.getElementsByTagName("parsererror").length || !doc.getElementsByTagName("ISO11783_TaskData").length) throw new Error("geen ISOXML");
     return [...doc.getElementsByTagName("PFD")].map(pfd => {
-      const uit = { veld: (pfd.getAttribute("C") || "").trim() || "Valtra", lijnen: [], grenzen: pfd.getElementsByTagName("GRENS").length, anders: 0 };
+      const uit = { veld: (pfd.getAttribute("C") || "").trim() || "Valtra", lijnen: [], randen: [], grenzen: 0, anders: 0 };
+      [...pfd.getElementsByTagName("GRENS")].forEach(g => { const q = (g.getAttribute("P") || "").split(" ").filter(Boolean).map(c => c.split(",").map(Number)); if (q.length > 2) uit.randen.push(q); else uit.grenzen++; });
       const isoPnt = g => [...g.getElementsByTagName("PNT")].map(x => ({ s: x.getAttribute("A"), c: [parseFloat(x.getAttribute("D")), parseFloat(x.getAttribute("C"))] })).filter(q => q.c.every(Number.isFinite) && Math.abs(q.c[0]) <= 180 && Math.abs(q.c[1]) < 90);
       // Versie 3 (kleine Trimble, Precision-IQ): de lijn is een LSG met A = 5 direct onder het veld, zonder GGP/GPN
       [...pfd.children].filter(x => x.tagName === "LSG" && x.getAttribute("A") === "5").forEach(g => {
@@ -5821,15 +5900,15 @@ function start() {
     if (doc.getElementsByTagName("parsererror").length || !doc.getElementsByTagName("Placemark").length) throw new Error("geen lijnen");
     const kind = (e, n) => [...e.children].find(c => c.tagName === n), txt = (e, n) => { const c = kind(e, n); return c ? c.textContent.trim() : ""; };
     const d = doc.getElementsByTagName("Document")[0];
-    const uit = { veld: (d && txt(d, "name")) || bestand.replace(/^.*\//, "").replace(/\.kml$/i, "").replace(/^Field_/, "") || "Valtra", lijnen: [], grenzen: 0, anders: 0 };
+    const uit = { veld: (d && txt(d, "name")) || bestand.replace(/^.*\//, "").replace(/\.kml$/i, "").replace(/^Field_/, "") || "Valtra", lijnen: [], randen: [], grenzen: 0, anders: 0 };
     [...doc.getElementsByTagName("Placemark")].forEach(pm => {
       const stijl = txt(pm, "styleUrl").replace("#", "");
-      if (stijl === "BoundaryStyle") { uit.grenzen++; return; }
-      if (stijl !== "WaylineStyle") return;
+      if (stijl !== "WaylineStyle" && stijl !== "BoundaryStyle") return;
       const w = {}; [...pm.getElementsByTagName("Data")].forEach(x => { w[x.getAttribute("name")] = x.textContent.trim(); });
       const co = pm.getElementsByTagName("coordinates")[0];
       const p = (co ? co.textContent.trim().split(/\s+/) : []).map(t => t.split(",").slice(0, 2).map(Number)).filter(q => q.length === 2 && q.every(Number.isFinite) && Math.abs(q[0]) <= 180 && Math.abs(q[1]) < 90);
       const naam = txt(pm, "name") || null, zelfde = (q, z) => q[0] === z[0] && q[1] === z[1];
+      if (stijl === "BoundaryStyle") { const q = dunRand(p); if (q.length > 2) uit.randen.push(q); else uit.grenzen++; return; }
       if (w.WaylineType === "0" && p.length >= 2 && !zelfde(p[0], p[1])) uit.lijnen.push({ naam, a: p[0], b: p[1] });
       else if (w.WaylineType === "2" && p.length >= 1 && Number.isFinite(parseFloat(w.WaylineHeading))) {
         uit.lijnen.push({ naam, a: p[0], b: aPlusEind(p[0], parseFloat(w.WaylineHeading)) });
@@ -5858,13 +5937,13 @@ function start() {
     }
     const oud = typeof DecompressionStream !== "function" ? " Deze browser is te oud om zips uit te pakken: werk hem bij, of kies de .kml uit de zip." : "";
     const mis = fout.length ? " Niet gelukt: " + fout.join(", ") + "." + (rar ? " Een .rar kan de app niet openen: pak hem eerst uit, of maak er een .zip van." : oud) : "";
-    const leeg = keuze.filter(v => !v.lijnen.length).length; keuze = keuze.filter(v => v.lijnen.length);
+    const heeft = v => v.lijnen.length || v.randen.length, leeg = keuze.filter(v => !heeft(v)).length; keuze = keuze.filter(heeft);
     if (keuze.length === 1) los.push(keuze.pop()); // één veld: niks te kiezen
     if (los.length || !keuze.length) valtraErin(los, mis, fout.length > 0);
     if (keuze.length) {
-      const n = keuze.reduce((t, v) => t + v.lijnen.length, 0);
+      const n = keuze.reduce((t, v) => t + v.lijnen.length, 0), g = keuze.filter(v => v.randen.length).length;
       valtraKeuze(keuze, leeg);
-      trekSay((los.length ? $("trekHint").textContent + " " : "") + keuze.length + " velden met samen " + n + " lijnen gevonden. Vink hieronder aan welke je wilt." + (los.length ? "" : mis), fout.length > 0);
+      trekSay((los.length ? $("trekHint").textContent + " " : "") + keuze.length + " velden met samen " + n + " lijnen gevonden" + (g ? ", " + g + " met een buitenlijn" : "") + ". Vink hieronder aan welke je wilt." + (los.length ? "" : mis), fout.length > 0);
     }
   });
   // Velden [{ veld, lijnen, grenzen, anders }] in de lijst zetten, met een melding
@@ -5876,10 +5955,12 @@ function start() {
     });
     const nieuw = trek.lijnen.slice(eerst), n = nieuw.length;
     if (n) bewaarTrek();
-    trekPaneel(); trekTeken(); if (n) zoomLijnen(nieuw);
+    const rand = grensErbij(lijst);
+    trekPaneel(); trekTeken(); if (n) zoomLijnen(nieuw); else if (rand.length) grensBeeld(rand.map(randVak));
     trekSay((n ? n + (n === 1 ? " lijn" : " lijnen") + " uit " + velden.size + (velden.size === 1 ? " Valtra-veld" : " Valtra-velden") + " in de lijst. Tik op de koers onder een lijn om hem op de kaart te zien." : "Geen nieuwe lijnen.") +
       (dubbel ? " " + dubbel + (dubbel === 1 ? " stond" : " stonden") + " er al in." : "") +
-      (grenzen ? " " + grenzen + (grenzen === 1 ? " perceelgrens" : " perceelgrenzen") + " overgeslagen (alleen lijnen)." : "") +
+      (grenzen ? " " + grenzen + (grenzen === 1 ? " lege buitenlijn" : " lege buitenlijnen") + " overgeslagen." : "") +
+      (rand.length ? " " + (rand.length === 1 ? "De buitenlijn staat" : rand.length + " buitenlijnen staan") + " op de kaart (roze stippellijn)." : "") +
       (anders ? " " + anders + (anders === 1 ? " lijn" : " lijnen") + " van een onbekende soort overgeslagen." : "") + (mis || ""), !!warn || anders > 0);
   }
   // Keuzelijst bij een ISOXML met meer velden: aanvinken en in de lijst zetten (blijft open, zodat je er later meer bij kunt pakken)
@@ -5890,22 +5971,28 @@ function start() {
     valtraRijen = velden.slice().sort((a, b) => a.veld.localeCompare(b.veld, "nl", { numeric: true })).map(v => {
       const rij = document.createElement("label"), vink = document.createElement("input"); vink.type = "checkbox";
       vink.addEventListener("change", valtraTelBij);
-      rij.append(vink, el("span", "", v.veld), el("div", "meta", v.lijnen.length + (v.lijnen.length === 1 ? " lijn" : " lijnen"))); $("valtraLijst").appendChild(rij);
+      rij.append(vink, el("span", "", v.veld), el("div", "meta", v.lijnen.length + (v.lijnen.length === 1 ? " lijn" : " lijnen") + (v.randen.length ? " · " + haKort(randenHa(v)) : ""))); $("valtraLijst").appendChild(rij);
       return { v, rij, vink };
     });
-    $("valtraKop").textContent = "Velden uit de Valtra" + (leeg ? " (" + leeg + " zonder lijnen niet getoond)" : "");
+    $("valtraKop").textContent = "Velden uit de Valtra" + (leeg ? " (" + leeg + " lege niet getoond)" : "");
+    const met = velden.filter(v => v.randen.length); $("valtraGrensAlle").hidden = !met.length; $("valtraGrensAlle").textContent = "Alleen de buitenlijnen op de kaart (" + met.length + ")";
     $("valtraKies").hidden = false; valtraTelBij();
   }
   function valtraTelBij() {
     const aan = valtraRijen.filter(r => r.vink.checked), n = aan.reduce((t, r) => t + r.v.lijnen.length, 0), zicht = valtraRijen.filter(r => !r.rij.hidden);
     $("valtraTel").textContent = aan.length + " van " + valtraRijen.length;
-    $("valtraToe").disabled = !aan.length; $("valtraToe").textContent = aan.length ? n + (n === 1 ? " lijn" : " lijnen") + " in de lijst zetten" : "In de lijst zetten";
+    $("valtraToe").disabled = !aan.length; $("valtraToe").textContent = n ? n + (n === 1 ? " lijn" : " lijnen") + " in de lijst zetten" : aan.length ? "Buitenlijn op de kaart" : "In de lijst zetten";
     const alles = zicht.length > 0 && zicht.every(r => r.vink.checked);
     $("valtraAlles").disabled = !zicht.length; $("valtraAlles").textContent = alles ? "Alles uit" : zicht.length < valtraRijen.length ? "Deze " + zicht.length + " aanvinken" : "Alles aanvinken";
     $("valtraAlles").dataset.uit = alles ? "1" : "";
   }
   $("valtraZoek").addEventListener("input", () => { const z = $("valtraZoek").value.trim().toLowerCase(); valtraRijen.forEach(r => { r.rij.hidden = !r.v.veld.toLowerCase().includes(z); }); valtraTelBij(); });
   $("valtraAlles").addEventListener("click", () => { const aan = !$("valtraAlles").dataset.uit; valtraRijen.forEach(r => { if (!r.rij.hidden) r.vink.checked = aan; }); valtraTelBij(); });
+  $("valtraGrensAlle").addEventListener("click", () => {
+    const met = grensErbij(valtraRijen.map(x => x.v)); if (!met.length) return;
+    grensBeeld(met.map(randVak)); window.scrollTo(0, 0);
+    trekSay(met.length + (met.length === 1 ? " buitenlijn staat" : " buitenlijnen staan") + " op de kaart (roze stippellijn). Zoom in voor de namen, of kies hieronder een veld bij Ga naar. De lijst met AB-lijnen is niet veranderd.");
+  });
   $("valtraStop").addEventListener("click", () => { valtraDicht(); trekSay("Keuzelijst gesloten. Wat al in de lijst staat blijft staan."); });
   $("valtraToe").addEventListener("click", () => {
     const aan = valtraRijen.filter(r => r.vink.checked); if (!aan.length) return;

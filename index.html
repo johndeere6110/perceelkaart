@@ -130,6 +130,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Zes knoppen in twee kolommen; dense: het vak van een knop komt op een eigen rij eronder en de volgende knop vult het gat ernaast */
 #paneelTrek .modi { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
 #paneelTrek .modi > .btn { min-width: 0; }
+#paneelTrek .modi > .btn.breed { grid-column: 1 / -1; }
 #paneelTrek .modi > div { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
 #paneelTrek .modusbox { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 10px; }
 #paneelTrek .modusbox[hidden] { display: none; }
@@ -194,6 +195,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #valtraLijst span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #valtraLijst .meta { flex: none; margin: 0; }
 #trekUitBox .lbl2 { margin-top: 12px; }
+#valtraInBox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#valtraInBox .lbl2 { margin-top: 0; }
 #trekUitBox .trekwis { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #trekLijst .naarlijn { flex: 1; min-width: 0; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -559,23 +562,15 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <!-- Wat bij een knop hoort (modusbox) staat er in de HTML direct achter: zo komt het vlak onder die knop -->
       <div class="knoppen modi">
         <button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aanklikken</button>
+        <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
+        <div class="modusbox" id="bochtBox" hidden><button type="button" class="btn" id="trekBochtOm">Andere kant om</button></div>
         <button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button>
         <div class="modusbox" id="tikBox" hidden><div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div><div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div></div>
         <button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button>
         <div class="modusbox" id="fotoBox" hidden><div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button></div>
-        <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
-        <div class="modusbox" id="bochtBox" hidden><button type="button" class="btn" id="trekBochtOm">Andere kant om</button></div>
         <button type="button" class="btn" id="trekMeet" aria-pressed="false">Afstand meten</button>
         <div class="modusbox" id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="markZet">Marker op punt 2</button><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
         <div class="modusbox" id="markBox" hidden><div class="meta" id="markUit"></div><div class="knoppen"><button type="button" class="btn" id="markLijn">AB-lijn tussen de markers</button><button type="button" class="btn" id="markWeg">Markers weg</button></div></div>
-        <button type="button" class="btn" id="trekValtra">Valtra inlezen</button>
-      <div class="machbox" id="valtraKies" hidden>
-        <div class="lbl2" id="valtraKop"></div>
-        <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
-        <div id="valtraLijst"></div>
-        <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button><button type="button" class="btn" id="valtraGrensAlle" hidden></button></div>
-      </div>
-      <div class="modusbox" id="valtraGrensBox" hidden><div class="meta" id="valtraGrensTel"></div><div class="vrow"><label for="valtraGrensNaar">Ga naar</label><select id="valtraGrensNaar"></select><span></span></div><div class="knoppen keus"><button type="button" class="btn" id="valtraGrensToon" aria-pressed="true">Op de kaart</button><button type="button" class="btn" id="valtraGrensWis">Buitenlijnen wissen</button></div></div>
       </div>
       <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
@@ -599,6 +594,18 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div class="lbl2">Voor Valtra (scherm in de leuning)</div>
         <div class="knoppen"><button type="button" class="btn" id="valtraDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="valtraDown">Downloaden</button><button type="button" class="btn" id="valtraUsb" hidden>Op de USB-stick zetten</button></div>
         <div class="knoppen trekwis"><button type="button" class="btn klein" id="trekWis">Lijst wissen</button></div>
+      </div>
+      <!-- Weinig gebruikt, daarom onderaan bij het exporteren; buiten trekUitBox, want inlezen moet ook met een lege lijst -->
+      <div id="valtraInBox">
+        <div class="lbl2">Lijnen uit de Valtra halen</div>
+        <div class="knoppen"><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
+        <div class="machbox" id="valtraKies" hidden>
+          <div class="lbl2" id="valtraKop"></div>
+          <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
+          <div id="valtraLijst"></div>
+          <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button><button type="button" class="btn" id="valtraGrensAlle" hidden></button></div>
+        </div>
+        <div class="modusbox" id="valtraGrensBox" hidden><div class="meta" id="valtraGrensTel"></div><div class="vrow"><label for="valtraGrensNaar">Ga naar</label><select id="valtraGrensNaar"></select><span></span></div><div class="knoppen keus"><button type="button" class="btn" id="valtraGrensToon" aria-pressed="true">Op de kaart</button><button type="button" class="btn" id="valtraGrensWis">Buitenlijnen wissen</button></div></div>
       </div>
     </div>
   </div>
@@ -4591,7 +4598,7 @@ function start() {
     const n = trekObjs().length;
     $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met perceelgrens" : "Perceelgrens aanklikken";
     $("trekFoto").setAttribute("aria-pressed", trekModus === "foto"); $("trekFoto").textContent = trekModus === "foto" ? "Klaar met de foto" : "Richting van de foto";
-    $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten";
+    $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten"; $("trekMeet").classList.toggle("breed", expBochten || !n); // oneven aantal knoppen: de laatste over de hele breedte
     const tikt = trekModus === "ab" || trekModus === "vrijbocht";
     $("trekTik").setAttribute("aria-pressed", tikt); $("trekTik").textContent = tikt ? "Klaar met lijn maken" : "Zelf lijn maken";
     $("tikBox").hidden = $("trekSoortBox").hidden = !tikt || !expBochten; // keuze Recht/Bocht (Bocht is experimenteel)
@@ -4610,8 +4617,8 @@ function start() {
     $("trekVbTerug").disabled = $("trekVbWis").disabled = !vbPunten.length;
     // Uitleg bij de knoppen, en waarom de klant "0div locaties percelenkaart" heet als er geen bedrijf op de kaart staat
     $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aanklikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
+      (expBochten && n ? "<b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om. " : "") +
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
-      (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart 00 + veld)." +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Reed je om het perceel heen, dan komt die buitenlijn als roze stippellijn met naam en hectares op de kaart (alleen om te zien, hij gaat niet mee in de export). Tik op de koers onder een lijn om hem op de kaart te zien." +
@@ -5127,7 +5134,7 @@ function start() {
     if (trekModus === "bocht") { bochtTik(ll); return; }
     if (trekModus === "vrijbocht") { vbTik(ll); return; }
     if (trekModus === "foto") { fotoTik(ll); return; }
-    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aanklikken, zelf een lijn maken, richting van de foto, afstand meten" + (expBochten ? " of perceelgrens met bochten" : "") + ")."); return; }
+    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aanklikken, " + (expBochten ? "perceelgrens met bochten, " : "") + "zelf een lijn maken, richting van de foto of afstand meten)."); return; }
     const c = [ll.lng, ll.lat];
     if (trekModus === "kant") {
       // Zoals AB-kant kiezen bij Percelen: de dichtstbijzijnde rand (binnen 30 px), dan de rechte kant daar
@@ -6025,7 +6032,7 @@ function start() {
   $("trekValtra").addEventListener("click", () => { zetTrekModus(""); trekPaneel(); trekTeken(); $("trekValtraBestand").click(); });
   $("trekValtraBestand").addEventListener("change", async ev => {
     const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
-    trekSay("Bezig met inlezen…"); valtraDicht();
+    trekSay("Bezig met inlezen…"); $("trekValtra").textContent = "Bezig met inlezen…"; valtraDicht();
     const fout = [], los = []; let keuze = [], rar = false;
     for (const f of files) {
       try {
@@ -6038,15 +6045,18 @@ function start() {
         else los.push(valtraKml(await f.text(), f.name));
       } catch (e) { fout.push(f.name); }
     }
+    $("trekValtra").textContent = "Valtra inlezen";
     const oud = typeof DecompressionStream !== "function" ? " Deze browser is te oud om zips uit te pakken: werk hem bij, of kies de .kml uit de zip." : "";
     const mis = fout.length ? " Niet gelukt: " + fout.join(", ") + "." + (rar ? " Een .rar kan de app niet openen: pak hem eerst uit, of maak er een .zip van." : oud) : "";
     const heeft = v => v.lijnen.length || v.randen.length, leeg = keuze.filter(v => !heeft(v)).length; keuze = keuze.filter(heeft);
     if (keuze.length === 1) los.push(keuze.pop()); // één veld: niks te kiezen
-    if (los.length || !keuze.length) valtraErin(los, mis, fout.length > 0);
+    if (los.length || !keuze.length) { valtraErin(los, mis, fout.length > 0); window.scrollTo(0, 0); } // de knop staat onderaan, de melding en de kaart bovenaan
     if (keuze.length) {
       const n = keuze.reduce((t, v) => t + v.lijnen.length, 0), g = keuze.filter(v => v.randen.length).length;
       valtraKeuze(keuze, leeg);
       trekSay((los.length ? $("trekHint").textContent + " " : "") + keuze.length + " velden met samen " + n + " lijnen gevonden" + (g ? ", " + g + " met een buitenlijn" : "") + ". Vink hieronder aan welke je wilt." + (los.length ? "" : mis), fout.length > 0);
+      if (mis) $("valtraKop").textContent += "." + mis;
+      $("valtraKies").scrollIntoView({ block: "start" });
     }
   });
   // Velden [{ veld, lijnen, grenzen, anders }] in de lijst zetten, met een melding

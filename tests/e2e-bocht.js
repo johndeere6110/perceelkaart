@@ -44,7 +44,7 @@ const SEL = [P("p1", [[0, 0], [300, 0], [300, 60], [0, 60]])];
   ok(/^perceel 1\/Bocht 1 \| bocht · 80 m \(3 punten\)/.test(await rij()), "bocht om de hoek: 80 m, 3 punten (begin, hoek, eind)");
   ok(await p.isVisible("#trekBochtOm"), "knop Andere kant om");
   // Wat bij een knop hoort staat er vlak onder, vóór de volgende rij knoppen
-  ok(await p.evaluate(() => { const v = i => document.getElementById(i).getBoundingClientRect(), k = v("trekBocht"), b = v("bochtBox"); return b.top >= k.bottom && b.top - k.bottom < 20 && b.bottom <= v("trekMeet").top && Math.abs(v("trekFoto").top - k.top) < 2; }), "Andere kant om staat vlak onder Perceelgrens met bochten");
+  ok(await p.evaluate(() => { const v = i => document.getElementById(i).getBoundingClientRect(), k = v("trekBocht"), b = v("bochtBox"); return b.top >= k.bottom && b.top - k.bottom < 20 && b.bottom <= v("trekMeet").top && Math.abs(v("trekKant").top - k.top) < 2; }), "Andere kant om staat vlak onder Perceelgrens met bochten, en de twee perceelgrens-knoppen staan naast elkaar");
   await p.click("#trekBochtOm"); await p.waitForTimeout(200);
   console.log("   " + await rij());
   ok(/bocht · 640 m \(5 punten\)/.test(await rij()), "andere kant om: 640 m (rest van de omtrek)");

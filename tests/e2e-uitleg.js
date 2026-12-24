@@ -18,5 +18,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   // Het toggle-event komt pas na de klik: eerst even wachten zodat het bewaard is, dan pas herladen
   await p.click("#trekUitlegBox summary"); await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
   ok(!(await p.isVisible("#trekUitleg")), "dichtgeklapt blijft dicht");
+  // Icoontjes op de knoppen: elke knop eigen plaatje, blijft staan als de tekst wisselt, vinkje als de modus aan staat
+  const ico = id => p.$eval(id, e => { const c = getComputedStyle(e, "::before"); return c.content === "none" ? "" : c.maskImage || c.webkitMaskImage; });
+  const alle = await Promise.all(["#trekTik", "#trekFoto", "#trekMeet", "#trekWis"].map(ico));
+  ok(alle.every(x => /svg/.test(x)) && new Set(alle).size === 4, "icoontjes op de knoppen, allemaal anders");
+  await p.click("#trekMeet"); const aan = await ico("#trekMeet");
+  ok(/Klaar met meten/.test(await p.textContent("#trekMeet")) && /svg/.test(aan) && aan !== alle[2], "Klaar met meten: vinkje");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

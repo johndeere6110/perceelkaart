@@ -67,6 +67,9 @@ const Q = { key: "v", gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G), b
   await klik(X, Y - px(30)); ok(await p.isDisabled("#markZet"), "marker kan pas met twee punten");
   await klik(X + px(6), Y - px(30), "right"); await p.click("#markZet"); await p.waitForTimeout(200);
   ok((await marks()).length === 1 && (await p.$$(".meetmark")).length === 1 && !(await p.$(".abl.meet")) && await p.isDisabled("#markLijn") && /Marker 1 staat, [56],\d m/.test(await hint()), "marker 1 blijft staan, meting leeg: " + await hint());
+  const vb = await p.locator(".markvoet").boundingBox(), lb = await p.locator("path.marklijn").boundingBox();
+  ok(rond(vb.x + vb.width / 2, X, 2) && rond(vb.y + vb.height / 2, Y - px(30), 2) && vb.height > 25, "streepje staat op de kant (punt 1), dwars op de lijn");
+  ok(rond(lb.x, X, 3) && rond(lb.width, px(6), 5), "stippellijn van de kant naar de marker");
   await klik(X, Y + px(25)); await klik(X + px(6), Y + px(25), "right");
   await p.screenshot({ path: path.join(__dirname, "uit", "meet-marker.png") });
   await p.click("#markZet"); await p.waitForTimeout(200);
@@ -78,6 +81,7 @@ const Q = { key: "v", gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G), b
   await p.click("#trekMeet"); await p.waitForTimeout(300);
   const mb = await p.locator(".meetmark").first().boundingBox(); await p.mouse.move(mb.x + 13, mb.y + 13); await p.mouse.down(); await p.mouse.move(mb.x + 13 + px(4), mb.y + 13, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
   ok(/Marker 1: (9,[5-9]|10,\d) m/.test(await p.textContent("#markUit")), "marker slepen: " + await p.textContent("#markUit"));
+  ok(rond((await p.locator("path.marklijn").first().boundingBox()).width, px(10), 5), "stippellijn gaat mee met slepen");
   const mk = await marks(); await p.screenshot({ path: path.join(__dirname, "uit", "meet-markers.png") });
   await p.click("#markLijn"); await p.waitForTimeout(300);
   const na = await lijnen(), l = na[na.length - 1];

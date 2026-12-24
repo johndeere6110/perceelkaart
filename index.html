@@ -193,6 +193,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .abl.vrijp.meet, .abl.vrijp.meet.vleugel::before { background: #c2255c; }
 .abl.vrijp.gekozen { background: #fff; color: #e8590c; border-color: #e8590c; box-shadow: 0 0 0 4px rgba(232, 89, 12, .45); }
 .meetmark { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 4px solid #c2255c; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; position: relative; }
+.markvoet { width: 30px; height: 4px; background: #c2255c; box-shadow: 0 0 0 1px #fff; }
 .meetmark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #c2255c; box-shadow: 0 0 0 1px #fff; }
 .abl.vrijp.meet.gekozen { background: #fff; color: #c2255c; border-color: #c2255c; box-shadow: 0 0 0 4px rgba(194, 37, 92, .45); }
 .hint { font-size: 15px; color: var(--muted); margin-top: 8px; min-height: 1.4em; }
@@ -648,7 +649,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 257</div>
+  <div class="voet" id="voetVersie">versie 258</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4358,15 +4359,20 @@ function start() {
   const bewaarMark = () => store.set("kaartMeetMarkers", meetMarks);
   function markPaneel() {
     $("markBox").hidden = !meetMarks.length; $("markLijn").disabled = meetMarks.length < 2;
-    $("markUit").textContent = meetMarks.map((q, i) => "Marker " + (i + 1) + ": " + markM(q) + " uit de kant").join(" · ");
+    $("markUit").textContent = meetMarks.map((q, i) => "Marker " + (i + 1) + ": " + markM(q) + " vanaf punt 1").join(" · ");
     $("markZet").disabled = !(meet.a && meet.b) || meetMarks.length >= 2;
   }
   function markTeken() {
     markLaag.clearLayers(); markPaneel(); if (tabNu !== "trek") return;
     meetMarks.forEach((q, i) => {
+      // Waar de meters vanaf zijn: stippellijn naar punt 1 van die meting, met daar een streepje dwars erop
+      const lijn = () => [[q.k[1], q.k[0]], [q.c[1], q.c[0]]], wit = L.polyline(lijn(), { color: "#fff", weight: 6, opacity: .8, interactive: false }), roze = L.polyline(lijn(), { color: "#c2255c", weight: 3, dashArray: "6 5", interactive: false, className: "marklijn" });
+      const voet = L.marker([q.k[1], q.k[0]], { interactive: false, keyboard: false, zIndexOffset: 800, icon: L.divIcon({ className: "", html: '<div class="markvoet"></div>', iconSize: [30, 4] }) });
+      const draai = () => { const el = voet.getElement(), d = el && el.querySelector(".markvoet"); if (d) d.style.transform = "rotate(" + Perceel.koers(q.k, q.c).koers.toFixed(2) + "deg)"; };
+      [wit, roze, voet].forEach(x => markLaag.addLayer(x)); draai();
       const m = L.marker([q.c[1], q.c[0]], { draggable: trekModus === "meet", zIndexOffset: 900, icon: L.divIcon({ className: "", html: '<div class="meetmark"></div>', iconSize: [26, 26] }) });
       m.bindTooltip(markM(q), { permanent: true, direction: "right", offset: [14, 0], className: "pnr meet" });
-      m.on("drag", () => { const p = m.getLatLng(); q.c = [p.lng, p.lat]; m.setTooltipContent(markM(q)); markPaneel(); });
+      m.on("drag", () => { const p = m.getLatLng(); q.c = [p.lng, p.lat]; m.setTooltipContent(markM(q)); wit.setLatLngs(lijn()); roze.setLatLngs(lijn()); draai(); markPaneel(); });
       m.on("dragend", bewaarMark);
       // Bij Zelf lijn maken: tik op de marker = A, B of een punt van de bocht precies daar
       m.on("click", () => { if (trekModus === "ab" || trekModus === "vrijbocht") trekTik(L.latLng(q.c[1], q.c[0])); else trekSay("Marker " + (i + 1) + ": " + markM(q) + " uit de kant." + (trekModus === "meet" ? " Je kunt hem slepen." : "")); });

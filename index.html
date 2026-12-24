@@ -689,7 +689,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 266</div>
+  <div class="voet" id="voetVersie">versie 267</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -927,10 +927,10 @@ function start() {
   setLaag();
 
   // Bevestigen zonder pop-up, zoals in de app: eerste tik vraagt "zeker?", tweede tik voert uit
-  function armed(btn, label) {
+  function armed(btn, label, ms) {
     if (btn.dataset.armed === "1") { clearTimeout(btn._t); btn.dataset.armed = ""; btn.classList.remove("armed"); btn.textContent = btn._old; return true; }
     btn.dataset.armed = "1"; btn._old = btn.textContent; btn.textContent = label; btn.classList.add("armed");
-    clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.armed = ""; btn.classList.remove("armed"); btn.textContent = btn._old; }, 3000);
+    clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.armed = ""; btn.classList.remove("armed"); btn.textContent = btn._old; }, ms || 3000);
     return false;
   }
 
@@ -5905,7 +5905,20 @@ function start() {
   });
   // ---------- Rechtstreeks op de USB-stick (pc: Chrome of Edge, File System Access API) ----------
   // Je kiest de stick (of de map AgGPS of Data erop); de app schrijft AgGPS/Data/<klant>/<bedrijf>/<veld>/ erbij, de rest blijft.
-  // Bestaat een veld al: eerst melden, nog eens tikken = overschrijven (oude .pos-bestandjes in dat veld gaan weg).
+  // Bestaat een veld al: eerst melden, nog eens tikken = overschrijven (oude .pos-bestandjes in dat veld gaan weg). Heeft de app dat veld
+  // er zelf op gezet en is er daarna niks aan veranderd (kaartUsbZelf: pad -> afdruk van de map), dan meteen vervangen.
+  const USB_TIK = 10000; // na het kiezen van de map en de vraag van de browser is 3 seconden te kort
+  async function usbAfdruk(dir) {
+    const lijst = []; for await (const [n, h] of dir.entries()) lijst.push([n, h]);
+    lijst.sort((a, b) => a[0] < b[0] ? -1 : 1);
+    let h1 = 2166136261, h2 = 5381; const bij = b => { h1 = Math.imul(h1 ^ b, 16777619); h2 = (Math.imul(h2, 33) + b) | 0; };
+    for (const [n, h] of lijst) {
+      if (h.kind !== "file") return "";
+      new TextEncoder().encode(n + "\n").forEach(bij); new Uint8Array(await (await h.getFile()).arrayBuffer()).forEach(bij);
+    }
+    return lijst.length + "." + (h1 >>> 0).toString(36) + "." + (h2 >>> 0).toString(36);
+  }
+  const usbPad = (z, v) => [z.klant, z.bedrijf, v].join("/");
   let usbWacht = null;
   $("trekUsb").hidden = typeof window.showDirectoryPicker !== "function";
   async function usbMapIn(dir, delen, maak) { let d = dir; for (const p of delen) d = await d.getDirectoryHandle(p, { create: !!maak }); return d; }
@@ -5917,6 +5930,11 @@ function start() {
       const fh = await d.getFileHandle(naam, { create: true }), wr = await fh.createWritable();
       await wr.write(f.data); await wr.close();
     }
+    try {
+      const zelf = store.get("kaartUsbZelf", {});
+      for (const v of z.veldNamen) { const k = usbPad(z, v); delete zelf[k]; zelf[k] = await usbAfdruk(await usbMapIn(dir, ["AgGPS", "Data", z.klant, z.bedrijf, v].slice(skip), false)); }
+      store.set("kaartUsbZelf", Object.fromEntries(Object.entries(zelf).slice(-500)));
+    } catch (e) { /* niet onthouden: dan vraagt hij het de volgende keer */ }
     const waar = ["AgGPS", "Data"].slice(skip).concat(z.klant).join("/");
     trekSay("Op de USB-stick gezet (" + dir.name + "/" + waar + "): " + trekKlaarTxt(z).replace(/ Op de pc: .*?Op de FmX:/, " Stick veilig verwijderen. Op de FmX:"));
   }
@@ -5928,11 +5946,11 @@ function start() {
       let dir; try { dir = await window.showDirectoryPicker({ id: "usbstick", mode: "readwrite" }); } catch (er) { if (er && er.name === "AbortError") return; throw er; }
       // Koos je de map AgGPS of Data op de stick, dan daarin verder
       const skip = dir.name === "AgGPS" ? 1 : dir.name === "Data" ? 2 : 0;
-      const bestaand = [];
-      for (const v of z.veldNamen) { try { await usbMapIn(dir, ["AgGPS", "Data", z.klant, z.bedrijf, v].slice(skip), false); bestaand.push(v); } catch (er) { /* bestaat nog niet: goed */ } }
+      const bestaand = [], zelf = store.get("kaartUsbZelf", {});
+      for (const v of z.veldNamen) { try { const d = await usbMapIn(dir, ["AgGPS", "Data", z.klant, z.bedrijf, v].slice(skip), false), af = zelf[usbPad(z, v)]; if (!af || await usbAfdruk(d) !== af) bestaand.push(v); } catch (er) { /* bestaat nog niet: goed */ } }
       if (bestaand.length) {
-        usbWacht = { dir, z, skip }; armed(knop, "Tik nog eens: overschrijven");
-        trekSay("Op de stick staat al " + (bestaand.length === 1 ? "het veld " : bestaand.length + " velden: ") + bestaand.join(", ") + " (bij " + z.klant + " → " + z.bedrijf + "). Tik binnen 3 seconden nog eens om de lijnen daarvan te vervangen, of geef het veld een andere naam.", true);
+        usbWacht = { dir, z, skip }; armed(knop, "Tik nog eens: overschrijven", USB_TIK);
+        trekSay("Op de stick staat al " + (bestaand.length === 1 ? "het veld " : bestaand.length + " velden: ") + bestaand.join(", ") + " (bij " + z.klant + " → " + z.bedrijf + "). Nog niet op de stick gezet: tik binnen 10 seconden nog eens om de lijnen daarvan te vervangen, of geef het veld een andere naam.", true);
         return;
       }
       await usbSchrijf({ dir, z, skip });
@@ -5956,7 +5974,9 @@ function start() {
       const w = { dir, v, pad: dir.name.toUpperCase() === "TASKDATA" ? [] : ["TASKDATA"] }, er = [];
       try { for await (const [n] of (await usbMapIn(dir, w.pad, false)).entries()) er.push(n.toUpperCase()); } catch (x) { if (!x || x.name !== "NotFoundError") throw x; }
       if (er.some(n => n !== "TASKDATA.XML")) { trekSay("In de map TASKDATA op deze stick staat al iets anders, misschien een export van een trekker. Daar kom ik niet aan: neem een lege stick, of zet die map eerst ergens anders neer.", true); return; }
-      if (er.length) { valtraUsbWacht = w; armed(knop, "Tik nog eens: overschrijven"); trekSay("Op de stick staat al een TASKDATA. Tik binnen 3 seconden nog eens om hem te vervangen door deze lijnen.", true); return; }
+      // Door deze app gemaakt: gewoon vervangen
+      const vanOns = er.length && /ManagementSoftwareManufacturer="Perceelkaart"/.test((await (await (await (await usbMapIn(dir, w.pad, false)).getFileHandle("TASKDATA.XML")).getFile()).text()).slice(0, 500));
+      if (er.length && !vanOns) { valtraUsbWacht = w; armed(knop, "Tik nog eens: overschrijven", USB_TIK); trekSay("Op de stick staat al een TASKDATA die niet van deze app komt. Nog niet op de stick gezet: tik binnen 10 seconden nog eens om hem te vervangen door deze lijnen.", true); return; }
       await valtraSchrijf(w);
     } catch (er) { trekSay("Op de stick zetten lukte niet: " + ((er && er.message) || er) + ". Gebruik Downloaden.", true); }
   });

@@ -104,6 +104,8 @@ Icoontjes op de knoppen (versie 260, vraag van andy): alleen CSS (--ico per knop
 
 AB-lijn meten (vrijTik): met de muis linkerknop = A, rechterknop = B (map contextmenu; muisLaatst = laatste pointerdown was een muis); met de vinger zoals altijd (eerst A, dan B, daarna het dichtstbijzijnde; knopje A/B = dat punt). A/B-keuze (vrijKies) en A+ gaan voor. Vleugeltjes (versie 215): bij A en B (ook bij ✎ van een rechte AB-lijn) een streepje dwars op de lijn door het punt (CSS .abl.vrijp.vleugel::before, hoek --vh = koers, vleugel(m, k)), omdat het blokje het punt zelf afdekt; draait mee bij slepen.
 
+Op de stick zetten (versie 267): heeft de app het veld er zelf op gezet en is de map daarna niet veranderd (kaartUsbZelf, usbAfdruk), of is de TASKDATA.XML van deze app, dan in één keer vervangen. Anders eerst melden en binnen 10 s nog eens tikken.
+
 Knoppen bovenin (versie 266, .modi): twee kolommen, en wat bij een knop hoort (tikBox, fotoBox, bochtBox, meetBox, markBox, valtraKies) staat in de HTML direct achter die knop en komt zo op een eigen rij er vlak onder (grid dense). Iets nieuws bij een knop: ook daar neerzetten, niet onderaan.
 
 ## Afstand meten (tabblad AB-lijnen)

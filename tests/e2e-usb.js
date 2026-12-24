@@ -8,7 +8,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   await ctx.route("**/*", r => { const u = r.request().url(); if (u.startsWith("https://app/")) { const p = path.join(ROOT, new URL(u).pathname); return fs.existsSync(p) && fs.statSync(p).isFile() ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: "" }); } return r.fulfill({ status: 404, body: "" }); });
   await ctx.addInitScript(() => {
-    class FakeFile { constructor(n) { this.kind = "file"; this.name = n; this.data = null; } async createWritable() { const f = this, c = []; return { write: async d => { c.push(d); }, close: async () => { f.data = c; } }; } }
+    class FakeFile { constructor(n) { this.kind = "file"; this.name = n; this.data = null; } async getFile() { return new Blob(this.data || []); } async createWritable() { const f = this, c = []; return { write: async d => { c.push(d); }, close: async () => { f.data = c; } }; } }
     class FakeDir {
       constructor(n) { this.kind = "directory"; this.name = n; this.kids = new Map(); }
       async getDirectoryHandle(n, o = {}) { let k = this.kids.get(n); if (!k) { if (!o.create) throw new DOMException("weg", "NotFoundError"); k = new FakeDir(n); this.kids.set(n, k); } return k; }
@@ -35,10 +35,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   console.log("   " + await p.textContent("#trekHint"));
   ok(l.includes("AgGPS/Data/Test Boer/Test Boer/perceel 1/Swaths.shp") && l.includes("AgGPS/Data/Test Boer/Test Boer/perceel 2/origin.kml") && l.filter(x => x.startsWith("AgGPS/Data/Test Boer/")).length === 12, "beide velden op de stick (12 bestanden)");
   ok(l.includes("AgGPS/Data/bijman/achter huis/achter Glas/Swaths.shp"), "wat er al op stond (bijman) blijft staan");
-  // Nog eens: velden bestaan al → eerst melden
+  // Nog eens, en er is niks aan veranderd sinds de app het erop zette: meteen vervangen
+  await p.click("#trekUsb"); await p.waitForTimeout(300);
+  ok(/Op de USB-stick gezet/.test(await p.textContent("#trekHint")) && !/overschrijven/.test(await p.textContent("#trekUsb")), "eigen velden, niks veranderd: in één keer erop");
+  // Een ander (de FmX) heeft er iets bij gezet → eerst melden
   await p.evaluate(() => window.__maak(window.__usb, "AgGPS/Data/Test Boer/Test Boer/perceel 1/9.99999E99.99999N.pos"));
   await p.click("#trekUsb"); await p.waitForTimeout(250);
-  ok(/staat al 2 velden: perceel 1, perceel 2/.test(await p.textContent("#trekHint")) && /overschrijven/.test(await p.textContent("#trekUsb")), "bestaande velden: eerst melden, knop vraagt nog eens tikken");
+  ok(/staat al het veld perceel 1 /.test(await p.textContent("#trekHint")) && /overschrijven/.test(await p.textContent("#trekUsb")), "veranderd veld: eerst melden (alleen dat veld), knop vraagt nog eens tikken");
   await p.click("#trekUsb"); await p.waitForTimeout(300);
   l = await p.evaluate(() => window.__lijst());
   ok(/Op de USB-stick gezet/.test(await p.textContent("#trekHint")) && !l.some(x => x.includes("9.99999E")) && l.filter(x => x.startsWith("AgGPS/Data/Test Boer/")).length === 12, "nog eens tikken: overschreven, oud .pos-bestandje weg");
@@ -52,8 +55,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   await p.evaluate(() => { window.__v = window.__kies = new window.__usb.constructor("USB3"); });
   await p.click("#valtraUsb"); await p.waitForTimeout(300);
   let x = await xml("__v"); ok(x && x.includes('C="Test Boer perceel 1"') && (x.match(/<GPN /g) || []).length === 2 && /USB - Taakdata/.test(await p.textContent("#trekHint")), "Valtra: TASKDATA op de stick, kale veldnaam krijgt de klant ervoor");
-  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") === x && /overschrijven/.test(await p.textContent("#valtraUsb")), "Valtra: staat er al, eerst melden");
-  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") !== x && /Op de USB-stick gezet/.test(await p.textContent("#trekHint")), "Valtra: nog eens tikken = vervangen");
+  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") !== x && /Op de USB-stick gezet/.test(await p.textContent("#trekHint")), "Valtra: eigen bestand van de vorige keer, in één keer vervangen");
+  await p.evaluate(() => { window.__v.kids.get("TASKDATA").kids.get("TASKDATA.XML").data = [new TextEncoder().encode("<ISO11783_TaskData ManagementSoftwareManufacturer=\"AGCO\"/>")]; });
+  await p.click("#valtraUsb"); await p.waitForTimeout(3500); ok(/AGCO/.test(await xml("__v")) && /overschrijven/.test(await p.textContent("#valtraUsb")), "Valtra: bestand van een ander, eerst melden (en ruim 3 seconden de tijd)");
+  await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(/Perceelkaart/.test(await xml("__v")) && /Op de USB-stick gezet/.test(await p.textContent("#trekHint")), "Valtra: nog eens tikken = vervangen");
   await p.evaluate(() => { window.__v2 = window.__kies = new window.__usb.constructor("USB4"); window.__maak(window.__v2, "TASKDATA/TASKDATA.XML"); window.__maak(window.__v2, "TASKDATA/LINKLIST.XML"); });
   await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v2") === null && /Daar kom ik niet aan/.test(await p.textContent("#trekHint")), "Valtra: export van een trekker op de stick blijft staan");
   // Telefoon zonder showDirectoryPicker: knop verborgen

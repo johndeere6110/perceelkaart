@@ -16,13 +16,13 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 - Testsite: Cloudflare Pages-project gekoppeld aan deze repo, productiebranch `test`, zonder build. Een push naar branch `test` staat binnen ± 1 minuut op de test-link (https://perceelkaart-test.pages.dev/, Cloudflare-project perceelkaart-test op andy's account; preview-deploys van andere branches staan uit). Geen tests ertussen.
 - Werkwijze: tests van het onderdeel draaien, de versie naar branch `test` pushen, andy de link geven ("TESTVERSIE" staat bovenin, versie N onderin). Na zijn akkoord naar main (dan draaien de tests en komt hij op GitHub Pages). Meerdere wijzigingen mogen eerst samen op `test` (elk met een eigen versienummer of één voor allemaal) en gaan dan in één keer naar main als andy dat zegt.
 - Delen met andere threads: `test` nooit force-pushen. Staat er werk van een andere thread op dat nog niet op main staat, eerst `git fetch origin test` en jouw commits daarop zetten (merge), en andy zeggen wat er allemaal op de testsite staat. Naar main gaan alleen de commits die andy goedkeurde (niet zomaar de stand van `test`).
-- Eigen adres = eigen opslag (localStorage, IndexedDB, service worker): de echte app en de Zaaihulp merken er niets van. Wel leeg: percelen opnieuw kiezen of een back-up terugzetten. Op *.pages.dev praat de app nooit met het groepsscript (TESTSITE: groepUrl() is leeg), zodat er niks naar andere mensen gaat; de groep test je met de tests (groep-harness.js).
+- Eigen adres = eigen opslag (localStorage, IndexedDB, service worker): de echte app en de Zaaihulp merken er niets van. Wel leeg: percelen opnieuw kiezen. Op *.pages.dev praat de app nooit met het groepsscript (TESTSITE: groepUrl() is leeg), zodat er niks naar andere mensen gaat; de groep test je met de tests (groep-harness.js).
 - https, dus GPS, installeren als app en de service worker werken; PDOK ook (CORS staat open).
 
 ## Opslag (gebruikers mogen niks kwijtraken)
 - Bestaande sleutels nooit hernoemen. De opslag wordt gedeeld met de Zaaihulp (zelfde github.io-domein): sleutels groep*/groepUrl zijn van de Zaaihulp.
 - Grote gegevens (kaartNamen, kaartTestSelectie, kaartKavels, perceelCache, perceelCacheRef, kaartTekening, kaartValtraGrens) staan in IndexedDB via window.Opslag: lees en schrijf die nooit rechtstreeks in localStorage. De app start pas als Opslag.klaar is.
-- Nieuwe kaart*-sleutels gaan vanzelf mee in de back-up; een nieuwe grote sleutel (IndexedDB) niet: die zelf in backupSleutels() zetten.
+- Er is geen back-up meer (weg sinds versie 278): AB-lijnen, buitenlijnen en instellingen staan alleen op het toestel. Extra voorzichtig dus met die sleutels.
 - Offline tegels: cache "tegels-perceelkaart" (mag niet met "perceelkaart-" of "zaaihulp-" beginnen).
 
 ## Groep en veiligheid

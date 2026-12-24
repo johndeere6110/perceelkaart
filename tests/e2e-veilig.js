@@ -2,8 +2,7 @@
 // 1. database gaat niet open -> groepSync doet niks (dbNietOpen); daarna weer open = alles terug
 // 2. veel bedrijven tegelijk weg (hier of in de groep) -> niet doorgegeven/overgenomen (VEEL_WEG); één weg gaat wel door
 // 3. overzetting localStorage -> IndexedDB, met reservekopie; lukt schrijven niet, dan blijft alles in localStorage
-// 4. back-up maken en terugzetten op een andere telefoon levert precies dezelfde opslag op (en de oude stand als reserve)
-// 5. back-up zonder groep terugzetten: je blijft in de groep, en de groep gaat voor bij verschil
+// 4. back-up is uit de app (versie 278): niks meer van te zien, gegevens en Instellingen gewoon in orde
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs"), ROOT = path.join(__dirname, "..");
 fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true });
@@ -121,99 +120,12 @@ const houdOver = async (p, aantal) => { await p.evaluate(async n => { Opslag.set
   ok((await namenVan(kapot.p)).length === 3, "app toont de 3 bedrijven");
   await kapot.ctx.close();
 
-  // ---------- 4. Back-up maken en terugzetten ----------
-  console.log("4. back-up maken en terugzetten");
-  const A = await telefoon(browser, { ls: {
-    kaartNamen: [{ naam: "Back-upboer", ts: 5, sel: [P("b1", 0), P("b2", 150)], km: { wat: "UAN", lha: 150 }, erf: { lat: 52.68, lon: 5.2, adres: "Proefweg 1, 1234AB Testdorp" } }],
-    kaartMetingen: [{ id: "m1", naam: "Hoekje", ts: 3, vlakken: [[ll(0, 0), ll(50, 0), ll(50, 50)]], m2: 1250, zaad: { mengsel: "Gras", manier: "nieuw", waarde: 40 } }],
-    kaartTrekLijnen: [{ id: "t1", veld: "perceel 1", naam: "AB 1", a: ll(0, 10), b: ll(100, 10) }],
-    kaartTankL: "1200", kaartGroepUitnodiging: { code: "nietmee", ts: 1 } } });
-  await A.p.evaluate(() => Opslag.setItem("kaartValtraGrens", JSON.stringify([{ veld: "Proefveld", randen: [[[5.2, 52.6], [5.201, 52.6], [5.201, 52.601]]] }])));
+  // ---------- 4. Geen back-up meer (weg sinds versie 278) ----------
+  console.log("4. instellingen zonder back-up");
+  const A = await telefoon(browser, { ls: { kaartNamen: bedrijven("Boer", 2), kaartTrekLijnen: [{ id: "t1", veld: "perceel 1", naam: "AB 1", a: ll(0, 10), b: ll(100, 10) }], kaartBackupTs: 1 } });
   await A.p.click("#bInst");
-  const [dl] = await Promise.all([A.p.waitForEvent("download"), A.p.click("#bBackup")]);
-  const buPad = path.join(__dirname, "uit", "veilig-backup.json"); await dl.saveAs(buPad);
-  const bu = JSON.parse(fs.readFileSync(buPad, "utf8"));
-  ok(bu.app === "perceelkaart" && bu.soort === "back-up" && /^perceelkaart-backup-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), "back-up gemaakt: " + dl.suggestedFilename());
-  const ks = Object.keys(bu.sleutels);
-  ok(["kaartNamen", "kaartMetingen", "kaartTrekLijnen", "kaartTankL", "kaartValtraGrens"].every(k => ks.includes(k)), "erin: bedrijven, metingen, AB-lijnen, instellingen, buitenlijnen");
-  ok(!ks.some(k => ["kaartOpslag", "kaartBackupTs", "kaartGroepUitnodiging", "perceelCache", "perceelCacheRef"].includes(k)), "niet erin: kaartOpslag, kaartBackupTs, uitnodiging, perceelcache");
-  const standA = await A.p.evaluate(k => Object.fromEntries(k.map(x => [x, Opslag.getItem(x)])), ks);
-  ok(ks.every(k => bu.sleutels[k] === standA[k]), "back-up = letterlijk wat er in de opslag staat");
-  // Andere telefoon met andere gegevens: terugzetten
-  const B = await telefoon(browser, { ls: { kaartNamen: bedrijven("Ander", 2), kaartAlleenHier: "x" } });
-  const voorB = await B.p.evaluate(() => Opslag.getItem("kaartNamen"));
-  await B.p.click("#bInst"); await B.p.setInputFiles("#backupBestand", buPad); await B.p.waitForTimeout(300);
-  ok(/1 bedrijven, 1 metingen, 1 buitenlijnen uit de Valtra/.test(await B.p.textContent("#backupWat")), "eerst laten zien wat erin staat: " + (await B.p.textContent("#backupWat")).slice(0, 60));
-  await B.p.click("#bBackupJa"); await B.p.waitForTimeout(200);
-  ok(await B.p.evaluate(() => Opslag.getItem("kaartNamen")) === voorB, "één tik: nog niks vervangen (armed)");
-  await Promise.all([B.p.waitForNavigation(), B.p.click("#bBackupJa")]); await B.p.waitForTimeout(3500);
-  const standB = await B.p.evaluate(k => Object.fromEntries(k.map(x => [x, Opslag.getItem(x)])), ks);
-  const anders = ks.filter(k => standB[k] !== bu.sleutels[k]);
-  ok(!anders.length, "na terugzetten: alle sleutels precies gelijk aan de back-up" + (anders.length ? " (anders: " + anders.join(", ") + ")" : ""));
-  ok(await B.p.evaluate(() => localStorage.getItem("kaartAlleenHier")) === null, "wat niet in de back-up stond is weg");
-  ok(JSON.stringify(await namenVan(B.p)) === '["Back-upboer"]', "app toont het bedrijf uit de back-up");
-  db = await dbInhoud(B.p);
-  const rv = Object.keys(db).find(k => /^reserve:voorTerugzetten:\d+$/.test(k));
-  ok(rv && JSON.parse(db[rv]).kaartNamen === voorB && JSON.parse(db[rv]).kaartAlleenHier === "x", "oude stand bewaard als reserve:voorTerugzetten in de database");
-  // Rondje: van B weer een back-up maken = dezelfde sleutels met dezelfde inhoud
-  await B.p.click("#bInst");
-  const [dl2] = await Promise.all([B.p.waitForEvent("download"), B.p.click("#bBackup")]);
-  const bu2 = JSON.parse(fs.readFileSync(await dl2.path(), "utf8"));
-  const verschil = [...new Set([...ks, ...Object.keys(bu2.sleutels)])].filter(k => bu.sleutels[k] !== bu2.sleutels[k]);
-  ok(!verschil.length, "rondje A → B → back-up: precies hetzelfde" + (verschil.length ? " (anders: " + verschil.join(", ") + ")" : ""));
-  // Oude back-up (van vóór de buitenlijnen) terugzetten: de buitenlijnen die er nu staan blijven
-  const oudB = JSON.parse(fs.readFileSync(buPad, "utf8")); delete oudB.sleutels.kaartValtraGrens; const oudPad = path.join(__dirname, "uit", "veilig-backup-oud.json"); fs.writeFileSync(oudPad, JSON.stringify(oudB));
-  await B.p.setInputFiles("#backupBestand", oudPad); await B.p.waitForTimeout(300); await B.p.click("#bBackupJa"); await B.p.waitForTimeout(200);
-  await Promise.all([B.p.waitForNavigation(), B.p.click("#bBackupJa")]); await B.p.waitForTimeout(2500);
-  ok(await B.p.evaluate(() => Opslag.getItem("kaartValtraGrens")) === bu.sleutels.kaartValtraGrens, "oude back-up zonder buitenlijnen: de huidige blijven staan");
-  await A.ctx.close(); await B.ctx.close();
-
-  // ---------- 5. Back-up zonder groep terugzetten terwijl je in de groep zit ----------
-  console.log("5. back-up zonder groep: in de groep blijven, de groep gaat voor");
-  G.sheets.data.rows.splice(1);
-  const meting = (id, naam) => ({ id, naam, ts: 3, vlakken: [[ll(0, 0), ll(50, 0), ll(50, 50)]], m2: 1250, zaad: { mengsel: "Gras", manier: "nieuw", waarde: 40 } });
-  const nu5 = bedrijven("Boer", 9); nu5[0].km = { wat: "NIEUW", lha: 200 };
-  const jan = await telefoon(browser, { ls: Object.assign(groep("Jan"), { kaartNamen: nu5, kaartMetingen: [meting("g1", "Nieuwe naam")] }) });
-  await bijwerken(jan.p);
-  const rij = id => { const r = data().slice(1).find(x => x[0] === id && !String(x[6]).trim()); return r ? JSON.stringify(r) : ""; };
-  ok(inGroep().length === 9 && /NIEUW/.test(rij("naam:boer 1")) && /Nieuwe naam/.test(rij("meting:g1")), "Jan in de groep: 9 bedrijven en 1 meting");
-  // Oude back-up: 7 van de 9 bedrijven (2 weg: te weinig voor VEEL_WEG), oude bemesting, extra perceel, bedrijf en meting die de groep niet kent
-  const oud5 = bedrijven("Boer", 7).concat(bedrijven("Los", 1)); oud5[0].km = { wat: "OUD", lha: 100 }; oud5[1].sel.push(P("extra", 3000));
-  const pad5 = path.join(__dirname, "uit", "veilig-backup-zondergroep.json");
-  const schrijf5 = g => fs.writeFileSync(pad5, JSON.stringify({ app: "perceelkaart", soort: "back-up", v: 1, gemaakt: new Date().toISOString(), sleutels: {
-    kaartNamen: JSON.stringify(oud5), kaartMetingen: JSON.stringify([meting("g1", "Oude naam"), meting("los", "Losse meting")]), kaartGroep: JSON.stringify(g) } }));
-  const zetTerug = async () => {
-    await jan.p.click("#bInst"); await jan.p.setInputFiles("#backupBestand", pad5); await jan.p.waitForTimeout(300);
-    const wat = await jan.p.textContent("#backupWat");
-    await jan.p.click("#bBackupJa"); await jan.p.waitForTimeout(200);
-    await Promise.all([jan.p.waitForNavigation(), jan.p.click("#bBackupJa")]); await jan.p.waitForTimeout(3500);
-    return wat;
-  };
-  const lees = k => jan.p.evaluate(x => JSON.parse(Opslag.getItem(x) || "null"), k);
-  schrijf5({ aan: false, naam: "", code: "", apparaat: "ander-id" });
-  // Eerst zonder verbinding met de groep: de voorrang moet blijven staan tot het bijwerken echt lukt
-  await jan.ctx.route("https://script.google.com/**", r => r.abort());
-  const wat5 = await zetTerug();
-  ok(/je blijft gewoon in de groep/.test(wat5), "vooraf gemeld dat je in de groep blijft");
-  const g5 = await lees("kaartGroep");
-  ok(g5.aan && g5.naam === "Jan" && g5.code === "testcode" && g5.apparaat === "app-jan", "nog in de groep, met hetzelfde apparaat-id");
-  ok((await namenVan(jan.p)).length === 8 && (await lees("kaartGroepBasis")).groepWint === true, "groep niet bereikbaar: back-up staat erin, voorrang voor de groep onthouden");
-  await jan.ctx.unroute("https://script.google.com/**"); await herlaad(jan.p); await bijwerken(jan.p);
-  const n5 = await lees("kaartNamen"), b5 = naam => n5.find(n => n.naam === naam) || {};
-  ok(inGroep().length === 9 && !inGroep().includes("naam:los 1"), "groep heeft nog precies dezelfde 9 bedrijven");
-  ok(/NIEUW/.test(rij("naam:boer 1")) && (b5("Boer 1").km || {}).wat === "NIEUW", "nieuwere bemesting uit de groep wint, in de groep en hier");
-  ok(!/extra/.test(rij("naam:boer 2")) && !JSON.stringify(b5("Boer 2")).includes("extra"), "oud perceel gaat niet terug naar de groep");
-  ok(n5.length === 10 && b5("Los 1").lokaal === true, "alles uit de groep staat hier, het onbekende bedrijf staat er als niet gedeeld bij");
-  const m5 = await lees("kaartMetingen");
-  ok(/Nieuwe naam/.test(rij("meting:g1")) && m5.find(m => m.id === "g1").naam === "Nieuwe naam" && m5.some(m => m.id === "los"), "meting: groep wint, losse meting blijft bestaan");
-  ok(!(await lees("kaartGroepBasis")).groepWint, "voorrang geldt maar één keer");
-  // Daarna gaat een eigen wijziging gewoon weer naar de groep
-  await jan.p.evaluate(async () => { const l = JSON.parse(Opslag.getItem("kaartNamen")); l.find(n => n.naam === "Boer 1").km = { wat: "DAARNA", lha: 300 }; Opslag.setItem("kaartNamen", JSON.stringify(l)); await Opslag.bewaard(); });
-  await herlaad(jan.p); await bijwerken(jan.p);
-  ok(/DAARNA/.test(rij("naam:boer 1")), "daarna gaat een eigen wijziging weer naar de groep");
-  // Zit er wel een groep in de back-up, dan komt die er gewoon in (zoals altijd)
-  schrijf5({ aan: true, naam: "Kees", code: "testcode", apparaat: "app-kees" });
-  const wat6 = await zetTerug(), g6 = await lees("kaartGroep");
-  ok(/groep \(als Kees\)/.test(wat6) && !/je blijft gewoon/.test(wat6) && g6.naam === "Kees" && g6.apparaat === "app-kees", "back-up met groep: groepsinstelling uit de back-up");
+  ok(!/back-?up/i.test(await A.p.evaluate(() => document.body.textContent)), "nergens in de app staat nog iets over een back-up");
+  ok(await A.p.isVisible("#grAan") && /^Opslag:/.test(await A.p.textContent("#opslagStand")), "rest van Instellingen werkt: groep en opslag");
+  ok((await namenVan(A.p)).length === 2 && await A.p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen")).length) === 1, "bedrijven en AB-lijnen staan er nog");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

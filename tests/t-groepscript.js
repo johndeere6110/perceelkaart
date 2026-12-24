@@ -85,7 +85,7 @@ const g3 = maak({ props: { GROEPSCODE: "Test1", BEHEERCODE: "beheer-geheim-1" },
 g3.post({ beheer: "beheer-geheim-1", actie: "abonnement", abonnement: { endpoint: "https://fcm.googleapis.com/fcm/send/oud" } });
 g3.post({ beheer: "beheer-geheim-1", actie: "test" });
 ok(g3.blad("beheer").length === 1, "abonnement dat niet meer bestaat (410) wordt opgeruimd");
-// 4. Meldpunt voor de andere apps
+// 4. Oude actie "melding" (voor scripts van andere apps die nog niet zijn bijgewerkt)
 const g4 = maak({ props: { GROEPSCODE: "Test1", BEHEERCODE: "beheer-geheim-1" } });
 g4.post({ beheer: "beheer-geheim-1", actie: "abonnement", abonnement: { endpoint: "https://fcm.googleapis.com/fcm/send/xyz" } });
 g4.pushes.length = 0;

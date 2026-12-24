@@ -29,7 +29,7 @@ Web-app (PWA) om percelen te kiezen op de kaart (PDOK BRP), hectares, bufferstro
 - groepSync nooit laten werken als de database niet open is (dbNietOpen), en veel tegelijk verdwenen (VEEL_WEG) niet doorgeven: zo ging het in versie 153 mis.
 - Geen groepscodes, beheercodes of andere geheimen in de repo of de app; ze staan alleen in de scripteigenschappen en op de telefoon.
 - Tekeningen en gegevens van klanten nooit in de repo.
-- Groepsscript: groep/apps-script.gs (ook het meldpunt voor de andere apps; afspraak in groep/BEHEER-AFSPRAAK.md). De beheerapp staat in de repo johndeere6110/groepsbeheer.
+- Groepsscript: groep/apps-script.gs (elke app stuurt zijn eigen meldingen; afspraak in groep/BEHEER-AFSPRAAK.md). De beheerapp staat in de repo johndeere6110/groepsbeheer.
 
 ## Overig
 - brp2026/: concept-BRP-tegels voor één regio (tools/brp-regio.py). Klein houden (GitHub Pages brak bij 100 MB).

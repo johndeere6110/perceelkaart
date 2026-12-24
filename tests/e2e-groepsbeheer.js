@@ -97,7 +97,7 @@ const zet = d => { if (sessionStorage.getItem("x")) return; sessionStorage.setIt
   await beh.fill("#gCode", "zaai-beheer-1"); await beh.click("#bErbijOk"); await beh.waitForTimeout(800);
   const tabs = await beh.$$eval("#groepen .btn", b => b.map(x => x.textContent));
   console.log("   tabbladen: " + tabs.join(" | "));
-  ok(tabs.length === 3 && /^Zaaihulp1$/.test(tabs[1]) && /Bert/.test(await beh.textContent("#wachtLijst")) && await beh.isHidden("#pushBox"), "Zaaihulp erbij: eigen tabblad met teller, Bert wacht, geen meldingenblok (dat zit bij de Perceelkaart)");
+  ok(tabs.length === 3 && /^Zaaihulp1$/.test(tabs[1]) && /Bert/.test(await beh.textContent("#wachtLijst")) && await beh.isVisible("#pushBox") && await beh.isHidden("#pushUitleg"), "Zaaihulp erbij: eigen tabblad met teller, Bert wacht, eigen meldingenblok");
   await beh.click("#wachtLijst .btn:has-text('Toestaan')"); await beh.waitForTimeout(600);
   ok(G2.blad("apparaten").some(r => r[0] === "zaai-telefoon-1" && r[3] === "toegestaan") && /^Zaaihulp$/.test((await beh.$$eval("#groepen .btn", b => b.map(x => x.textContent)))[1]), "Bert toegestaan in het Zaaihulp-script, teller weg");
   await beh.click("#groepen .btn:has-text('Perceelkaart')"); await beh.waitForTimeout(600);

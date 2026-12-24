@@ -15,8 +15,9 @@
  *   Nieuwe telefoons komen op "wacht" en krijgen niks (of alleen kijken, zie beheer) tot de beheerder ze toestaat.
  *   Beheer via de pagina beheer.html van de app (met de BEHEERCODE uit de scripteigenschappen), of hier met de hand
  *   in de kolom status. Blad "beheer": de telefoons van de beheerder die een pushmelding krijgen.
- * Dit script is ook het meldpunt voor de andere apps (Zaaihulp, Werkplaatsbord, Meetmaat): hun script stuurt
- *   POST {beheer: <deze BEHEERCODE>, actie: "melding", app, titel, tekst, mail} en dit script doet de push en de mail.
+ * Elke app stuurt zijn eigen meldingen vanuit zijn eigen script (zie groep/BEHEER-AFSPRAAK.md). Dit script is dus geen
+ *   meldpunt meer. De actie "melding" (POST {beheer, actie: "melding", app, titel, tekst, mail}) blijft voorlopig staan:
+ *   scripts van andere apps die nog niet zijn bijgewerkt gebruiken hem nog.
  * Slot: na 10 verkeerde beheercodes binnen een uur is het beheer een uur dicht (fout "dicht", met tot) en komt er een mail.
  *
  * @OnlyCurrentDoc
@@ -50,7 +51,7 @@ function beheerOk_(c) {
   return !!b && b.trim().length >= 6 && String(c || '').trim() === b.trim() && (!g || b.trim() !== g.trim());
 }
 // Slot op de beheercode: na SLOT_POGINGEN verkeerde codes binnen een uur gaat het beheer SLOT_UUR uur dicht (ook met de
-// goede code) en krijgt de eigenaar een mail. Zo is raden kansloos. Telt ook voor het meldpunt.
+// goede code) en krijgt de eigenaar een mail. Zo is raden kansloos. Telt ook voor de oude actie "melding".
 const SLOT_POGINGEN = 10, SLOT_UUR = 1;
 function slotDicht_() { const t = Number(props_().getProperty('BEHEER_DICHT_TOT') || 0); return t > Date.now() ? t : 0; }
 function beheerToegang_(c) {
@@ -198,7 +199,8 @@ function doPost(e) {
 function beheer_(b) {
   const bt = beheerToegang_(b.beheer);
   if (bt.fout) return antwoord_({ ok: false, fout: bt.fout, tot: bt.tot });
-  // Meldpunt voor de andere apps: bericht + push (+ mail), geen lijst terug
+  // Oud meldpunt voor de andere apps: bericht + push (+ mail), geen lijst terug. Elke app stuurt nu zijn eigen meldingen;
+  // dit blijft voorlopig staan voor scripts die nog niet zijn bijgewerkt. Weghalen als ze allemaal om zijn.
   if (b.actie === 'melding') {
     const app = String(b.app || '').trim().slice(0, 30), titel = String(b.titel || 'Melding').slice(0, 80), tekst = String(b.tekst || '').slice(0, 300);
     bericht_((app ? app + ': ' : '') + titel, tekst, app);

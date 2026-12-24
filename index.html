@@ -127,6 +127,14 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #paneelTrek .vrow { grid-template-columns: 6.5em 1fr 0; }
 #paneelTrek .knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #paneelTrek .knoppen[hidden], #fotoSoortBox[hidden] { display: none; }
+/* Zes knoppen in twee kolommen; dense: het vak van een knop komt op een eigen rij eronder en de volgende knop vult het gat ernaast */
+#paneelTrek .modi { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+#paneelTrek .modi > .btn { min-width: 0; }
+#paneelTrek .modi > div { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
+#paneelTrek .modusbox { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 10px; }
+#paneelTrek .modusbox[hidden] { display: none; }
+#paneelTrek .modusbox > :first-child { margin-top: 0; }
+#paneelTrek .modusbox > .btn { width: 100%; margin-top: 8px; }
 #paneelTrek .keus .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #trekLijst .pas, #trekLijst .oz { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 17px; margin-left: 0; }
 #trekLijst .bandk { flex: none; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; }
@@ -323,7 +331,6 @@ details pre { white-space: pre-wrap; word-break: break-all; background: var(--su
 #trekKant[aria-pressed="true"], #trekTik[aria-pressed="true"], #trekFoto[aria-pressed="true"], #trekBocht[aria-pressed="true"], #trekMeet[aria-pressed="true"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 13l5 5L20 6%22/%3E%3C/svg%3E"); }
 @media (max-width: 430px) { #paneelTrek .knoppen :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #valtraDeel, #valtraDown, #valtraUsb, #trekWis) { font-size: 15px; padding: 0 5px; }
   :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekBochtOm, #trekFotoOm, #markZet, #meetWis, #markLijn, #markWeg, #trekVbKlaar, #trekVbTerug, #trekVbWis, #trekEditKlaar, #trekDeel, #trekDown, #trekUsb, #trekValtra, #valtraDeel, #valtraDown, #valtraUsb, #trekWis)::before { width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; } } /* anders passen er op een telefoon minder knoppen naast elkaar */
-@media (max-width: 385px) { #paneelTrek .knoppen :is(#trekKant, #trekTik, #trekFoto, #trekBocht, #trekMeet, #trekValtra) { flex: 1 1 40%; min-width: 0; } }
 /* Tabblad Meten */
 #paneelMet .vk { display: grid; grid-template-columns: 6em 1fr; gap: 8px; align-items: center; margin-top: 8px; }
 #paneelMet input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 16px "Barlow", system-ui, sans-serif; padding: 6px 8px; outline: none; box-sizing: border-box; }
@@ -541,19 +548,27 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <div class="advice vrij trek">
       <div class="vrow"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <div class="vrow"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
-      <div class="knoppen"><button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aanklikken</button><button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button><button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button><button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button><button type="button" class="btn" id="trekBochtOm" hidden>Andere kant om</button><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button><button type="button" class="btn" id="trekMeet" aria-pressed="false">Afstand meten</button><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
-      <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
+      <!-- Wat bij een knop hoort (modusbox) staat er in de HTML direct achter: zo komt het vlak onder die knop -->
+      <div class="knoppen modi">
+        <button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aanklikken</button>
+        <button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button>
+        <div class="modusbox" id="tikBox" hidden><div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div><div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div></div>
+        <button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button>
+        <div class="modusbox" id="fotoBox" hidden><div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button></div>
+        <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
+        <div class="modusbox" id="bochtBox" hidden><button type="button" class="btn" id="trekBochtOm">Andere kant om</button></div>
+        <button type="button" class="btn" id="trekMeet" aria-pressed="false">Afstand meten</button>
+        <div class="modusbox" id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="markZet">Marker op punt 2</button><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
+        <div class="modusbox" id="markBox" hidden><div class="meta" id="markUit"></div><div class="knoppen"><button type="button" class="btn" id="markLijn">AB-lijn tussen de markers</button><button type="button" class="btn" id="markWeg">Markers weg</button></div></div>
+        <button type="button" class="btn" id="trekValtra">Valtra inlezen</button>
       <div class="machbox" id="valtraKies" hidden>
         <div class="lbl2" id="valtraKop"></div>
         <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
         <div id="valtraLijst"></div>
         <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button></div>
       </div>
-      <div id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="markZet">Marker op punt 2</button><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
-      <div id="markBox" hidden><div class="meta" id="markUit" style="margin-top:8px"></div><div class="knoppen"><button type="button" class="btn" id="markLijn">AB-lijn tussen de markers</button><button type="button" class="btn" id="markWeg">Markers weg</button></div></div>
-      <div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div>
-      <div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div>
-      <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
+      </div>
+      <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
       <div class="knoppen bandkies" id="trekBandKies"></div>
       <div class="machbox" id="trekMachBox" hidden>
@@ -674,7 +689,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 265</div>
+  <div class="voet" id="voetVersie">versie 266</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4514,7 +4529,7 @@ function start() {
     $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten";
     const tikt = trekModus === "ab" || trekModus === "vrijbocht";
     $("trekTik").setAttribute("aria-pressed", tikt); $("trekTik").textContent = tikt ? "Klaar met lijn maken" : "Zelf lijn maken";
-    $("trekSoortBox").hidden = !tikt || !expBochten; // keuze Recht/Bocht (Bocht is experimenteel)
+    $("tikBox").hidden = $("trekSoortBox").hidden = !tikt || !expBochten; // keuze Recht/Bocht (Bocht is experimenteel)
     $("fotoSoortBox").hidden = trekModus !== "foto" || !expBochten; $("fotoSoort").value = fotoSoort || "recht";
     $("trekSoortRecht").setAttribute("aria-pressed", trekModus === "ab"); $("trekSoortBocht").setAttribute("aria-pressed", trekModus === "vrijbocht");
     const lE = trekEdit && trek.lijnen.find(x => x.id === trekEdit);
@@ -4522,8 +4537,8 @@ function start() {
     $("trekEditBox").hidden = !lE;
     if (lE) $("trekEditTxt").textContent = "Aanpassen: " + lE.veld + " · " + lE.naam + ". Sleep de " + (lE.knopen ? "punten op de kaart; tik op bocht/recht op een stuk om dat stuk te wisselen." : "punten A en B op de kaart.");
     $("trekBocht").hidden = !(expBochten && n); $("trekBocht").setAttribute("aria-pressed", trekModus === "bocht"); $("trekBocht").textContent = trekModus === "bocht" ? "Klaar met bochten" : "Perceelgrens met bochten";
-    $("trekBochtOm").hidden = !(bochtAlt && trek.lijnen.some(l => l.id === bochtAlt.id));
-    $("trekFotoOm").hidden = !(trekModus === "foto" && fotoAlt && fotoAlt.lijnen.length > 1 && !trekEdit && trek.lijnen.some(l => l.id === fotoAlt.id));
+    $("bochtBox").hidden = !(bochtAlt && trek.lijnen.some(l => l.id === bochtAlt.id));
+    $("trekFotoOm").hidden = !(trekModus === "foto" && fotoAlt && fotoAlt.lijnen.length > 1 && !trekEdit && trek.lijnen.some(l => l.id === fotoAlt.id)); $("fotoBox").hidden = $("fotoSoortBox").hidden && $("trekFotoOm").hidden;
     $("trekVbBox").hidden = trekModus !== "vrijbocht";
     $("trekStuk").setAttribute("aria-pressed", vbVolgRecht); $("trekStuk").textContent = "Volgende stuk: " + (vbVolgRecht ? "recht" : "bocht");
     $("trekVbKlaar").disabled = vbPunten.length < 3; $("trekVbKlaar").textContent = "Bocht klaar" + (vbPunten.length ? " (" + vbPunten.length + " punten)" : "");

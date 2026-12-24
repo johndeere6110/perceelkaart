@@ -54,7 +54,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
   const xml = r => p.evaluate(r => { const t = window[r].kids.get("TASKDATA"), f = t && t.kids.get("TASKDATA.XML"); return f && f.data ? new TextDecoder().decode(f.data[0]) : null; }, r);
   await p.evaluate(() => { window.__v = window.__kies = new window.__usb.constructor("USB3"); });
   await p.click("#valtraUsb"); await p.waitForTimeout(300);
-  let x = await xml("__v"); ok(x && x.includes('C="Test Boer perceel 1"') && (x.match(/<GPN /g) || []).length === 2 && /USB - Taakdata/.test(await p.textContent("#trekHint")), "Valtra: TASKDATA op de stick, kale veldnaam krijgt de klant ervoor");
+  let x = await xml("__v"); ok(x && x.includes('C="Test Boer perceel 1"') && (x.match(/<GPN /g) || []).length === 2 && /USB - Taakdata/.test(await p.textContent("#trekHint")), "Valtra: TASKDATA op de stick, klant voor de veldnaam");
   await p.click("#valtraUsb"); await p.waitForTimeout(300); ok(await xml("__v") !== x && /Op de USB-stick gezet/.test(await p.textContent("#trekHint")), "Valtra: eigen bestand van de vorige keer, in één keer vervangen");
   await p.evaluate(() => { window.__v.kids.get("TASKDATA").kids.get("TASKDATA.XML").data = [new TextEncoder().encode("<ISO11783_TaskData ManagementSoftwareManufacturer=\"AGCO\"/>")]; });
   await p.click("#valtraUsb"); await p.waitForTimeout(3500); ok(/AGCO/.test(await xml("__v")) && /overschrijven/.test(await p.textContent("#valtraUsb")), "Valtra: bestand van een ander, eerst melden (en ruim 3 seconden de tijd)");

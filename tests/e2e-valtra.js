@@ -39,6 +39,7 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   await kies([["Field_Proefveld Een.zip", zip([["Field_Proefveld Een.kml", veld1], ["Field_Proefveld Een.ini", ini]])], ["Field_Proefveld Twee.zip", zip([["Field_Proefveld Twee.kml", veld2], ["Field_Proefveld Twee.ini", ini]], true)]]);
   let l = await lijnen(); console.log("   " + await hint());
   ok(l.length === 3 && l.map(x => x.veld + "/" + x.naam).join() === "Proefveld Een/links,Proefveld Een/a plus,Proefveld Twee/sluit", "3 lijnen met Valtra-veldnaam en lijnnaam (twee zips tegelijk)");
+  ok(l.map(x => x.wie).join("|") === "Test Boer|Test Boer|", "veld blijft heel bij Test Boer, ook de lijn die net buiten zijn perceel ligt; het andere veld bij niemand");
   ok(JSON.stringify([l[0].a, l[0].b]) === JSON.stringify([A, B]), "AB-lijn: precies A en B, niet de verlenging");
   // Onafhankelijk nagerekend met de kromtestralen van WGS84
   const f = 52.6 * Math.PI / 180, e2 = 0.00669437999, W = 1 - e2 * Math.sin(f) ** 2, N = 6378137 / Math.sqrt(W), M = N * (1 - e2) / W;
@@ -62,10 +63,10 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); fs.writeFileSync(path.join(__dirname, "uit", "naar-valtra.zip"), vz);
   const ids = [...vt.matchAll(/ A="((?:PFD|GGP|GPN)-\d+)"/g)].map(m => m[1]);
   ok(/^valtra-.*\.zip$/.test(dlV.suggestedFilename()) && vt.includes("TASKDATA/TASKDATA.XML") && /VersionMajor="4"/.test(vt) && ids.length === 11 && new Set(ids).size === 11, "Naar de Valtra: zip met TASKDATA, elk veld en elke lijn een eigen nummer");
-  const klantV = await p.inputValue("#trek_klant"), voorV = await lijnen(); await p.evaluate(() => { document.getElementById("trekWis").click(); document.getElementById("trekWis").click(); }); ok((await lijnen()).length === 0, "lijst leeg");
+  const voorV = await lijnen(); await p.evaluate(() => { document.getElementById("trekWis").click(); document.getElementById("trekWis").click(); }); ok((await lijnen()).length === 0, "lijst leeg");
   await kies([["terug.zip", vz]]); await p.click("#valtraAlles"); await p.click("#valtraToe"); await p.click("#valtraStop");
   const kort = x => x.map(y => [y.veld, y.naam, (y.pts || [y.a, y.b]).map(c => c.map(d => d.toFixed(8)))].join("|")).sort().join("\n");
-  ok(kort(await lijnen()) === kort(voorV.map(y => ({ ...y, veld: klantV + " " + y.veld }))), "heen en terug: zelfde velden (met de klant ervoor), namen en punten (rechte lijnen en bocht)");
+  ok(kort(await lijnen()) === kort(voorV.map(y => ({ ...y, veld: (y.wie || "00") + " " + y.veld }))), "heen en terug: zelfde velden (met de boer of 00 ervoor), namen en punten (rechte lijnen en bocht)");
   // ISOXML (TASKDATA.XML): veel bewerkt oppervlak ertussen (ruim 3 MB, zodat het in stukjes binnenkomt), lijnen moeten er allemaal uit
   const pnt = (c, s) => `<PNT A="${s}" C="${c[1]}" D="${c[0]}" E="0"/>`, gpn = (n, soort, punten, extra = "") => `<GGP A="GGP-1" B="${n}"><GPN A="GPN-1" B="${n}" C="${soort}"${extra}><LSG A="5">${punten}</LSG></GPN></GGP>`;
   const vlak = (n, soort) => Array.from({ length: n }, (_, i) => `<PLN A="${soort}" B="v${"x".repeat(i % 97)}"><LSG A="1">${pnt([4.9 + i / 1e6, 52.6], 2).repeat(12)}</LSG></PLN>`).join("\n");
@@ -97,7 +98,7 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   // Lange lijst (honderden lijnen): 40 rijen tegelijk, zoeken, en op de kaart alleen namen als er weinig in beeld zijn
   const veelIso = `<ISO11783_TaskData>` + Array.from({ length: 150 }, (_, i) => `<PFD A="PFD-${i}" C="Veel ${String(i).padStart(3, "0")}" D="0">` + gpn("n1", 1, pnt([4.7 + i / 1000, 52.5], 6) + pnt([4.7 + i / 1000, 52.502], 7)) + gpn("n2", 1, pnt([4.7 + i / 1000, 52.51], 6) + pnt([4.7 + i / 1000, 52.512], 7)) + "</PFD>").join("") + "</ISO11783_TaskData>";
   await kies([["TASKDATA.XML", Buffer.from(veelIso)]]); await p.click("#valtraAlles"); await p.click("#valtraToe"); await p.click("#valtraStop"); await p.waitForTimeout(400); // Leaflet laat oude bordjes 0,2 s uitdoven
-  const rij = () => p.locator("#trekLijst li").count(), bordjes = () => p.locator("#map .leaflet-tooltip.trekl").count();
+  const rij = () => p.locator("#trekLijst li:not(.boerkop)").count(), bordjes = () => p.locator("#map .leaflet-tooltip.trekl").count();
   ok((await lijnen()).length === 309 && await rij() === 40 && await bordjes() === 0 && await p.isVisible("#trekMeer"), "309 lijnen: 40 in de lijst, geen naambordjes over elkaar op de kaart");
   await p.click("#trekMeer"); ok(await rij() === 80, "Toon er nog 40");
   await p.fill("#trekZoek", "veel 123"); ok(await rij() === 2 && /2 van 309/.test(await p.textContent("#trekZoekTel")) && !await p.isVisible("#trekMeer"), "zoeken op veldnaam");

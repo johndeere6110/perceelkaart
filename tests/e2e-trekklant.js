@@ -37,7 +37,8 @@ const P = (key, x, b) => { const geometry = poly([[x, 0], [x + b, 0], [x + b, 10
   // bedrijf op de kaart zetten: dan weer de naam van dat bedrijf
   await p.click("#trekTerug").catch(() => {}); await p.click("#tabNamen"); await p.click("#namenLijstBox li:has-text('Wim Testboer')"); await p.waitForTimeout(400);
   await p.click("#namenBox .btn:has-text('AB-lijnen exporteren')"); await p.waitForTimeout(250);
-  ok(await kb() === "Wim Testboer / Wim Testboer", "ander bedrijf op de kaart: zijn naam (" + await kb() + ")");
+  const kop = await p.$$eval("#trekLijst .boerkop input", a => a.map(i => i.value).join(" / "));
+  ok(await p.isHidden("#trek_klant") && kop === "Eigen naam / Testdorp" && /Nieuwe lijnen komen bij Wim Testboer/.test(await p.textContent("#trekKlantMeer")), "ander bedrijf op de kaart: lijnen van Jan blijven van Jan (" + kop + "), nieuwe bij Wim");
   // nieuwe lijn zelf tikken met Jan's perceel terwijl Wim op de kaart staat: veld blijft van Wim's objBijPunt (geen perceel) → "AB-lijn"
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

@@ -22,9 +22,9 @@ const Q = (key, c) => ({ key, gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakte
     localStorage.setItem("kaartTestSelectie", JSON.stringify([d.q1, d.q2])); localStorage.setItem("kaartTestView", JSON.stringify({ lat: d.c[1], lon: d.c[0], z: 15 }));
     localStorage.setItem("kaartTrimble", JSON.stringify({ breedte: "27" })); localStorage.setItem("kaartMachines", "[]");
     localStorage.setItem("kaartTrekLijnen", JSON.stringify([
-      { id: "r", veld: "perceel 2", naam: "AB 1", a: d.oa, b: d.ob },
-      { id: "b", veld: "perceel 1", naam: "Bocht 1", a: d.bp[0], b: d.bp[d.bp.length - 1], pts: d.bp },
-      { id: "h", veld: "los", naam: "Hoek", a: d.h[0], b: d.h[2], pts: d.h }])); },
+      { id: "r", wie: "Jan", veld: "perceel 2", naam: "AB 1", a: d.oa, b: d.ob },
+      { id: "b", wie: "Jan", veld: "perceel 1", naam: "Bocht 1", a: d.bp[0], b: d.bp[d.bp.length - 1], pts: d.bp },
+      { id: "h", wie: "Jan", veld: "los", naam: "Hoek", a: d.h[0], b: d.h[2], pts: d.h }])); },
     { q1: Q("s", sector), q2: Q("v", vierkant), c: ll(150, 80), oa: ll(400, 20), ob: ll(400, 180), bp: boogPts, h: hoek });
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);

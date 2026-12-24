@@ -32,7 +32,7 @@ pas als alles goed is. Dat werkt alleen met Settings → Pages → Source = "Git
 
 - Veiligheid (niks kwijtraken): `e2e-veilig` (database niet open → geen groepSync, VEEL_WEG beide kanten, overzetting naar IndexedDB met reserve, back-up maken/terugzetten)
 - Groep: `t-groepscript` (script zelf), `e2e-dubbel`, `e2e-beheer`, `e2e-groepsbeheer`, `e2e-uitnodiging`, `e2e-erf`
-- AB-lijnen: `e2e-trekker`, `e2e-trekklant`, `e2e-bocht`, `e2e-randpas`, `e2e-randsamen`, `e2e-stuk`, `e2e-opzij`, `e2e-knel`,
+- AB-lijnen: `e2e-trekker`, `e2e-trekklant`, `e2e-meerboeren`, `e2e-bocht`, `e2e-randpas`, `e2e-randsamen`, `e2e-stuk`, `e2e-opzij`, `e2e-knel`,
   `e2e-machines`, `e2e-band`, `e2e-uitleg`, `e2e-usb`, `e2e-lengte`, `e2e-eenveld`, `e2e-muisab`, `e2e-fotorichting`, `e2e-vleugel`, `e2e-meet`, `e2e-valtra`, `e2e-ablabels`, `e2e-wegveld`
 - Rekensommen: `e2e-reken` (water: strook vanaf de insteek in perceel.js, bufferstrook 3/1/0,5 m en netto in de lijst; meten: zakken zaad; bemesten: grenzen 50 l/ha en 200 m³/ha)
 - Overig: `e2e-menu`, `e2e-namenzoek`, `e2e-zoekadres`, `e2e-keuze`, `e2e-combi`, `e2e-wisselref`, `e2e-perceelwa`, `e2e-lochulp`

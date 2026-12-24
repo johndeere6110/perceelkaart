@@ -130,6 +130,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Zes knoppen in twee kolommen; dense: het vak van een knop komt op een eigen rij eronder en de volgende knop vult het gat ernaast */
 #paneelTrek .modi { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
 #paneelTrek .modi > .btn { min-width: 0; }
+#paneelTrek .modi > .btn.breed { grid-column: 1 / -1; }
 #paneelTrek .modi > div { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
 #paneelTrek .modusbox { border: 1px solid var(--accent); border-radius: 10px; padding: 8px 10px; }
 #paneelTrek .modusbox[hidden] { display: none; }
@@ -154,6 +155,12 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #paneelTrek .machbox .knoppen .btn { flex: none; }
 #paneelTrek .machkop { display: grid; grid-template-columns: 1fr 4.5em 4em 40px; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
 #trekLijst .opzijrij { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+#paneelTrek .vrow[hidden] { display: none; }
+#trekLijst .boerkop { margin-top: 14px; border-top: 3px solid var(--accent); }
+#trekLijst .boerkop label { font-size: 13px; color: var(--muted); min-width: 0; }
+#trekLijst .boerkop input { font-weight: 700; }
+#trekLijst .boerkop .meta { margin: 4px 0 0; }
+#trekLijst .boerrij select { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; padding: 0 8px; }
 #trekLijst .opzijrij input { width: 6em; flex: none; }
 #trekLijst .opzijrij .btn { flex: none; min-height: 40px; font-size: 15px; padding: 0 12px; }
 #trekLijst li > div:first-child { flex: 1; min-width: 0; }
@@ -188,6 +195,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #valtraLijst span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #valtraLijst .meta { flex: none; margin: 0; }
 #trekUitBox .lbl2 { margin-top: 12px; }
+#valtraInBox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#valtraInBox .lbl2 { margin-top: 0; }
 #trekUitBox .trekwis { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #trekLijst .naarlijn { flex: 1; min-width: 0; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -547,28 +556,21 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <div class="instkop"><h2>AB-lijnen voor de trekker</h2><button type="button" class="btn" id="trekTerug" hidden>Terug</button></div>
     <div class="hint" id="trekHint">Voor de trekker (Trimble FmX). Zet de lijnen hieronder in de lijst en exporteer ze in één keer.</div>
     <div class="advice vrij trek">
-      <div class="vrow"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
-      <div class="vrow"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
+      <div class="meta" id="trekKlantMeer" hidden></div>
+      <div class="vrow" id="trekKlantRij"><label for="trek_klant">Klant</label><input id="trek_klant" type="text" autocomplete="off" maxlength="30"><span></span></div>
+      <div class="vrow" id="trekBedrijfRij"><label for="trek_bedrijf">Bedrijf</label><input id="trek_bedrijf" type="text" autocomplete="off" maxlength="30"><span></span></div>
       <!-- Wat bij een knop hoort (modusbox) staat er in de HTML direct achter: zo komt het vlak onder die knop -->
       <div class="knoppen modi">
         <button type="button" class="btn" id="trekKant" aria-pressed="false">Perceelgrens aanklikken</button>
+        <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
+        <div class="modusbox" id="bochtBox" hidden><button type="button" class="btn" id="trekBochtOm">Andere kant om</button></div>
         <button type="button" class="btn" id="trekTik" aria-pressed="false">Zelf lijn maken</button>
         <div class="modusbox" id="tikBox" hidden><div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div><div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div></div>
         <button type="button" class="btn" id="trekFoto" aria-pressed="false">Richting van de foto</button>
         <div class="modusbox" id="fotoBox" hidden><div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div><button type="button" class="btn" id="trekFotoOm" hidden>Andere lijn</button></div>
-        <button type="button" class="btn" id="trekBocht" aria-pressed="false" hidden>Perceelgrens met bochten</button>
-        <div class="modusbox" id="bochtBox" hidden><button type="button" class="btn" id="trekBochtOm">Andere kant om</button></div>
         <button type="button" class="btn" id="trekMeet" aria-pressed="false">Afstand meten</button>
         <div class="modusbox" id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="markZet">Marker op punt 2</button><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
         <div class="modusbox" id="markBox" hidden><div class="meta" id="markUit"></div><div class="knoppen"><button type="button" class="btn" id="markLijn">AB-lijn tussen de markers</button><button type="button" class="btn" id="markWeg">Markers weg</button></div></div>
-        <button type="button" class="btn" id="trekValtra">Valtra inlezen</button>
-      <div class="machbox" id="valtraKies" hidden>
-        <div class="lbl2" id="valtraKop"></div>
-        <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
-        <div id="valtraLijst"></div>
-        <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button><button type="button" class="btn" id="valtraGrensAlle" hidden></button></div>
-      </div>
-      <div class="modusbox" id="valtraGrensBox" hidden><div class="meta" id="valtraGrensTel"></div><div class="vrow"><label for="valtraGrensNaar">Ga naar</label><select id="valtraGrensNaar"></select><span></span></div><div class="knoppen keus"><button type="button" class="btn" id="valtraGrensToon" aria-pressed="true">Op de kaart</button><button type="button" class="btn" id="valtraGrensWis">Buitenlijnen wissen</button></div></div>
       </div>
       <input type="file" id="trekValtraBestand" accept=".zip,.kml,.xml,application/zip,application/x-zip-compressed,application/vnd.google-earth.kml+xml,text/xml,application/xml" multiple hidden>
       <div class="knoppen" id="trekEditBox" hidden><div class="meta" id="trekEditTxt" style="flex-basis:100%"></div><button type="button" class="btn" id="trekEditKlaar">Klaar met aanpassen</button></div>
@@ -592,6 +594,18 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div class="lbl2">Voor Valtra (scherm in de leuning)</div>
         <div class="knoppen"><button type="button" class="btn" id="valtraDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="valtraDown">Downloaden</button><button type="button" class="btn" id="valtraUsb" hidden>Op de USB-stick zetten</button></div>
         <div class="knoppen trekwis"><button type="button" class="btn klein" id="trekWis">Lijst wissen</button></div>
+      </div>
+      <!-- Weinig gebruikt, daarom onderaan bij het exporteren; buiten trekUitBox, want inlezen moet ook met een lege lijst -->
+      <div id="valtraInBox">
+        <div class="lbl2">Lijnen uit de Valtra halen</div>
+        <div class="knoppen"><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
+        <div class="machbox" id="valtraKies" hidden>
+          <div class="lbl2" id="valtraKop"></div>
+          <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
+          <div id="valtraLijst"></div>
+          <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button><button type="button" class="btn" id="valtraGrensAlle" hidden></button></div>
+        </div>
+        <div class="modusbox" id="valtraGrensBox" hidden><div class="meta" id="valtraGrensTel"></div><div class="vrow"><label for="valtraGrensNaar">Ga naar</label><select id="valtraGrensNaar"></select><span></span></div><div class="knoppen keus"><button type="button" class="btn" id="valtraGrensToon" aria-pressed="true">Op de kaart</button><button type="button" class="btn" id="valtraGrensWis">Buitenlijnen wissen</button></div></div>
       </div>
     </div>
   </div>
@@ -691,7 +705,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 272</div>
+  <div class="voet" id="voetVersie">versie 275</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -3239,6 +3253,11 @@ function start() {
     if (naamActief === oud) { naamActief = nieuw; store.set("kaartNaamActief", nieuw); }
     if (offline[oud]) { offline[nieuw] = offline[oud]; delete offline[oud]; store.set("kaartOffline", offline); }
     if (kmKeus && kmKeus.naam === oud) kmKeus.naam = nieuw;
+    if (trek && Array.isArray(trek.lijnen)) { // AB-lijnen van deze boer gaan mee
+      let om = false; trek.lijnen.forEach(l => { if (l.wie === oud) { l.wie = nieuw; om = true; } });
+      if (trek.klanten[oud]) { trek.klanten[nieuw] = trek.klanten[oud]; delete trek.klanten[oud]; om = true; }
+      if (om) bewaarTrek();
+    }
   }
   // Zoeken in de bedrijvenlijst (vanaf NAMEN_ZOEK_VANAF bedrijven): op naam, adres van de boerderij en middel; zonder hoofdletters en accenten
   // var/function: renderNamen kan al draaien voordat dit stuk code aan de beurt was
@@ -3880,7 +3899,7 @@ function start() {
       if (Object.keys(nu).length) await Opslag.bewaarReserve("voorTerugzetten", JSON.stringify(nu));
       // Dan de back-up erin, daarna wat er niet in de back-up stond weg
       Object.entries(sl).forEach(([k, v]) => { if (BU_NIET.indexOf(k) < 0) Opslag.setItem(k, v); });
-      // (de buitenlijnen blijven staan: back-ups van vóór versie 272 hebben die nog niet)
+      // (de buitenlijnen blijven staan: back-ups van vóór versie 275 hebben die nog niet)
       Object.keys(nu).forEach(k => { if (!(k in sl) && k !== "kaartValtraGrens") Opslag.removeItem(k); });
       await Opslag.bewaard(); Opslag.bevries(); clearTimeout(groepTimer);
       hint.textContent = "Teruggezet. De app start opnieuw…"; hint.className = "hint";
@@ -4173,16 +4192,17 @@ function start() {
   }
   const trimbleZip = (klant, bedrijf, velden) => maakZip(trimbleBestanden(klant, bedrijf, velden));
   // ---------- Tabblad Trekker: lijst met AB-lijnen, samen naar de Trimble FmX ----------
-  // trek.lijnen = [{ id, veld, naam, a, b }] (kaartTrekLijnen); klant/bedrijf/breedte in kaartTrimble. Klant = het bedrijf op de
-  // kaart zolang de lijst leeg is; veld = perceelnummer (of kavelnaam) waar de lijn ligt; lijnnaam AB 1, AB 2 … per veld.
+  // trek.lijnen = [{ id, veld, naam, a, b }] (kaartTrekLijnen); breedte in kaartTrimble. l.wie = de boer waar de lijn bij hoort
+  // (naam bij Bedrijven, "" = niemand bekend), bepaald bij het maken; per boer een eigen klant en bedrijf in de export (versie 273). veld = perceelnummer (of kavelnaam) waar de lijn ligt; lijnnaam AB 1, AB 2 … per veld.
   var trek = Object.assign({ klant: "", bedrijf: "", breedte: "" }, store.get("kaartTrimble", {}));
+  if (!trek.klanten || typeof trek.klanten !== "object" || Array.isArray(trek.klanten)) trek.klanten = {}; // zelf getypt: { wie: { klant, bedrijf } }
   trek.lijnen = store.get("kaartTrekLijnen", []);
   if (!Array.isArray(trek.lijnen)) trek.lijnen = [];
   let trekModus = "", trekA = null, trekEdit = null, trekPoly = {}; // trekEdit: id van de lijn die je aanpast // "kant": tik bij een kant van een perceel; "ab": A en B zelf tikken
   const trekLaag = L.layerGroup(), valtraLaag = L.layerGroup(); // valtraLaag: buitenlijnen uit de Valtra
   const TREK_VEEL = 60, TREK_RIJEN = 40, trekNieuw = new Set(); // trekNieuw: id's die je nu zelf tikte (niet ingelezen)
   let trekRijen = TREK_RIJEN;
-  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klantZelf: !!trek.klantZelf, bedrijfZelf: !!trek.bedrijfZelf, zelfVoor: trek.zelfVoor || "", opzij: trek.opzij || "", bandAan: !!trek.bandAan }); };
+  const bewaarTrek = () => { store.set("kaartTrekLijnen", trek.lijnen); store.set("kaartTrimble", { klant: trek.klant, bedrijf: trek.bedrijf, breedte: trek.breedte, klanten: trek.klanten, opzij: trek.opzij || "", bandAan: !!trek.bandAan }); };
   // Versie 201–203 had een los vakje voor de band (band = breedte): nu één werkbreedte, band aan/uit
   if (trek.band !== undefined) { if (getal(trek.band) > 0) { if (!(getal(trek.breedte) > 0)) trek.breedte = trek.band; trek.bandAan = true; } delete trek.band; bewaarTrek(); }
   // Plaats uit het adres van de boerderij ("Wijmers 22, 1608HK Wijdenes" → "Wijdenes"): op de FmX het "bedrijf" (zoals oostwoud, beemster)
@@ -4193,7 +4213,7 @@ function start() {
     el.classList.toggle("vleugel", k != null); if (k != null) el.style.setProperty("--vh", k.toFixed(3) + "deg");
   }
   const trekSay = (t, warn) => { const h = $("trekHint"); h.textContent = t; h.className = "hint" + (warn ? " warn" : ""); };
-  // Geen bedrijf op de kaart: bij welk bewaard bedrijf hoort de lijn (naam, veld = perceel n of kavelnaam). Een lijn op de rand
+  // Bij welk bewaard bedrijf hoort de lijn, ook als er een ander op de kaart staat; in niemands perceel = van niemand (wens van andy, versie 274) (naam, veld = perceel n of kavelnaam). Een lijn op de rand
   // (Perceelgrens met bochten, kanten) ligt precies op de grens, dus: punten van de lijn binnen het perceel óf tot RAND_MARGE m ervan; het
   // perceel met de meeste punten wint (bij gelijk: de meeste echt binnen).
   const RAND_MARGE = 2;
@@ -4219,12 +4239,21 @@ function start() {
       let raak = 0, binnen = 0;
       pt.forEach(c => { const w = bijGrens(q.geometry, c); if (w) raak++; if (w === 2) binnen++; });
       if (raak * 2 < pt.length) return;
-      if (!best || raak > best.raak || (raak === best.raak && binnen > best.binnen)) {
+      if (!best || raak > best.raak || (raak === best.raak && (binnen > best.binnen || (binnen === best.binnen && n.naam === naamActief)))) {
         const kv = (n.kavels || []).find(k => (k.leden || []).includes(q.key));
         best = { naam: n.naam, veld: kv ? kv.naam : "perceel " + (i + 1), raak, binnen };
       }
     });
     return best;
+  }
+  // Lijn op de rand van een los gekozen perceel: de punten 3 m naar binnen, zodat hij niet bij de buurman komt die dezelfde grens heeft
+  function plekIn(P) {
+    const uit = [], stap = Math.max(1, Math.floor(P.length / 9));
+    for (let i = 0; i + 1 < P.length; i += stap) {
+      const m = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2];
+      for (const d of [3, -3]) { const [c] = Perceel.verschuifLijn(m, P[i + 1], d); if (sel.some(q => Perceel.bevatPunt(q.geometry, c[0], c[1]))) { uit.push(c); break; } }
+    }
+    return uit.length ? uit : null;
   }
   const lijnPunten = l => l.pts && l.pts.length ? l.pts : [l.a, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], l.b];
   const veldBij = c => { const o = objBijPunt(c); return o ? o.naam : "AB-lijn"; };
@@ -4271,7 +4300,7 @@ function start() {
       trek.lijnen.forEach(l => {
         const v = l.wegBij && wegCache.get(wegSleutel(l.wegBij)); if (v === undefined || !l.wegBij) return;
         delete l.wegBij; klaar = true; if (!v) return;
-        const oud = l.naam, m = /^(AB|Bocht) \d+$/.exec(oud), al = trek.lijnen.filter(x => x !== l && x.veld === v);
+        const oud = l.naam, m = /^(AB|Bocht) \d+$/.exec(oud), al = trek.lijnen.filter(x => x !== l && x.veld === v && (x.wie || "") === (l.wie || ""));
         if (m && al.some(x => x.naam === oud)) { let n = 1; while (al.some(x => x.naam === m[1] + " " + n)) n++; l.naam = m[1] + " " + n; }
         l.veld = v;
       });
@@ -4279,13 +4308,15 @@ function start() {
     if (klaar) { bewaarTrek(); trekPaneel(); trekTeken(); }
   }
   window.addEventListener("online", () => { wegFout = 0; wegVelden(); });
-  function trekErbij(a, b, veld, naam, pts, vast) { // vast: veldnaam zo laten (Valtra inlezen)
-    // Geen bedrijf op de kaart: veld zoals het perceel bij zijn bedrijf heet (anders het nummer in de losse keuze)
-    const eig = !naamActief && !vast ? eigenaarBij(pts || [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]) : null, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (eig) veld = eig.veld;
+  function trekErbij(a, b, veld, naam, pts, vast) { // vast (Valtra inlezen): { boer }, veldnaam zo laten
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    // Perceel van het bedrijf op de kaart aangetikt (veld meegegeven): dan is het van dat bedrijf. Anders op ligging: veld zoals het
+    // perceel bij zijn eigen boer heet, en is er geen boer bekend, dan het nummer in de losse keuze
+    const plek = !vast && !naamActief && veld ? plekIn(pts || [a, b]) : null, eig = plek ? eigenaarBij(plek) : vast ? vast.boer : naamActief && veld ? { naam: naamActief, veld: null } : eigenaarBij(pts || [a, mid, b]), wie = eig ? eig.naam : "";
+    if (!vast && wie !== (naamActief || "")) veld = eig ? eig.veld : "AB-lijn";
     veld = veld || veldBij(mid);
     let los = null, wegBij = null, losBij = null;
-    if (!naamActief && !vast && !eig && /^(AB-lijn$|(perceel|kavel) \d)/i.test(veld)) { // een zelfbedachte kavelnaam blijft staan
+    if (!vast && !eig && /^(AB-lijn$|(perceel|kavel) \d)/i.test(veld)) { // een zelfbedachte kavelnaam blijft staan
       // Bij een perceel het midden daarvan, zodat alle kanten van dat perceel in hetzelfde veld komen
       // (uitgezoomd pakt objBijPunt ook een perceel honderden meters verderop: dan is het een losse lijn)
       const o = objBijPunt(mid), ver = o && !Perceel.bevatPunt(o.geom, mid[0], mid[1]) && grensAfstand(mid, [o.geom]) > 50;
@@ -4297,11 +4328,12 @@ function start() {
       losBij = wegBij;
       const v = wegCache.get(wegSleutel(wegBij)); if (v !== undefined) { wegBij = null; veld = v || veld; }
     }
-    const al = trek.lijnen.filter(l => l.veld === veld);
+    const al = trek.lijnen.filter(l => l.veld === veld && (l.wie || "") === wie);
     if (trek.lijnen.filter(l => l.veld === veld || (los && l.los === los)).some(l => Math.abs(l.a[0] - a[0]) + Math.abs(l.a[1] - a[1]) + Math.abs(l.b[0] - b[0]) + Math.abs(l.b[1] - b[1]) < 2e-7)) return false; // staat er al
     const soort = pts ? "Bocht " : "AB ";
     if (!naam) { let n = 1; while (al.some(l => l.naam === soort + n)) n++; naam = soort + n; } // eerste vrije nummer in dit veld
-    const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), veld, naam, a: a.slice(), b: b.slice() };
+    const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), wie, veld, naam, a: a.slice(), b: b.slice() };
+    if (plek && !wie) l.plek = plek;
     if (los) { l.los = los; l.losBij = losBij; }
     if (wegBij) l.wegBij = wegBij;
     if (pts) l.pts = pts.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]);
@@ -4480,7 +4512,7 @@ function start() {
           else { if (i) lE.b = c2; else lE.a = c2; if (trekPoly[lE.id]) trekPoly[lE.id].setLatLngs([[lE.a[1], lE.a[0]], [lE.b[1], lE.b[0]]]); abM.forEach(x => vleugel(x, Perceel.koers(lE.a, lE.b).koers)); }
           if (trekBand[lE.id]) trekBand[lE.id].setLatLngs((lE.pts || [lE.a, lE.b]).map(p => [p[1], p[0]]));
         });
-        m.on("dragend", () => { bewaarTrek(); trekPaneel(); trekTeken(); });
+        m.on("dragend", () => { delete lE.plek; bewaarTrek(); trekPaneel(); trekTeken(); });
         trekLaag.addLayer(m); if (!lE.knopen) { abM.push(m); vleugel(m, Perceel.koers(lE.a, lE.b).koers); }
       });
       if (lE.knopen) stukKnoppen(lE.knopen, lE.recht || [], lE.pts, i => {
@@ -4504,32 +4536,71 @@ function start() {
   }
   // Telling "n lijnen in m velden" en de keuzelijst met veldnamen
   function trekTelBij() {
-    const velden = new Set(trek.lijnen.map(l => trimbleTxt(l.veld, TRIM_NAAM))).size;
-    $("trekTel").textContent = trek.lijnen.length ? trek.lijnen.length + (trek.lijnen.length === 1 ? " lijn" : " lijnen") + " in " + velden + (velden === 1 ? " veld" : " velden") : "";
+    const velden = new Set(trek.lijnen.map(l => (l.wie || "") + "\n" + trimbleTxt(l.veld, TRIM_NAAM))).size, boeren = trekWies().length;
+    $("trekTel").textContent = trek.lijnen.length ? trek.lijnen.length + (trek.lijnen.length === 1 ? " lijn" : " lijnen") + " in " + velden + (velden === 1 ? " veld" : " velden") + (boeren > 1 ? " van " + boeren + " boeren, samen in één bestand" : "") : "";
     const dl = $("trekVelden"); dl.innerHTML = "";
     [...new Set(trek.lijnen.map(l => String(l.veld || "").trim()).filter(Boolean))].forEach(v => { const o = document.createElement("option"); o.value = v; dl.appendChild(o); });
   }
   // Kaart naar deze lijnen
   // (animate uit: tijdens een lopende zoom slaat Leaflet een nieuwe fitBounds over)
   function zoomLijnen(lijnen) { const pt = lijnen.flatMap(lijnPunten); if (pt.length) map.fitBounds(L.latLngBounds(pt.map(p => [p[1], p[0]])), { padding: [40, 40], maxZoom: 18, animate: false }); }
+  // ---------- Klant en bedrijf per boer ----------
+  // Klant = de naam van de boer, bedrijf = de plaats van de boerderij, tenzij zelf aangepast (trek.klanten). Eén boer: de vakjes Klant en
+  // Bedrijf bovenaan; meer boeren (of een andere op de kaart dan in de lijst): een kopje met die vakjes per boer in de lijst.
+  const trekWies = () => [...new Set(trek.lijnen.map(l => l.wie || ""))];
+  function trekNaam(wie, k) {
+    const z = (trek.klanten[wie] || {})[k]; if (z && z.trim()) return z;
+    return k === "klant" ? wie || GEEN_KLANT : wie ? plaatsVan(wie) || wie : GEEN_BEDRIJF;
+  }
+  function zetTrekNaam(wie, k, v) {
+    const z = Object.assign({}, trek.klanten[wie]); if (v.trim()) z[k] = v; else delete z[k];
+    if (Object.keys(z).length) trek.klanten[wie] = z; else delete trek.klanten[wie];
+    bewaarTrek();
+  }
+  // Lijnen zonder boer: opnieuw kijken als er bij Bedrijven iets veranderde (het perceel kan inmiddels bewaard zijn). Ook voor lijnen
+  // van voor versie 273 (wie onbekend).
+  let boerStand = "";
+  function trekBoeren() {
+    const stand = namen.map(n => n.naam + ":" + (n.sel || []).map(q => q.key).join()).join("|"), nieuw = stand !== boerStand; boerStand = stand; let anders = false;
+    const zoek = trek.lijnen.filter(l => !(l.wie || l.wieZelf || (l.wie === "" && !nieuw))), bij = new Map(zoek.map(l => [l, eigenaarBij(l.plek || lijnPunten(l))]));
+    // Eén veld (eigen naam, niet perceel 1) blijft bij één boer, ook als een lijn ervan net buiten zijn percelen ligt
+    const perVeld = new Map(); bij.forEach((e, l) => { if (e && !/^(AB-lijn$|(perceel|kavel) \d)/i.test(l.veld) && !perVeld.has(l.veld)) perVeld.set(l.veld, e); });
+    zoek.forEach(l => {
+      const e = bij.get(l) || perVeld.get(l.veld), w = e ? e.naam : "";
+      if (w !== l.wie) { l.wie = w; anders = true; }
+    });
+    // Zelf getypte klant/bedrijf van voor versie 273: gold voor de hele lijst, zolang hetzelfde bedrijf op de kaart stond
+    if (trek.klantZelf || trek.bedrijfZelf) {
+      if (trek.zelfVoor !== undefined && trek.zelfVoor === (naamActief || "")) {
+        const o = {}; if (trek.klantZelf) o.klant = trek.klant; if (trek.bedrijfZelf) o.bedrijf = trek.bedrijf;
+        const w = trek.lijnen.length ? trekWies() : [naamActief || ""]; if (w.length === 1) trek.klanten[w[0]] = o; // meer boeren: niet allemaal dezelfde klant
+      }
+      trek.klantZelf = trek.bedrijfZelf = false; anders = true;
+    }
+    return anders;
+  }
+  let trekKop1 = null; // de boer van de vakjes bovenaan; null = kopjes per boer in de lijst
+  function trekKoppen() {
+    const anders = trekBoeren(), wies = trekWies();
+    // Wie staat er nu op de kaart: het bedrijf, of bij losse percelen de boer van het laatst gekozen perceel; null = geen percelen
+    const q = sel[sel.length - 1], g = !naamActief && q && q.geometry, e = g && eigenaarBij((g.type === "Polygon" ? g.coordinates[0] : g.coordinates[0][0]).slice());
+    const nu = naamActief || (g ? (e ? e.naam : "") : null);
+    trekKop1 = !wies.length ? nu || "" : wies.length === 1 && (nu === null || nu === wies[0]) ? wies[0] : null;
+    let weg = false; Object.keys(trek.klanten).forEach(w => { if (!wies.includes(w) && w !== (nu || "")) { delete trek.klanten[w]; weg = true; } });
+    if (trekKop1 !== null) { trek.klant = trekNaam(trekKop1, "klant"); trek.bedrijf = trekNaam(trekKop1, "bedrijf"); }
+    if (anders || weg) bewaarTrek();
+    $("trekKlantRij").hidden = $("trekBedrijfRij").hidden = trekKop1 === null; $("trekKlantMeer").hidden = trekKop1 !== null;
+    if (trekKop1 !== null) ["klant", "bedrijf"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
+    else $("trekKlantMeer").textContent = (wies.length > 1 ? "Lijnen van " + wies.length + " boeren in de lijst. Ze gaan samen in één bestand, elke boer met zijn eigen klant en bedrijf." : "In de lijst staan nog lijnen van " + trekNaam(wies[0], "klant") + ". Die blijven gewoon van die boer.") +
+      (nu !== null && !wies.includes(nu) ? " Nieuwe lijnen komen bij " + trekNaam(nu, "klant") + "." : "") + " Namen aanpassen doe je bij het kopje in de lijst.";
+  }
   function trekPaneel() {
-    // Klant = het bedrijf op de kaart, bedrijf = de plaats van de boerderij; tenzij je ze zelf hebt aangepast
-    // Zelf ingetypt geldt voor het bedrijf dat toen op de kaart stond (oud: zonder zelfVoor = vergeten)
-    if ((trek.klantZelf || trek.bedrijfZelf) && (trek.zelfVoor === undefined || trek.zelfVoor !== (naamActief || ""))) { trek.klantZelf = trek.bedrijfZelf = false; bewaarTrek(); }
-    // Geen bedrijf op de kaart: het bedrijf waar de eerste lijn bij hoort
-    const wie = naamActief || (() => { for (const l of trek.lijnen.slice(0, TREK_VEEL)) { const e = eigenaarBij(lijnPunten(l)); if (e) return e.naam; } return ""; })();
-    if (wie && !trek.klantZelf) trek.klant = wie;
-    if (wie && !trek.bedrijfZelf) trek.bedrijf = plaatsVan(wie) || wie;
-    if (!wie && !trek.klantZelf) trek.klant = "";
-    if (!wie && !trek.bedrijfZelf) trek.bedrijf = "";
-    if (!trek.klant) trek.klant = GEEN_KLANT;
-    if (!trek.bedrijf) trek.bedrijf = GEEN_BEDRIJF;
-    ["klant", "bedrijf"].forEach(k => { const i = $("trek_" + k); if (document.activeElement !== i) i.value = trek[k]; });
+    trekKoppen();
     bandKnoppen();
     const n = trekObjs().length;
     $("trekKant").hidden = !n; $("trekKant").setAttribute("aria-pressed", trekModus === "kant"); $("trekKant").textContent = trekModus === "kant" ? "Klaar met perceelgrens" : "Perceelgrens aanklikken";
     $("trekFoto").setAttribute("aria-pressed", trekModus === "foto"); $("trekFoto").textContent = trekModus === "foto" ? "Klaar met de foto" : "Richting van de foto";
-    $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten";
+    $("trekMeet").setAttribute("aria-pressed", trekModus === "meet"); $("trekMeet").textContent = trekModus === "meet" ? "Klaar met meten" : "Afstand meten"; $("trekMeet").classList.toggle("breed", expBochten || !n); // oneven aantal knoppen: de laatste over de hele breedte
     const tikt = trekModus === "ab" || trekModus === "vrijbocht";
     $("trekTik").setAttribute("aria-pressed", tikt); $("trekTik").textContent = tikt ? "Klaar met lijn maken" : "Zelf lijn maken";
     $("tikBox").hidden = $("trekSoortBox").hidden = !tikt || !expBochten; // keuze Recht/Bocht (Bocht is experimenteel)
@@ -4548,13 +4619,14 @@ function start() {
     $("trekVbTerug").disabled = $("trekVbWis").disabled = !vbPunten.length;
     // Uitleg bij de knoppen, en waarom de klant "0div locaties percelenkaart" heet als er geen bedrijf op de kaart staat
     $("trekUitleg").innerHTML = (n ? "<b>Perceelgrens aanklikken</b>: tik op de kaart bij de grens van een perceel, dan komt er een lijn op die kant (nog eens tikken haalt hem weg); zoveel kanten als je wilt. " : "") +
+      (expBochten && n ? "<b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om. " : "") +
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
-      (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart 00 + veld)." +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Reed je om het perceel heen, dan komt die buitenlijn als roze stippellijn met naam en hectares op de kaart (alleen om te zien, hij gaat niet mee in de export). Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
+      " <b>Meer boeren</b>: maak eerst de lijnen bij de ene boer en dan bij de volgende. Elke lijn hoort bij de boer van het perceel waar hij in ligt (buiten een perceel: bij niemand, dus " + GEEN_KLANT + "), met een eigen kopje in de lijst, en alles gaat samen in één bestand. Staat een lijn bij de verkeerde boer, tik dan op ✎ en kies bij Hoort bij de goede." +
       " Lijnen met dezelfde veldnaam komen samen in één veld op de FmX (kies de naam in het lijstje van het veldvakje)." +
       " Namen: klant, bedrijf en veld max 30 tekens, lijn max 25 (zo past het in de FmX)." +
       (!naamActief ? "<br>Tip: zet eerst een bedrijf op de kaart (tabblad Bedrijven): dan wordt de klant de naam van het bedrijf en het bedrijf de plaats van de boerderij. Zonder bedrijf is de klant " + GEEN_KLANT + " (de 0 zet hem bovenaan in de lijst) en het bedrijf " + GEEN_BEDRIJF + ", en wordt het veld de plaats met de dichtstbijzijnde weg en het huisnummer (als er bereik is)." : "");
@@ -4576,14 +4648,18 @@ function start() {
     const veel = trek.lijnen.length > TREK_VEEL, z = veel ? $("trekZoek").value.trim().toLowerCase() : "";
     let rijen = trek.lijnen, over = 0;
     if (veel) { // de lijn waar je mee bezig bent en zelf getikte lijnen bovenaan, dan de rest op volgorde; per keer TREK_RIJEN
-      const boven = l => l.id === trekEdit || l.id === trekOpzij, past = l => !z || (l.veld + " " + l.naam).toLowerCase().includes(z);
+      const boven = l => l.id === trekEdit || l.id === trekOpzij, past = l => !z || (l.veld + " " + l.naam + " " + trekNaam(l.wie || "", "klant")).toLowerCase().includes(z);
       const rest = trek.lijnen.filter(l => !boven(l) && past(l));
       rijen = trek.lijnen.filter(boven).concat(rest.filter(l => trekNieuw.has(l.id)).reverse(), rest.filter(l => !trekNieuw.has(l.id)));
       $("trekZoekTel").textContent = rijen.length + " van " + trek.lijnen.length;
       over = Math.max(0, rijen.length - trekRijen); rijen = rijen.slice(0, trekRijen);
     }
     $("trekZoekRij").hidden = !veel; $("trekMeer").hidden = !over; $("trekMeer").textContent = "Toon er nog " + Math.min(over, TREK_RIJEN) + " (" + over + " over)";
+    // Meer boeren: hun lijnen bij elkaar, met een kopje erboven
+    if (trekKop1 === null) rijen = [...new Set(rijen.map(l => l.wie || ""))].flatMap(w => rijen.filter(l => (l.wie || "") === w));
+    let kopWie = null;
     rijen.forEach(l => {
+      if (trekKop1 === null && kopWie !== (l.wie || "")) { kopWie = l.wie || ""; ul.appendChild(boerKop(kopWie)); }
       const li = document.createElement("li"), k = Perceel.koers(l.a, l.b);
       const vk = document.createElement("div"); vk.className = "trekrij";
       const inp = (waarde, lbl, f, max) => { const i = document.createElement("input"); i.type = "text"; i.maxLength = max; i.value = waarde; i.setAttribute("aria-label", lbl); i.autocomplete = "off"; i.addEventListener("input", () => { f(i.value); bewaarTrek(); trekTeken(); }); return i; };
@@ -4625,9 +4701,27 @@ function start() {
         });
         li.appendChild(kb);
       } }
+      if (trekEdit === l.id) li.appendChild(boerRij(l));
       if (trekOpzij === l.id) li.appendChild(opzijRij(l));
       ul.appendChild(li);
     });
+  }
+  function boerKop(wie) {
+    const li = el("li", "boerkop"), rij = el("div", "trekrij"), n = trek.lijnen.filter(l => (l.wie || "") === wie).length;
+    ["klant", "bedrijf"].forEach(k => {
+      const lb = el("label", "", k === "klant" ? "Klant" : "Bedrijf"), i = document.createElement("input"); i.type = "text"; i.maxLength = TRIM_NAAM; i.autocomplete = "off"; i.value = trekNaam(wie, k);
+      i.addEventListener("input", () => zetTrekNaam(wie, k, i.value)); i.addEventListener("change", () => { i.value = trekNaam(wie, k); });
+      lb.append(i); rij.append(lb);
+    });
+    li.append(rij, el("div", "meta", n + (n === 1 ? " lijn" : " lijnen"))); return li;
+  }
+  // Bij ✎: de lijn bij een andere boer zetten (als de app het verkeerd had)
+  function boerRij(l) {
+    const r = el("label", "opzijrij boerrij", "Hoort bij"), s = document.createElement("select"), wie = l.wie || "";
+    const lijst = [...new Set(namen.map(n => n.naam).concat(trekWies()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "nl"));
+    s.append(new Option("Geen boer (" + GEEN_BEDRIJF + ")", "")); lijst.forEach(n => s.append(new Option(n, n))); s.value = wie;
+    s.addEventListener("change", () => { l.wie = s.value; l.wieZelf = true; bewaarTrek(); trekPaneel(); trekTeken(); trekSay(l.veld + " · " + l.naam + " staat nu bij " + trekNaam(l.wie, "klant") + "."); });
+    r.append(s); return r;
   }
   $("trekZoek").addEventListener("input", () => { trekRijen = TREK_RIJEN; trekLijstTeken(); });
   $("trekMeer").addEventListener("click", () => { trekRijen += TREK_RIJEN; trekLijstTeken(); });
@@ -4756,8 +4850,8 @@ function start() {
   // Aan welke kant van de lijn ligt het perceel: +1 = rechts, -1 = links, 0 = weet niet
   // Percelen waar de lijn bij hoort: die van het bedrijf op de kaart, anders van het bedrijf waar de lijn in ligt
   function lijnGeoms(l) {
-    const geoms = trekObjs().map(o => o.geom);
-    if (!naamActief) { const e = eigenaarBij(l.pts || [l.a, l.b]); if (e) { const n = namen.find(x => x.naam === e.naam); (n && n.sel || []).forEach(q => q.geometry && geoms.push(q.geometry)); } }
+    const geoms = trekObjs().map(o => o.geom), e = l.wie ? { naam: l.wie } : eigenaarBij(l.pts || [l.a, l.b]);
+    if (e && e.naam !== naamActief) { const n = namen.find(x => x.naam === e.naam); (n && n.sel || []).forEach(q => q.geometry && geoms.push(q.geometry)); }
     return geoms;
   }
   function perceelKant(l) {
@@ -4872,9 +4966,11 @@ function start() {
     let nw;
     if (l.pts) { const pts = bochtOpzij(l.pts, d); if (!pts) return null; nw = { a: pts[0], b: pts[pts.length - 1], pts }; }
     else { const [a, b] = Perceel.verschuifLijn(l.a, l.b, d); nw = { a, b }; }
-    const al = trek.lijnen.filter(x => x.veld === l.veld); let nm = naam, i = 2;
+    const al = trek.lijnen.filter(x => x.veld === l.veld && x.wie === l.wie); let nm = naam, i = 2;
     while (al.some(x => x.naam === nm)) nm = naam.slice(0, TRIM_LIJN - 4) + " (" + i++ + ")";
-    const uit = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), veld: l.veld, naam: nm, offset: { van: l.naam, m: Math.abs(d), kant: kant || "" } }, nw);
+    const uit = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), wie: l.wie, veld: l.veld, naam: nm, offset: { van: l.naam, m: Math.abs(d), kant: kant || "" } }, nw);
+    if (l.wieZelf) uit.wieZelf = true;
+    if (l.plek) uit.plek = l.plek;
     if (l.wegBij) uit.wegBij = l.wegBij; // zelfde punt, dus straks hetzelfde veld
     trek.lijnen.splice(trek.lijnen.indexOf(l) + 1, 0, uit);
     return uit;
@@ -5002,7 +5098,8 @@ function start() {
     if (!vbPunten.length) return "";
     if (vbPunten.length < 3) { const n = vbPunten.length; vbPunten = []; vbRecht = []; trekPaneel(); trekTeken(); return "Bocht niet opgeslagen: een bocht heeft minstens 3 punten (" + n + " getikt)."; }
     const glad = gladdeBocht(vbPunten, vbRecht), mid = glad[Math.floor(glad.length / 2)];
-    trekErbij(glad[0], glad[glad.length - 1], veldBij(mid), null, glad);
+    const e = naamActief && eigenaarBij(glad); // bocht in het perceel van een ander dan die op de kaart staat: veld en boer op ligging
+    trekErbij(glad[0], glad[glad.length - 1], naamActief && (!e || e.naam !== naamActief) ? null : veldBij(mid), null, glad);
     const l = trek.lijnen[trek.lijnen.length - 1]; l.knopen = vbPunten.map(p => [Math.round(p[0] * 1e8) / 1e8, Math.round(p[1] * 1e8) / 1e8]); if (vbRecht.some(Boolean)) l.recht = vbRecht.map(Boolean); vbPunten = []; vbRecht = []; bochtAlt = null;
     bewaarTrek(); trekPaneel(); trekTeken();
     return l.naam + " in " + l.veld + " opgeslagen: " + Math.round(padLengte(l.pts)).toLocaleString("nl-NL") + " m.";
@@ -5040,7 +5137,7 @@ function start() {
     if (trekModus === "bocht") { bochtTik(ll); return; }
     if (trekModus === "vrijbocht") { vbTik(ll); return; }
     if (trekModus === "foto") { fotoTik(ll); return; }
-    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aanklikken, zelf een lijn maken, richting van de foto, afstand meten" + (expBochten ? " of perceelgrens met bochten" : "") + ")."); return; }
+    if (!trekModus) { trekSay("Kies eerst wat je wilt doen (perceelgrens aanklikken, " + (expBochten ? "perceelgrens met bochten, " : "") + "zelf een lijn maken, richting van de foto of afstand meten)."); return; }
     const c = [ll.lng, ll.lat];
     if (trekModus === "kant") {
       // Zoals AB-kant kiezen bij Percelen: de dichtstbijzijnde rand (binnen 30 px), dan de rechte kant daar
@@ -5667,13 +5764,20 @@ function start() {
     trekSay(l.naam + " in " + l.veld + ": koers " + kTxt + " volgens de foto (zekerheid " + pct + (r.zeker < FOTO_VAAG ? ", vaag: kijk of hij goed ligt" : "") + ")." + lengteTxt + " De lijn gaat door je tik: tik op een rij om hem daarop te leggen." + los + " Klopt het niet? Pas aan met ✎, of tik ergens anders. De foto kan van een ander jaar zijn.", r.zeker < FOTO_VAAG || !o);
   }
   function trekMaak() {
-    const klant = trimbleTxt(trek.klant, TRIM_NAAM), bedrijf = trimbleTxt(trek.bedrijf, TRIM_NAAM), br = parse(trek.breedte) || 3;
-    let ingekort = [trek.klant, trek.bedrijf].filter(t => String(t || "").trim().length > TRIM_NAAM).length;
-    if (!klant || !bedrijf) { trekSay("Vul klant en bedrijf in.", true); return null; }
+    const br = parse(trek.breedte) || 3, groepen = new Map(); let ingekort = 0;
     if (!(br > 0 && br <= 99)) { trekSay("De werkbreedte klopt niet (hoogstens 99 m): pas de machine aan of zet hem uit.", true); return null; }
-    const per = new Map();
+    trekKoppen();
+    // Per boer een klant en bedrijf; typ je bij twee boeren dezelfde namen, dan komen ze bij elkaar
+    const van = new Map();
+    for (const wie of trekWies()) {
+      const kl = trekNaam(wie, "klant"), be = trekNaam(wie, "bedrijf"), klant = trimbleTxt(kl, TRIM_NAAM), bedrijf = trimbleTxt(be, TRIM_NAAM), k = klant + "/" + bedrijf;
+      ingekort += [kl, be].filter(t => t.trim().length > TRIM_NAAM).length;
+      if (!klant || !bedrijf) { trekSay("Vul klant en bedrijf in.", true); return null; }
+      if (!groepen.has(k)) groepen.set(k, { klant, bedrijf, per: new Map() });
+      van.set(wie, groepen.get(k));
+    }
     for (const l of trek.lijnen) {
-      const veld = trimbleTxt(l.veld, TRIM_NAAM);
+      const veld = trimbleTxt(l.veld, TRIM_NAAM), per = van.get(l.wie || "").per;
       if (String(l.veld || "").trim().length > TRIM_NAAM) ingekort++;
       if (String(l.naam || "").trim().length > TRIM_LIJN) ingekort++;
       if (!veld) { trekSay("Elke lijn heeft een veldnaam nodig.", true); return null; }
@@ -5683,12 +5787,15 @@ function start() {
       while (lijst.some(x => x.naam === naam)) naam = basis + " (" + n++ + ")";
       lijst.push({ naam, pts: l.pts || [l.a, l.b], breedte: br });
     }
-    if (!per.size) { trekSay("Nog geen lijnen in de lijst.", true); return null; }
-    const velden = [...per].map(([veld, lijnen]) => ({ veld, lijnen }));
-    const bestanden = trimbleBestanden(klant, bedrijf, velden);
-    return { bestanden, bedrijf, lijst: velden, veldNamen: velden.map(v => v.veld), blob: maakZip(bestanden), bestand: "trimble-" + klant.replace(/\s+/g, "-") + ".zip", klant, aantal: trek.lijnen.length, velden: velden.length, ingekort };
+    if (!groepen.size) { trekSay("Nog geen lijnen in de lijst.", true); return null; }
+    // velden: [{ klant, bedrijf, veld, lijnen }], van alle boeren achter elkaar
+    const velden = [...groepen.values()].flatMap(g => [...g.per].map(([veld, lijnen]) => ({ klant: g.klant, bedrijf: g.bedrijf, veld, lijnen })));
+    const bestanden = velden.flatMap(v => trimbleBestanden(v.klant, v.bedrijf, [v])), klanten = [...new Set(velden.map(v => v.klant))];
+    return { bestanden, lijst: velden, klanten, blob: maakZip(bestanden), bestand: "trimble-" + (klanten.length === 1 ? klanten[0].replace(/\s+/g, "-") : klanten.length + "-klanten") + ".zip", aantal: trek.lijnen.length, velden: velden.length, ingekort };
   }
-  const trekKlaarTxt = z => z.aantal + (z.aantal === 1 ? " lijn" : " lijnen") + " in " + z.velden + (z.velden === 1 ? " veld" : " velden") + "." + (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort (klant, bedrijf en veld max 30 tekens, lijn max 25)." : "") + " Op de pc: zip uitpakken en de map AgGPS op de USB-stick zetten (staat er al een AgGPS-map op: alleen de map Data/" + z.klant + " erbij). Op de FmX: Data Files → aan de USB-kant " + z.klant + " kiezen → Copy.";
+  const klantenTxt = (z, en) => z.klanten.length < 2 ? z.klanten[0] : z.klanten.length > 6 ? "de " + z.klanten.length + " klanten" : z.klanten.slice(0, -1).join(", ") + " " + en + " " + z.klanten[z.klanten.length - 1];
+  const aantalTxt = z => z.aantal + (z.aantal === 1 ? " lijn" : " lijnen") + " in " + z.velden + (z.velden === 1 ? " veld" : " velden") + (z.klanten.length > 1 ? " van " + z.klanten.length + " klanten" : "") + ".";
+  const trekKlaarTxt = z => aantalTxt(z) + (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort (klant, bedrijf en veld max 30 tekens, lijn max 25)." : "") + " Op de pc: zip uitpakken en de map AgGPS op de USB-stick zetten (staat er al een AgGPS-map op: alleen " + (z.klanten.length > 1 ? "de mappen van " + klantenTxt(z, "en") + " in Data" : "de map Data/" + z.klanten[0]) + " erbij). Op de FmX: Data Files → aan de USB-kant " + klantenTxt(z, "of") + " kiezen → Copy" + (z.klanten.length > 1 ? " (per klant)" : "") + ".";
   // ---------- Naar de Valtra (SmartTouch): ISOXML 4.2, TASKDATA/TASKDATA.XML ----------
   // Zelfde opbouw als de Valtra zelf schrijft: veld = PFD, per lijn GGP > GPN (C 1 = AB, 3 = bocht) > LSG A = 5 > PNT (A 6 = A, 7 = B,
   // 9 = ertussen). De Valtra zet de velden bij wat er al in staat (geprobeerd door andy, 24-12-2026). De nummers lopen met de klok mee, zodat
@@ -5703,25 +5810,30 @@ function start() {
     const ruimte = VALTRA_NAAM - veld.length - 1, k = klant.slice(0, Math.max(0, ruimte)).trim();
     return k.length < 3 && k !== klant || veld.toLowerCase().startsWith(klant.toLowerCase()) ? veld : k + " " + veld;
   };
-  function valtraXml(klant, velden) {
+  // Naam per veld; twee boeren waarvan de ingekorte naam gelijk uitvalt krijgen een nummer erachter
+  function valtraNamen(velden) {
+    const al = new Set();
+    return velden.map(v => { const basis = valtraVeld(v.klant, v.veld); let naam = basis, n = 2; while (al.has(naam)) { const st = " (" + n++ + ")"; naam = basis.slice(0, VALTRA_NAAM - st.length).trim() + st; } al.add(naam); return naam; });
+  }
+  function valtraXml(velden) {
     const q = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     let nr = Math.floor(Date.now() / 100) - 17000000000; const zelfde = (a, b) => a[0] === b[0] && a[1] === b[1];
-    const pfd = velden.map(v => {
+    const namenV = valtraNamen(velden), pfd = velden.map((v, i) => {
       const lijnen = v.lijnen.map(l => {
         const pts = l.pts.filter((c, i) => !i || !zelfde(c, l.pts[i - 1])), z = pts.length - 1; nr++;
         return `\t\t<GGP A="GGP-${nr}" B="${q(l.naam)}">\n\t\t\t<GPN A="GPN-${nr}" B="${q(l.naam)}" C="${z === 1 ? 1 : 3}">\n\t\t\t\t<LSG A="5">\n` +
           pts.map((c, i) => `\t\t\t\t\t<PNT A="${i === 0 ? 6 : i === z ? 7 : 9}" C="${c[1].toFixed(9)}" D="${c[0].toFixed(9)}"/>\n`).join("") + "\t\t\t\t</LSG>\n\t\t\t</GPN>\n\t\t</GGP>\n";
       }).join("");
-      return `\t<PFD A="PFD-${++nr}" C="${q(valtraVeld(klant, v.veld))}" D="0">\n${lijnen}\t</PFD>\n`;
+      return `\t<PFD A="PFD-${++nr}" C="${q(namenV[i])}" D="0">\n${lijnen}\t</PFD>\n`;
     }).join("");
     return '<?xml version="1.0" encoding="UTF-8"?>\n<ISO11783_TaskData VersionMajor="4" VersionMinor="2" ManagementSoftwareManufacturer="Perceelkaart" ManagementSoftwareVersion="1" DataTransferOrigin="1">\n' + pfd + "</ISO11783_TaskData>\n";
   }
   const VALTRA_IN = " Op de Valtra: Importeer → USB - Taakdata → aanvinken → Import. Je oude velden blijven staan. Zelfde lijnen nog een keer importeren kan ze dubbel geven.";
   function valtraMaak() {
     const z = trekMaak(); if (!z) return null;
-    const data = new TextEncoder().encode(valtraXml(z.klant, z.lijst));
+    const data = new TextEncoder().encode(valtraXml(z.lijst));
     return { data, blob: maakZip([{ naam: "TASKDATA/TASKDATA.XML", data }]), bestand: z.bestand.replace(/^trimble-/, "valtra-"),
-      tekst: z.aantal + (z.aantal === 1 ? " lijn" : " lijnen") + " in " + z.velden + (z.velden === 1 ? " veld" : " velden") + ". In de Valtra heet het: " + z.veldNamen.slice(0, 3).map(v => valtraVeld(z.klant, v)).join(", ") + (z.velden > 3 ? " enz." : "") + "." + (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort." : "") };
+      tekst: aantalTxt(z) + " In de Valtra heet het: " + valtraNamen(z.lijst).slice(0, 3).join(", ") + (z.velden > 3 ? " enz." : "") + "." + (z.ingekort ? " Let op: " + z.ingekort + (z.ingekort === 1 ? " naam is" : " namen zijn") + " ingekort." : "") };
   }
   const VALTRA_PC = " Op de pc: zip uitpakken en de map TASKDATA los op een lege USB-stick zetten.";
   const zipDown = (blob, naam) => {
@@ -5923,7 +6035,7 @@ function start() {
   $("trekValtra").addEventListener("click", () => { zetTrekModus(""); trekPaneel(); trekTeken(); $("trekValtraBestand").click(); });
   $("trekValtraBestand").addEventListener("change", async ev => {
     const files = [...ev.target.files]; ev.target.value = ""; if (!files.length) return;
-    trekSay("Bezig met inlezen…"); valtraDicht();
+    trekSay("Bezig met inlezen…"); $("trekValtra").textContent = "Bezig met inlezen…"; valtraDicht();
     const fout = [], los = []; let keuze = [], rar = false;
     for (const f of files) {
       try {
@@ -5936,22 +6048,28 @@ function start() {
         else los.push(valtraKml(await f.text(), f.name));
       } catch (e) { fout.push(f.name); }
     }
+    $("trekValtra").textContent = "Valtra inlezen";
     const oud = typeof DecompressionStream !== "function" ? " Deze browser is te oud om zips uit te pakken: werk hem bij, of kies de .kml uit de zip." : "";
     const mis = fout.length ? " Niet gelukt: " + fout.join(", ") + "." + (rar ? " Een .rar kan de app niet openen: pak hem eerst uit, of maak er een .zip van." : oud) : "";
     const heeft = v => v.lijnen.length || v.randen.length, leeg = keuze.filter(v => !heeft(v)).length; keuze = keuze.filter(heeft);
     if (keuze.length === 1) los.push(keuze.pop()); // één veld: niks te kiezen
-    if (los.length || !keuze.length) valtraErin(los, mis, fout.length > 0);
+    if (los.length || !keuze.length) { valtraErin(los, mis, fout.length > 0); window.scrollTo(0, 0); } // de knop staat onderaan, de melding en de kaart bovenaan
     if (keuze.length) {
       const n = keuze.reduce((t, v) => t + v.lijnen.length, 0), g = keuze.filter(v => v.randen.length).length;
       valtraKeuze(keuze, leeg);
       trekSay((los.length ? $("trekHint").textContent + " " : "") + keuze.length + " velden met samen " + n + " lijnen gevonden" + (g ? ", " + g + " met een buitenlijn" : "") + ". Vink hieronder aan welke je wilt." + (los.length ? "" : mis), fout.length > 0);
+      if (mis) $("valtraKop").textContent += "." + mis;
+      $("valtraKies").scrollIntoView({ block: "start" });
     }
   });
   // Velden [{ veld, lijnen, grenzen, anders }] in de lijst zetten, met een melding
   function valtraErin(lijst, mis, warn) {
     let dubbel = 0, grenzen = 0, anders = 0; const velden = new Set(), eerst = trek.lijnen.length;
     lijst.forEach(r => {
-      r.lijnen.forEach(l => { if (trekErbij(l.a, l.b, r.veld, l.naam, l.pts, true)) velden.add(r.veld); else dubbel++; });
+      // Een veld blijft heel: alle lijnen bij dezelfde boer, die van de eerste lijn (of buitenlijn) die in een bekend perceel ligt
+      const stukken = r.lijnen.map(lijnPunten).concat(r.randen || []); let boer = null;
+      for (const pt of stukken) if ((boer = eigenaarBij(pt))) break;
+      r.lijnen.forEach(l => { if (trekErbij(l.a, l.b, r.veld, l.naam, l.pts, { boer })) velden.add(r.veld); else dubbel++; });
       grenzen += r.grenzen; anders += r.anders;
     });
     const nieuw = trek.lijnen.slice(eerst), n = nieuw.length;
@@ -6014,7 +6132,7 @@ function start() {
     }
     return lijst.length + "." + (h1 >>> 0).toString(36) + "." + (h2 >>> 0).toString(36);
   }
-  const usbPad = (z, v) => [z.klant, z.bedrijf, v].join("/");
+  const usbPad = v => [v.klant, v.bedrijf, v.veld].join("/");
   let usbWacht = null;
   $("trekUsb").hidden = typeof window.showDirectoryPicker !== "function";
   async function usbMapIn(dir, delen, maak) { let d = dir; for (const p of delen) d = await d.getDirectoryHandle(p, { create: !!maak }); return d; }
@@ -6028,11 +6146,11 @@ function start() {
     }
     try {
       const zelf = store.get("kaartUsbZelf", {});
-      for (const v of z.veldNamen) { const k = usbPad(z, v); delete zelf[k]; zelf[k] = await usbAfdruk(await usbMapIn(dir, ["AgGPS", "Data", z.klant, z.bedrijf, v].slice(skip), false)); }
+      for (const v of z.lijst) { const k = usbPad(v); delete zelf[k]; zelf[k] = await usbAfdruk(await usbMapIn(dir, ["AgGPS", "Data", v.klant, v.bedrijf, v.veld].slice(skip), false)); }
       store.set("kaartUsbZelf", Object.fromEntries(Object.entries(zelf).slice(-500)));
     } catch (e) { /* niet onthouden: dan vraagt hij het de volgende keer */ }
-    const waar = ["AgGPS", "Data"].slice(skip).concat(z.klant).join("/");
-    trekSay("Op de USB-stick gezet (" + dir.name + "/" + waar + "): " + trekKlaarTxt(z).replace(/ Op de pc: .*?Op de FmX:/, " Stick veilig verwijderen. Op de FmX:"));
+    const waar = ["AgGPS", "Data"].slice(skip).concat(z.klanten.length === 1 ? z.klanten : []).join("/");
+    trekSay("Op de USB-stick gezet (" + dir.name + (waar ? "/" + waar : "") + "): " + trekKlaarTxt(z).replace(/ Op de pc: .*?Op de FmX:/, " Stick veilig verwijderen. Op de FmX:"));
   }
   $("trekUsb").addEventListener("click", async e => {
     const knop = e.currentTarget;
@@ -6043,10 +6161,10 @@ function start() {
       // Koos je de map AgGPS of Data op de stick, dan daarin verder
       const skip = dir.name === "AgGPS" ? 1 : dir.name === "Data" ? 2 : 0;
       const bestaand = [], zelf = store.get("kaartUsbZelf", {});
-      for (const v of z.veldNamen) { try { const d = await usbMapIn(dir, ["AgGPS", "Data", z.klant, z.bedrijf, v].slice(skip), false), af = zelf[usbPad(z, v)]; if (!af || await usbAfdruk(d) !== af) bestaand.push(v); } catch (er) { /* bestaat nog niet: goed */ } }
+      for (const v of z.lijst) { try { const d = await usbMapIn(dir, ["AgGPS", "Data", v.klant, v.bedrijf, v.veld].slice(skip), false), af = zelf[usbPad(v)]; if (!af || await usbAfdruk(d) !== af) bestaand.push(v); } catch (er) { /* bestaat nog niet: goed */ } }
       if (bestaand.length) {
         usbWacht = { dir, z, skip }; armed(knop, "Tik nog eens: overschrijven", USB_TIK);
-        trekSay("Op de stick staat al " + (bestaand.length === 1 ? "het veld " : bestaand.length + " velden: ") + bestaand.join(", ") + " (bij " + z.klant + " → " + z.bedrijf + "). Nog niet op de stick gezet: tik binnen 10 seconden nog eens om de lijnen daarvan te vervangen, of geef het veld een andere naam.", true);
+        trekSay("Op de stick staat al " + (bestaand.length === 1 ? "het veld " : bestaand.length + " velden: ") + (z.klanten.length > 1 ? bestaand.map(v => v.klant + " → " + v.veld).join(", ") : bestaand.map(v => v.veld).join(", ") + " (bij " + z.klanten[0] + " → " + bestaand[0].bedrijf + ")") + ". Nog niet op de stick gezet: tik binnen 10 seconden nog eens om de lijnen daarvan te vervangen, of geef het veld een andere naam.", true);
         return;
       }
       await usbSchrijf({ dir, z, skip });
@@ -6081,7 +6199,7 @@ function start() {
     zipDown(z.blob, z.bestand);
     trekSay("Bewaard als " + z.bestand + " in Downloads: " + trekKlaarTxt(z));
   });
-  ["klant", "bedrijf"].forEach(k => $("trek_" + k).addEventListener("input", e => { trek[k] = e.target.value; trek[k + "Zelf"] = !!e.target.value.trim(); trek.zelfVoor = naamActief || ""; bewaarTrek(); }));
+  ["klant", "bedrijf"].forEach(k => $("trek_" + k).addEventListener("input", e => { if (trekKop1 !== null) zetTrekNaam(trekKop1, k, e.target.value); }));
   const zetTrekModus = m => { const opgeslagen = trekModus === "vrijbocht" ? vbOpslaan() : ""; trekModus = !m || trekModus === m ? "" : m; trekA = null; fotoAlt = null; bochtStart = null; vbPunten = []; vbRecht = []; if (trekModus) trekEdit = null; $("map").classList.toggle("oever", !!trekModus); trekPaneel(); trekTeken(); if (trekModus) window.scrollTo(0, 0); if (opgeslagen) setTimeout(() => trekSay(opgeslagen + " " + $("trekHint").textContent), 0); };
   $("trekKant").addEventListener("click", () => { zetTrekModus("kant"); trekSay(trekModus ? "Tik bij een kant van een perceel: daar komt een lijn op. Nog eens tikken haalt hem weg." : "Klaar met perceelgrens."); });
   $("trekFoto").addEventListener("click", () => { fotoAB = null; zetTrekModus("foto"); if (trekModus) fotoHint(); else trekSay("Klaar met de foto."); });
@@ -6178,7 +6296,7 @@ function start() {
     if (trekModus === "ab" || trekModus === "vrijbocht") { const m = trekModus === "vrijbocht" ? vbOpslaan() : ""; zetTrekModus(""); trekSay(m || "Klaar met lijn maken."); return; }
     zetTrekModus(expBochten ? trekSoort : "ab"); tikHint();
   });
-  $("trekWis").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; trek.lijnen = []; trek.klantZelf = trek.bedrijfZelf = false; bewaarTrek(); trekPaneel(); trekTeken(); trekSay("Lijst leeg."); });
+  $("trekWis").addEventListener("click", e => { if (!armed(e.currentTarget, "Tik nog eens")) return; trek.lijnen = []; trek.klanten = {}; bewaarTrek(); trekPaneel(); trekTeken(); trekSay("Lijst leeg."); });
   // In AB-lijn meten: knop om de lijn in de lijst te zetten
   function trimbleBlok(uit) {
     if (!expert) return;

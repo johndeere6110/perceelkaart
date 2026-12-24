@@ -24,7 +24,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FOUT ") + m); 
     window.showDirectoryPicker = async () => window.__kies || root;
     if (sessionStorage.getItem("x")) return; sessionStorage.setItem("x", 1);
     localStorage.setItem("kaartNamen", JSON.stringify([{ naam: "Test Boer", ts: 1, opKaart: true }])); localStorage.setItem("kaartNaamActief", JSON.stringify("Test Boer"));
-    localStorage.setItem("kaartTrekLijnen", JSON.stringify([{ id: "a", veld: "perceel 1", naam: "AB 1", a: [5.1, 52.6], b: [5.101, 52.6] }, { id: "b", veld: "perceel 2", naam: "AB 1", a: [5.11, 52.6], b: [5.111, 52.6] }]));
+    localStorage.setItem("kaartTrekLijnen", JSON.stringify([{ id: "a", wie: "Test Boer", veld: "perceel 1", naam: "AB 1", a: [5.1, 52.6], b: [5.101, 52.6] }, { id: "b", wie: "Test Boer", veld: "perceel 2", naam: "AB 1", a: [5.11, 52.6], b: [5.111, 52.6] }]));
   });
   const p = await ctx.newPage(); p.on("pageerror", e => { console.log("PAGEERROR", e.message); fails++; });
   await p.goto("https://app/index.html"); await p.waitForTimeout(1200);

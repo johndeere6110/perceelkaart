@@ -57,6 +57,15 @@ const veld2 = kml("Proefveld Twee", lijn("sluit", 3, bocht));
   ok(voor === false && await inBeeld() === true && await p.evaluate(() => window.scrollY) === 0, "tik op de koers: die lijn komt in beeld");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#trekDown")]); const z = fs.readFileSync(await dl.path()).toString("latin1");
   ok(z.includes("/Proefveld Een/Swaths.shp") && z.includes("/Proefveld Twee/Swaths.shp") && z.includes("a plus"), "export naar de Trimble: de Valtra-velden zitten erin");
+  // Naar de Valtra: ISOXML 4 uit dezelfde lijst, en weer in te lezen met dezelfde punten
+  const [dlV] = await Promise.all([p.waitForEvent("download"), p.click("#trekNaarValtra")]), vz = fs.readFileSync(await dlV.path()), vt = vz.toString("utf8");
+  fs.mkdirSync(path.join(__dirname, "uit"), { recursive: true }); fs.writeFileSync(path.join(__dirname, "uit", "naar-valtra.zip"), vz);
+  const ids = [...vt.matchAll(/ A="((?:PFD|GGP|GPN)-\d+)"/g)].map(m => m[1]);
+  ok(/^valtra-.*\.zip$/.test(dlV.suggestedFilename()) && vt.includes("TASKDATA/TASKDATA.XML") && /VersionMajor="4"/.test(vt) && ids.length === 11 && new Set(ids).size === 11, "Naar de Valtra: zip met TASKDATA, elk veld en elke lijn een eigen nummer");
+  const voorV = await lijnen(); await p.evaluate(() => { document.getElementById("trekWis").click(); document.getElementById("trekWis").click(); }); ok((await lijnen()).length === 0, "lijst leeg");
+  await kies([["terug.zip", vz]]); await p.click("#valtraAlles"); await p.click("#valtraToe"); await p.click("#valtraStop");
+  const kort = x => x.map(y => [y.veld, y.naam, (y.pts || [y.a, y.b]).map(c => c.map(d => d.toFixed(8)))].join("|")).sort().join("\n");
+  ok(kort(await lijnen()) === kort(voorV), "heen en terug: zelfde velden, namen en punten (rechte lijnen en bocht)");
   // ISOXML (TASKDATA.XML): veel bewerkt oppervlak ertussen (ruim 3 MB, zodat het in stukjes binnenkomt), lijnen moeten er allemaal uit
   const pnt = (c, s) => `<PNT A="${s}" C="${c[1]}" D="${c[0]}" E="0"/>`, gpn = (n, soort, punten, extra = "") => `<GGP A="GGP-1" B="${n}"><GPN A="GPN-1" B="${n}" C="${soort}"${extra}><LSG A="5">${punten}</LSG></GPN></GGP>`;
   const vlak = (n, soort) => Array.from({ length: n }, (_, i) => `<PLN A="${soort}" B="v${"x".repeat(i % 97)}"><LSG A="1">${pnt([4.9 + i / 1e6, 52.6], 2).repeat(12)}</LSG></PLN>`).join("\n");

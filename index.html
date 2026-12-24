@@ -192,6 +192,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .abl.vrijp.vleugel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 62px; height: 3px; margin: -1.5px 0 0 -31px; background: #e8590c; box-shadow: 0 0 0 1px #fff; transform: rotate(var(--vh, 0deg)); z-index: -1; pointer-events: none; }
 .abl.vrijp.meet, .abl.vrijp.meet.vleugel::before { background: #c2255c; }
 .abl.vrijp.gekozen { background: #fff; color: #e8590c; border-color: #e8590c; box-shadow: 0 0 0 4px rgba(232, 89, 12, .45); }
+.meetmark { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 4px solid #c2255c; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; position: relative; }
+.meetmark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #c2255c; box-shadow: 0 0 0 1px #fff; }
 .abl.vrijp.meet.gekozen { background: #fff; color: #c2255c; border-color: #c2255c; box-shadow: 0 0 0 4px rgba(194, 37, 92, .45); }
 .hint { font-size: 15px; color: var(--muted); margin-top: 8px; min-height: 1.4em; }
 .hint.warn { color: var(--warn); font-weight: 600; }
@@ -524,7 +526,8 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
         <div id="valtraLijst"></div>
         <div class="knoppen"><button type="button" class="btn" id="valtraToe" disabled>In de lijst zetten</button><button type="button" class="btn" id="valtraAlles">Alles aanvinken</button><button type="button" class="btn" id="valtraStop">Sluiten</button></div>
       </div>
-      <div id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
+      <div id="meetBox" hidden><div id="meetUit" aria-live="polite"></div><div class="knoppen"><button type="button" class="btn" id="markZet">Marker op punt 2</button><button type="button" class="btn" id="meetWis">Meting wissen</button></div></div>
+      <div id="markBox" hidden><div class="meta" id="markUit" style="margin-top:8px"></div><div class="knoppen"><button type="button" class="btn" id="markLijn">AB-lijn tussen de markers</button><button type="button" class="btn" id="markWeg">Markers weg</button></div></div>
       <div class="knoppen keus" id="trekSoortBox" hidden><button type="button" class="btn" id="trekSoortRecht" aria-pressed="true">Recht (A en B)</button><button type="button" class="btn" id="trekSoortBocht" aria-pressed="false">Bocht (punten)</button></div>
       <div class="vrow" id="fotoSoortBox" hidden><label for="fotoSoort">Zoeken</label><select id="fotoSoort"><option value="recht">Rechte lijn</option><option value="zoek">Bocht</option></select><span></span></div>
       <div class="knoppen" id="trekVbBox" hidden><button type="button" class="btn" id="trekStuk" aria-pressed="false">Volgende stuk: bocht</button><button type="button" class="btn" id="trekVbKlaar">Bocht klaar</button><button type="button" class="btn" id="trekVbTerug">Laatste punt weg</button><button type="button" class="btn" id="trekVbWis">Opnieuw</button></div>
@@ -645,7 +648,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 256</div>
+  <div class="voet" id="voetVersie">versie 257</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -3151,7 +3154,7 @@ function start() {
     if (was === t) return;
     // Trekker: lijnen op de kaart; tikken op de kaart zet A en B (de gewone lagen blijven)
     if (t === "trek") { if (vrijModus) setVrij(false); if (abModus) setAB(false); if (oeverModus) setOever(false); if (koppelModus) setKoppel(false); trekLaag.addTo(map); trekPaneel(); trekTeken(); }
-    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); trekModus = ""; meetTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
+    if (was === "trek") { if (trekModus === "vrijbocht") { const m = vbOpslaan(); if (m) say(m + " Hij staat in het tabblad AB-lijnen."); } map.removeLayer(trekLaag); trekModus = ""; meetTeken(); markTeken(); trekA = null; bochtStart = null; vbPunten = []; trekEdit = null; $("map").classList.remove("oever"); }
     const eigen = x => x === "km" || x === "met";
     if (was === "km") map.removeLayer(kmLaag);
     if (was === "met") map.removeLayer(metLaag);
@@ -4304,7 +4307,7 @@ function start() {
   }
   const meetHint = () => trekSay(meetKies ? "Punt " + (meetKies === "a" ? 1 : 2) + " gekozen: tik op de kaart waar het moet komen."
     : !meet.a || !meet.b ? (meet.b ? "Zet nu punt 1." : meet.a ? "Tik nu het tweede punt." : "Meten: tik het eerste punt op de kaart, bijvoorbeeld op de kant.") + (matchMedia("(pointer: fine)").matches ? " Met de muis: linkerknop = punt 1, rechterknop = punt 2." : "")
-    : "Sleep de punten tot ze goed liggen, of tik op een punt en dan op de nieuwe plek. Zoom in voor precies werk.");
+    : "Sleep de punten tot ze goed liggen, of tik op een punt en dan op de nieuwe plek. Goed? Marker op punt 2 laat hem staan, voor een AB-lijn.");
   function meetTeken() {
     const aan = trekModus === "meet"; meetLijn.clearLayers();
     if (!aan) meetKies = null;
@@ -4321,6 +4324,7 @@ function start() {
       } else if (!meetM[k]._sleept) meetM[k].setLatLng([c[1], c[0]]);
       const el = meetM[k].getElement(), d = el && el.querySelector(".abl"); if (d) d.classList.toggle("gekozen", meetKies === k);
     });
+    markPaneel();
     $("meetBox").hidden = !(aan && (meet.a || meet.b)); if (!aan) return;
     const twee = meet.a && meet.b, k = twee ? Perceel.koers(meet.a, meet.b) : null;
     ["a", "b"].forEach(x => vleugel(meetM[x], k && k.afstand > 0 ? k.koers : null));
@@ -4346,8 +4350,49 @@ function start() {
     if (trekModus) meetHint(); else trekSay("Klaar met meten." + (meet.a && meet.b ? " Het was " + mDec(Perceel.koers(meet.a, meet.b).afstand) + ". Een lijn zo ver uit de kant: zet een lijn op de perceelgrens en tik ⇆ bij die lijn." : ""));
   });
   $("meetWis").addEventListener("click", () => { meet = { a: null, b: null }; meetKies = null; meetTeken(); meetHint(); });
+  // Markers (versie 257): punt 2 van een meting laten staan, op twee plekken; daartussen een AB-lijn.
+  // [{ c: plek, k: punt 1 van de meting (de kant) }], hoogstens 2, bewaard in kaartMeetMarkers tot de lijn er is of je ze weghaalt.
+  var meetMarks = store.get("kaartMeetMarkers", []), markLaag = L.layerGroup().addTo(map);
+  if (!Array.isArray(meetMarks)) meetMarks = [];
+  const markM = q => Perceel.koers(q.k, q.c).afstand.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " m";
+  const bewaarMark = () => store.set("kaartMeetMarkers", meetMarks);
+  function markPaneel() {
+    $("markBox").hidden = !meetMarks.length; $("markLijn").disabled = meetMarks.length < 2;
+    $("markUit").textContent = meetMarks.map((q, i) => "Marker " + (i + 1) + ": " + markM(q) + " uit de kant").join(" · ");
+    $("markZet").disabled = !(meet.a && meet.b) || meetMarks.length >= 2;
+  }
+  function markTeken() {
+    markLaag.clearLayers(); markPaneel(); if (tabNu !== "trek") return;
+    meetMarks.forEach((q, i) => {
+      const m = L.marker([q.c[1], q.c[0]], { draggable: trekModus === "meet", zIndexOffset: 900, icon: L.divIcon({ className: "", html: '<div class="meetmark"></div>', iconSize: [26, 26] }) });
+      m.bindTooltip(markM(q), { permanent: true, direction: "right", offset: [14, 0], className: "pnr meet" });
+      m.on("drag", () => { const p = m.getLatLng(); q.c = [p.lng, p.lat]; m.setTooltipContent(markM(q)); markPaneel(); });
+      m.on("dragend", bewaarMark);
+      // Bij Zelf lijn maken: tik op de marker = A, B of een punt van de bocht precies daar
+      m.on("click", () => { if (trekModus === "ab" || trekModus === "vrijbocht") trekTik(L.latLng(q.c[1], q.c[0])); else trekSay("Marker " + (i + 1) + ": " + markM(q) + " uit de kant." + (trekModus === "meet" ? " Je kunt hem slepen." : "")); });
+      markLaag.addLayer(m);
+    });
+  }
+  $("markZet").addEventListener("click", () => {
+    if (!meet.a || !meet.b || meetMarks.length >= 2) return;
+    const q = { c: meet.b.slice(), k: meet.a.slice() }; meetMarks.push(q); bewaarMark();
+    meet = { a: null, b: null }; meetKies = null; meetTeken(); markTeken();
+    trekSay(meetMarks.length < 2 ? "Marker 1 staat, " + markM(q) + " uit de kant. Meet nu op de tweede plek: tik weer eerst de kant." : "Marker 2 staat, " + markM(q) + " uit de kant. Tik nu op AB-lijn tussen de markers.");
+    window.scrollTo(0, 0);
+  });
+  $("markLijn").addEventListener("click", () => {
+    if (meetMarks.length < 2) return;
+    const [a, b] = meetMarks.map(q => q.c);
+    if (Perceel.koers(a, b).afstand < 5) { trekSay("De markers staan te dicht bij elkaar (minder dan 5 m).", true); return; }
+    const nieuw = trekErbij(a, b), l = trek.lijnen[trek.lijnen.length - 1];
+    if (nieuw) { meetMarks = []; bewaarMark(); bewaarTrek(); }
+    trekPaneel(); trekTeken();
+    trekSay(nieuw ? "Lijn erbij: " + l.veld + " · " + l.naam + ", van marker 1 (A) naar marker 2 (B). Verschuiven kan met ✎ bij de lijn." : "Deze lijn staat al in de lijst.");
+    window.scrollTo(0, 0);
+  });
+  $("markWeg").addEventListener("click", () => { meetMarks = []; bewaarMark(); markTeken(); trekSay("Markers weg."); });
   function trekTeken() {
-    meetTeken();
+    meetTeken(); markTeken();
     planLabels(); // na het tekenen: labels die over elkaar vallen opschuiven
     trekLaag.clearLayers(); trekPoly = {}; trekBand = {}; trekBandExtra = {};
     // Band: bij aanpassen (✎) of een bocht tikken alleen om die lijn, anders lopen de banden van de rest erdoorheen

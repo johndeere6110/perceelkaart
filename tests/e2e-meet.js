@@ -59,6 +59,35 @@ const Q = { key: "v", gewas: "Gras", jaar: 2026, ha: Perceel.oppervlakteHa(G), b
   await p.mouse.click(X, Y); await p.waitForTimeout(400); ok(rond(await getal(), 12), "linkermuisknop zet punt 1: 12 m");
   await p.mouse.click(X + px(7), Y); await p.waitForTimeout(400); ok(rond(await getal(), 5), "links dicht bij punt 2 verplaatst toch punt 1: 5 m");
   await p.mouse.click(X + px(2), Y, { button: "right" }); await p.waitForTimeout(400); ok(rond(await getal(), 5), "rechts verplaatst punt 2: 5 m aan de andere kant");
+  // Markers: op twee plekken meten, daartussen een AB-lijn
+  await p.click("#meetWis"); await p.waitForTimeout(200);
+  const lijnen = () => p.evaluate(() => JSON.parse(localStorage.getItem("kaartTrekLijnen") || "[]")), marks = () => p.evaluate(() => JSON.parse(localStorage.getItem("kaartMeetMarkers") || "[]"));
+  const klik = async (x, y, button = "left") => { await p.evaluate(() => window.scrollTo(0, 0)); await p.mouse.click(x, y, { button }); await p.waitForTimeout(400); };
+  const voor = (await lijnen()).length;
+  await klik(X, Y - px(30)); ok(await p.isDisabled("#markZet"), "marker kan pas met twee punten");
+  await klik(X + px(6), Y - px(30), "right"); await p.click("#markZet"); await p.waitForTimeout(200);
+  ok((await marks()).length === 1 && (await p.$$(".meetmark")).length === 1 && !(await p.$(".abl.meet")) && await p.isDisabled("#markLijn") && /Marker 1 staat, [56],\d m/.test(await hint()), "marker 1 blijft staan, meting leeg: " + await hint());
+  await klik(X, Y + px(25)); await klik(X + px(6), Y + px(25), "right");
+  await p.screenshot({ path: path.join(__dirname, "uit", "meet-marker.png") });
+  await p.click("#markZet"); await p.waitForTimeout(200);
+  ok((await marks()).length === 2 && await p.isEnabled("#markLijn") && /Marker 2 staat/.test(await hint()), "marker 2 staat");
+  await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.waitForTimeout(300);
+  ok((await p.$$(".meetmark")).length === 2 && await p.isEnabled("#markLijn"), "na herladen staan de markers er nog");
+  await p.click("#tabPerc"); ok(!(await p.$(".meetmark")), "ander tabblad: geen markers"); await p.click("#tabTrek"); await p.waitForTimeout(200);
+  // Slepen in de meetstand: afstand gaat mee
+  await p.click("#trekMeet"); await p.waitForTimeout(300);
+  const mb = await p.locator(".meetmark").first().boundingBox(); await p.mouse.move(mb.x + 13, mb.y + 13); await p.mouse.down(); await p.mouse.move(mb.x + 13 + px(4), mb.y + 13, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
+  ok(/Marker 1: (9,[5-9]|10,\d) m/.test(await p.textContent("#markUit")), "marker slepen: " + await p.textContent("#markUit"));
+  const mk = await marks(); await p.screenshot({ path: path.join(__dirname, "uit", "meet-markers.png") });
+  await p.click("#markLijn"); await p.waitForTimeout(300);
+  const na = await lijnen(), l = na[na.length - 1];
+  ok(na.length === voor + 1 && JSON.stringify([l.a, l.b]) === JSON.stringify(mk.map(q => q.c)), "AB-lijn precies van marker 1 naar marker 2");
+  ok(!(await marks()).length && !(await p.$(".meetmark")) && !(await p.isVisible("#markBox")), "markers weg na het maken van de lijn");
+  // Zelf lijn maken: tik op een marker = precies daar
+  await p.evaluate(m => localStorage.setItem("kaartMeetMarkers", JSON.stringify(m)), mk); await p.reload(); await p.waitForTimeout(1200); await p.click("#tabTrek"); await p.click("#trekTik"); await p.waitForTimeout(300);
+  await p.locator(".meetmark").nth(1).click(); await p.waitForTimeout(200); await klik(X + px(20), Y);
+  const z = (await lijnen()).pop(); ok(JSON.stringify(z.a) === JSON.stringify(mk[1].c), "Zelf lijn maken: tik op een marker zet A precies daar");
+  await p.click("#markWeg"); ok(!(await marks()).length && !(await p.$(".meetmark")), "Markers weg");
   await browser.close();
   console.log(fails ? fails + " FOUT" : "alles goed");
 })();

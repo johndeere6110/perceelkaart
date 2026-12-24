@@ -689,7 +689,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 269</div>
+  <div class="voet" id="voetVersie">versie 270</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4548,7 +4548,7 @@ function start() {
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
       (expBochten && n ? " <b>Perceelgrens met bochten</b>: tik een beginpunt en een eindpunt op de rand van een perceel; de bocht volgt de rand daartussen, de korte kant om." : "") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
-      " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart alleen het veld)." +
+      " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart 00 + veld)." +
       " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
@@ -5693,10 +5693,12 @@ function start() {
   const VALTRA_NAAM = 32; // langste naam in ISOXML
   // De Valtra kent alleen velden, geen klant of bedrijf (zijn eigen export heeft ze ook niet). Daarom staat de klant voor het veld
   // (andy, 24-12-2026): zo staan de velden van één klant bij elkaar. Het veld blijft altijd heel, de klant wordt zo nodig ingekort.
-  // Zonder bedrijf op de kaart (GEEN_KLANT), of als de klant er al voor staat: alleen het veld.
+  // Staat de klant er al voor: alleen het veld. Zonder bedrijf op de kaart (GEEN_KLANT): "00 " + veld, zoals het bestand dat op
+  // de trekker werkte ("00 Kerkbuurt 35"); past dat niet, dan "0 ", zodat het huisnummer heel blijft.
   const valtraVeld = (klant, veld) => {
+    if (klant === GEEN_KLANT) return /^0/.test(veld) ? veld : (veld.length + 3 > VALTRA_NAAM ? "0 " : "00 ") + veld;
     const ruimte = VALTRA_NAAM - veld.length - 1, k = klant.slice(0, Math.max(0, ruimte)).trim();
-    return klant === GEEN_KLANT || k.length < 3 && k !== klant || veld.toLowerCase().startsWith(klant.toLowerCase()) ? veld : k + " " + veld;
+    return k.length < 3 && k !== klant || veld.toLowerCase().startsWith(klant.toLowerCase()) ? veld : k + " " + veld;
   };
   function valtraXml(klant, velden) {
     const q = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

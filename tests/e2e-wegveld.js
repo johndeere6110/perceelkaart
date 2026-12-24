@@ -39,9 +39,9 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
   ok(await p.inputValue("#trek_klant") === "0div locaties percelenkaart" && await p.inputValue("#trek_bedrijf") === "div locaties", "klant 0div locaties percelenkaart, bedrijf div locaties");
   let l = await lijnen();
   ok(l[0] === "mijn veld/AB 1", "bestaande lijn blijft: " + l[0]);
-  // Naar de Valtra: die kent geen klant of bedrijf, zonder bedrijf op de kaart alleen het veld
+  // Naar de Valtra: die kent geen klant of bedrijf, zonder bedrijf op de kaart 00 ervoor
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#valtraDown")]), xml = require("fs").readFileSync(await dl.path(), "latin1");
-  ok(xml.includes('C="Verzonnendorp Dijkweg 12a"') && /In de Valtra heet het: mijn veld, Verzonnendorp Dijkweg 12a\./.test(await p.textContent("#trekHint")), "Valtra: veld heet Verzonnendorp Dijkweg 12a");
+  ok(xml.includes('C="00 Verzonnendorp Dijkweg 12a"') && /In de Valtra heet het: 00 mijn veld, 00 Verzonnendorp Dijkweg 12a\./.test(await p.textContent("#trekHint")), "Valtra: veld heet 00 Verzonnendorp Dijkweg 12a");
   // Met een klant: klant ervoor, ingekort tot het past (32 tekens), het veld blijft heel; staat de klant er al voor, dan niet dubbel
   const metKlant = async k => { await p.fill("#trek_klant", k); const [d] = await Promise.all([p.waitForEvent("download"), p.click("#valtraDown")]); return [...require("fs").readFileSync(await d.path(), "latin1").matchAll(/<PFD [^>]*C="([^"]*)"/g)].map(m => m[1]); };
   const n1 = await metKlant("Maatschap Verzonnen Boer"), n2 = await metKlant("Mijn");

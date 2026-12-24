@@ -197,6 +197,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #trekUitBox .lbl2 { margin-top: 12px; }
 #valtraInBox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #valtraInBox .lbl2 { margin-top: 0; }
+#valtraInBox:not(:has(> :not([hidden]))) { display: none; } /* alles erin verborgen: ook geen streepje */
 #trekUitBox .trekwis { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #trekLijst .naarlijn { flex: 1; min-width: 0; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -597,8 +598,11 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       </div>
       <!-- Weinig gebruikt, daarom onderaan bij het exporteren; buiten trekUitBox, want inlezen moet ook met een lege lijst -->
       <div id="valtraInBox">
-        <div class="lbl2">Lijnen uit de Valtra halen</div>
-        <div class="knoppen"><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
+        <!-- Op verzoek van andy uit beeld (versie 276): hij maakt de lijnen in de app. De code en de tests blijven; hidden weg = terug -->
+        <div id="valtraInKnop" hidden>
+          <div class="lbl2">Lijnen uit de Valtra halen</div>
+          <div class="knoppen"><button type="button" class="btn" id="trekValtra">Valtra inlezen</button></div>
+        </div>
         <div class="machbox" id="valtraKies" hidden>
           <div class="lbl2" id="valtraKop"></div>
           <div class="namenzoek"><input type="search" id="valtraZoek" placeholder="Zoek veld" autocomplete="off" aria-label="Zoek veld"><span class="meta" id="valtraTel"></span></div>
@@ -705,7 +709,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 275</div>
+  <div class="voet" id="voetVersie">versie 276</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4623,7 +4627,7 @@ function start() {
       (expBochten ? "<b>Zelf lijn maken</b>: kies Recht (tik A en B) of Bocht (tik punten waar hij langs moet; de app maakt er een vloeiende lijn van; met Volgende stuk: recht zit er een recht stuk in, en de bocht gaat daarna in dezelfde richting verder)." : "<b>Zelf lijn maken</b>: tik A en B op de kaart.") +
       " <b>Richting van de foto</b>: tik op de luchtfoto op een rij (folie, bomen, zaairijen, sporen); de app zoekt de richting van de rijen rond je tik en legt er een lijn met die koers door, tot de rand van het perceel. Buiten een perceel (stelconplaten, goot): tik op de naad of rand (goed inzoomen); de app volgt die lijn naar beide kanten zolang hij te zien is en legt de AB-lijn erop. Lopen er meer lijnen onder je tik, dan wisselt Andere lijn ertussen." + (expBochten ? " Loopt de rand, sloot of rij krom, kies dan in het lijstje Zoeken <b>Bocht</b> (werkt ook binnen een perceel) en tik het beginpunt en het eindpunt precies op de rand. De app volgt de rand ertussen. Lukt dat niet, gebruik dan Zelf lijn maken." : "") +
       " <b>Onderaan</b> kies je de trekker: Trimble (FmX en GFX) of Valtra met SmartTouch (scherm in de leuning). Dezelfde lijnen, maar elk een eigen bestand. De Valtra kent geen klant en bedrijf: daar heet het veld klant + veld (zonder bedrijf op de kaart 00 + veld)." +
-      " <b>Valtra inlezen</b>: kies de Field_….zip-bestanden (of de .kml) van de Valtra, of de zip met TASKDATA (ISOXML) en vink daarin de velden aan; de lijnen komen in de lijst, met het Valtra-veld als veldnaam, en gaan mee in de export naar de Trimble. Reed je om het perceel heen, dan komt die buitenlijn als roze stippellijn met naam en hectares op de kaart (alleen om te zien, hij gaat niet mee in de export). Tik op de koers onder een lijn om hem op de kaart te zien." +
+      " Tik op de koers onder een lijn om hem op de kaart te zien." +
       " Met <b>✎</b> bij een lijn pas je hem later nog aan: sleep de punten." +
       " <b>Werkbreedte</b>: tik op je machine, nog eens tikken zet hem uit (dan telt 3 m). Geldt ook voor de export. Met <b>✎ Knoppen aanpassen</b> zet je er je eigen machines en breedtes in. Met <b>Band op de kaart</b> staat de machine als blauwe band om elke lijn, met hoe ver de rand van de kant blijft (rood = over de kant). Met het blauwe knopje bij een lijn zet je de band alleen bij die lijn aan of uit." +
       " <b>Meer boeren</b>: maak eerst de lijnen bij de ene boer en dan bij de volgende. Elke lijn hoort bij de boer van het perceel waar hij in ligt (buiten een perceel: bij niemand, dus " + GEEN_KLANT + "), met een eigen kopje in de lijst, en alles gaat samen in één bestand. Staat een lijn bij de verkeerde boer, tik dan op ✎ en kies bij Hoort bij de goede." +

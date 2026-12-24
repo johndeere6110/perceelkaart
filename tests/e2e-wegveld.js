@@ -39,6 +39,9 @@ const P = (key, x) => { const geometry = { type: "Polygon", coordinates: [[ll(x,
   ok(await p.inputValue("#trek_klant") === "0div locaties percelenkaart" && await p.inputValue("#trek_bedrijf") === "div locaties", "klant 0div locaties percelenkaart, bedrijf div locaties");
   let l = await lijnen();
   ok(l[0] === "mijn veld/AB 1", "bestaande lijn blijft: " + l[0]);
+  // Naar de Valtra: die kent geen klant of bedrijf, dus 00 voor het veld (bovenaan in de lijst)
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#valtraDown")]), xml = require("fs").readFileSync(await dl.path(), "latin1");
+  ok(xml.includes('C="00 Verzonnendorp Dijkweg 12a"') && /In de Valtra heet het: 00 mijn veld, 00 Verzonnendorp Dijkweg 12a\./.test(await p.textContent("#trekHint")), "Valtra: veld heet 00 Verzonnendorp Dijkweg 12a");
   ok(l[1] === "Verzonnendorp Dijkweg 12a/AB 1" && vragen.join() === "weg,adres", "veld = plaats en weg: " + l[1]);
   await erbij(60, 20, 180); l = await lijnen();
   ok(l[2] === "Verzonnendorp Dijkweg 12a/AB 2", "tweede lijn in hetzelfde veld: " + l[2]);

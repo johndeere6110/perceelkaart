@@ -179,6 +179,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #valtraLijst input { flex: none; width: 22px; height: 22px; }
 #valtraLijst span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #valtraLijst .meta { flex: none; margin: 0; }
+#trekUitBox .lbl2 { margin-top: 12px; }
+#trekUitBox .trekwis { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #trekLijst .naarlijn { flex: 1; min-width: 0; background: none; border: 0; padding: 6px 0; margin: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .knel { position: absolute; transform: translate(-50%, -150%); background: #e03131; color: #fff; font: 600 12px "Barlow", system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 #trekLijst .knelknop { grid-column: 1 / -1; justify-self: start; margin-top: 6px; min-height: 36px; font-size: 14px; padding: 0 12px; border-color: #e03131; }
@@ -568,8 +570,11 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
       <button type="button" class="btn" id="trekMeer" hidden></button>
       <div id="trekUitBox" hidden>
         <div class="meta" id="trekTel"></div>
-        <div class="knoppen"><button type="button" class="btn" id="trekDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="trekDown">Downloaden</button><button type="button" class="btn" id="trekUsb" hidden>Op de USB-stick zetten</button><button type="button" class="btn" id="trekNaarValtra">Naar de Valtra</button></div>
-        <div class="knoppen"><button type="button" class="btn klein" id="trekWis">Lijst wissen</button></div>
+        <div class="lbl2">Voor Trimble (FmX en kleine GFX)</div>
+        <div class="knoppen"><button type="button" class="btn" id="trekDeel">Delen (WhatsApp, mail)</button><button type="button" class="btn" id="trekDown">Downloaden</button><button type="button" class="btn" id="trekUsb" hidden>Op de USB-stick zetten</button></div>
+        <div class="lbl2">Voor Valtra (scherm in de leuning)</div>
+        <div class="knoppen"><button type="button" class="btn" id="trekNaarValtra">Naar de Valtra</button></div>
+        <div class="knoppen trekwis"><button type="button" class="btn klein" id="trekWis">Lijst wissen</button></div>
       </div>
     </div>
   </div>
@@ -669,7 +674,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 263</div>
+  <div class="voet" id="voetVersie">versie 264</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>

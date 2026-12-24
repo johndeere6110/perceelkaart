@@ -28,7 +28,7 @@ Grote gegevens staan in IndexedDB (database "perceelkaart", store "kv", zelfde s
 
 ## Back-up
 
-Back-up (Instellingen): bestand perceelkaart-backup-<datum>.json = {app: "perceelkaart", soort: "back-up", v: 1, gemaakt, sleutels: {sleutel: letterlijke opgeslagen tekst}} met alle kaart*-sleutels en de grote gegevens, zonder perceelcache, kaartOpslag, kaartGroepUitnodiging en kaartBackupTs (laatste back-up). Android: download, iPhone: delen (Bewaar in Bestanden). Terugzetten: eerst de huidige stand als reserve:voorTerugzetten:<tijd> in de database, dan vervangen, Opslag.bevries() en herstarten. Nieuwe kaart*-sleutels gaan vanzelf mee.
+Back-up (Instellingen): bestand perceelkaart-backup-<datum>.json = {app: "perceelkaart", soort: "back-up", v: 1, gemaakt, sleutels: {sleutel: letterlijke opgeslagen tekst}} met alle kaart*-sleutels en de grote gegevens (ook kaartValtraGrens, sinds versie 272; staat die niet in de back-up, dan blijven bij terugzetten de huidige buitenlijnen staan), zonder perceelcache, kaartOpslag, kaartGroepUitnodiging en kaartBackupTs (laatste back-up). Android: download, iPhone: delen (Bewaar in Bestanden). Terugzetten: eerst de huidige stand als reserve:voorTerugzetten:<tijd> in de database, dan vervangen, Opslag.bevries() en herstarten. Nieuwe kaart*-sleutels gaan vanzelf mee.
 
 ## Water op de kaart
 

@@ -127,13 +127,14 @@ const houdOver = async (p, aantal) => { await p.evaluate(async n => { Opslag.set
     kaartMetingen: [{ id: "m1", naam: "Hoekje", ts: 3, vlakken: [[ll(0, 0), ll(50, 0), ll(50, 50)]], m2: 1250, zaad: { mengsel: "Gras", manier: "nieuw", waarde: 40 } }],
     kaartTrekLijnen: [{ id: "t1", veld: "perceel 1", naam: "AB 1", a: ll(0, 10), b: ll(100, 10) }],
     kaartTankL: "1200", kaartGroepUitnodiging: { code: "nietmee", ts: 1 } } });
+  await A.p.evaluate(() => Opslag.setItem("kaartValtraGrens", JSON.stringify([{ veld: "Proefveld", randen: [[[5.2, 52.6], [5.201, 52.6], [5.201, 52.601]]] }])));
   await A.p.click("#bInst");
   const [dl] = await Promise.all([A.p.waitForEvent("download"), A.p.click("#bBackup")]);
   const buPad = path.join(__dirname, "uit", "veilig-backup.json"); await dl.saveAs(buPad);
   const bu = JSON.parse(fs.readFileSync(buPad, "utf8"));
   ok(bu.app === "perceelkaart" && bu.soort === "back-up" && /^perceelkaart-backup-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), "back-up gemaakt: " + dl.suggestedFilename());
   const ks = Object.keys(bu.sleutels);
-  ok(["kaartNamen", "kaartMetingen", "kaartTrekLijnen", "kaartTankL"].every(k => ks.includes(k)), "erin: bedrijven, metingen, AB-lijnen, instellingen");
+  ok(["kaartNamen", "kaartMetingen", "kaartTrekLijnen", "kaartTankL", "kaartValtraGrens"].every(k => ks.includes(k)), "erin: bedrijven, metingen, AB-lijnen, instellingen, buitenlijnen");
   ok(!ks.some(k => ["kaartOpslag", "kaartBackupTs", "kaartGroepUitnodiging", "perceelCache", "perceelCacheRef"].includes(k)), "niet erin: kaartOpslag, kaartBackupTs, uitnodiging, perceelcache");
   const standA = await A.p.evaluate(k => Object.fromEntries(k.map(x => [x, Opslag.getItem(x)])), ks);
   ok(ks.every(k => bu.sleutels[k] === standA[k]), "back-up = letterlijk wat er in de opslag staat");
@@ -141,7 +142,7 @@ const houdOver = async (p, aantal) => { await p.evaluate(async n => { Opslag.set
   const B = await telefoon(browser, { ls: { kaartNamen: bedrijven("Ander", 2), kaartAlleenHier: "x" } });
   const voorB = await B.p.evaluate(() => Opslag.getItem("kaartNamen"));
   await B.p.click("#bInst"); await B.p.setInputFiles("#backupBestand", buPad); await B.p.waitForTimeout(300);
-  ok(/1 bedrijven, 1 metingen/.test(await B.p.textContent("#backupWat")), "eerst laten zien wat erin staat: " + (await B.p.textContent("#backupWat")).slice(0, 60));
+  ok(/1 bedrijven, 1 metingen, 1 buitenlijnen uit de Valtra/.test(await B.p.textContent("#backupWat")), "eerst laten zien wat erin staat: " + (await B.p.textContent("#backupWat")).slice(0, 60));
   await B.p.click("#bBackupJa"); await B.p.waitForTimeout(200);
   ok(await B.p.evaluate(() => Opslag.getItem("kaartNamen")) === voorB, "één tik: nog niks vervangen (armed)");
   await Promise.all([B.p.waitForNavigation(), B.p.click("#bBackupJa")]); await B.p.waitForTimeout(3500);
@@ -159,5 +160,10 @@ const houdOver = async (p, aantal) => { await p.evaluate(async n => { Opslag.set
   const bu2 = JSON.parse(fs.readFileSync(await dl2.path(), "utf8"));
   const verschil = [...new Set([...ks, ...Object.keys(bu2.sleutels)])].filter(k => bu.sleutels[k] !== bu2.sleutels[k]);
   ok(!verschil.length, "rondje A → B → back-up: precies hetzelfde" + (verschil.length ? " (anders: " + verschil.join(", ") + ")" : ""));
+  // Oude back-up (van vóór de buitenlijnen) terugzetten: de buitenlijnen die er nu staan blijven
+  const oudB = JSON.parse(fs.readFileSync(buPad, "utf8")); delete oudB.sleutels.kaartValtraGrens; const oudPad = path.join(__dirname, "uit", "veilig-backup-oud.json"); fs.writeFileSync(oudPad, JSON.stringify(oudB));
+  await B.p.setInputFiles("#backupBestand", oudPad); await B.p.waitForTimeout(300); await B.p.click("#bBackupJa"); await B.p.waitForTimeout(200);
+  await Promise.all([B.p.waitForNavigation(), B.p.click("#bBackupJa")]); await B.p.waitForTimeout(2500);
+  ok(await B.p.evaluate(() => Opslag.getItem("kaartValtraGrens")) === bu.sleutels.kaartValtraGrens, "oude back-up zonder buitenlijnen: de huidige blijven staan");
   await browser.close(); console.log(fails ? fails + " FOUT" : "alles goed");
 })();

@@ -691,7 +691,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 271</div>
+  <div class="voet" id="voetVersie">versie 272</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -3810,7 +3810,7 @@ function start() {
   // Niet: de perceelcache (haalt hij zo weer op), het merkteken van de opslag en wanneer de laatste back-up was.
   const BU_NIET = ["kaartOpslag", "kaartBackupTs", "kaartGroepUitnodiging"];
   function backupSleutels() {
-    const ks = new Set(["kaartNamen", "kaartTestSelectie", "kaartKavels"]);
+    const ks = new Set(["kaartNamen", "kaartTestSelectie", "kaartKavels", "kaartValtraGrens"]);
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^kaart/.test(k)) ks.add(k); } } catch (e) {}
     BU_NIET.forEach(k => ks.delete(k));
     return [...ks].filter(k => Opslag.getItem(k) !== null);
@@ -3863,7 +3863,7 @@ function start() {
     const tel = k => { try { const v = JSON.parse(b.sleutels[k] || "[]"); return Array.isArray(v) ? v.length : 0; } catch (er) { return 0; } };
     const wanneer = new Date(b.gemaakt).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     let groepNaam = ""; try { const g = JSON.parse(b.sleutels.kaartGroep || "null"); if (g && g.aan && g.naam) groepNaam = String(g.naam); } catch (er) {}
-    $("backupWat").textContent = "Back-up van " + wanneer + ": " + tel("kaartNamen") + " bedrijven, " + tel("kaartMetingen") + " metingen" + (groepNaam ? ", groep (als " + groepNaam + ")" : "") +
+    $("backupWat").textContent = "Back-up van " + wanneer + ": " + tel("kaartNamen") + " bedrijven, " + tel("kaartMetingen") + " metingen" + (tel("kaartValtraGrens") ? ", " + tel("kaartValtraGrens") + " buitenlijnen uit de Valtra" : "") + (groepNaam ? ", groep (als " + groepNaam + ")" : "") +
       ". Terugzetten vervangt alles wat nu in de Perceelkaart staat. Zit je in de groep, dan haalt hij daarna ook wat de anderen sindsdien veranderden.";
     $("backupKeus").hidden = false; backupKlaar = b;
   });
@@ -3880,7 +3880,8 @@ function start() {
       if (Object.keys(nu).length) await Opslag.bewaarReserve("voorTerugzetten", JSON.stringify(nu));
       // Dan de back-up erin, daarna wat er niet in de back-up stond weg
       Object.entries(sl).forEach(([k, v]) => { if (BU_NIET.indexOf(k) < 0) Opslag.setItem(k, v); });
-      Object.keys(nu).forEach(k => { if (!(k in sl)) Opslag.removeItem(k); });
+      // (de buitenlijnen blijven staan: back-ups van vóór versie 272 hebben die nog niet)
+      Object.keys(nu).forEach(k => { if (!(k in sl) && k !== "kaartValtraGrens") Opslag.removeItem(k); });
       await Opslag.bewaard(); Opslag.bevries(); clearTimeout(groepTimer);
       hint.textContent = "Teruggezet. De app start opnieuw…"; hint.className = "hint";
       setTimeout(() => { location.href = location.pathname; }, 400);

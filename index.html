@@ -701,7 +701,7 @@ a.btn.klein { min-height: 44px; font-size: 15px; margin-top: 6px; width: auto; p
     <a class="btn" id="locHulpOpen" href="#" hidden>Open locatie-instellingen</a>
     <div class="row"><button type="button" class="btn" id="locHulpOpnieuw">Opnieuw proberen</button><button type="button" class="btn" id="locHulpDicht">Sluiten</button></div>
   </div>
-  <div class="voet" id="voetVersie">versie 278</div>
+  <div class="voet" id="voetVersie">versie 279</div>
 </div>
 <!-- Testversie (Cloudflare Pages, *.pages.dev): eigen adres = eigen opslag, los van de echte app. Zie CLAUDE.md, Testversie. -->
 <div id="testLint" hidden style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;pointer-events:none;background:#c0392b;color:#fff;font:600 11px/1.6 sans-serif;padding:0 10px;border-radius:0 0 6px 6px;letter-spacing:.05em">TESTVERSIE</div>
@@ -4249,7 +4249,7 @@ function start() {
     trek.lijnen.push(l); if (!vast) trekNieuw.add(l.id);
     return true;
   }
-  // ---------- Percelen aantikken in het tabblad AB-lijnen (versie 278) ----------
+  // ---------- Percelen aantikken in het tabblad AB-lijnen (versie 279) ----------
   // Eigen keuze (kaartTrekPercelen), los van de percelen in het tabblad Percelen en van de bedrijven: alleen om lijnen langs te leggen.
   // [{ key, gewas, ha, geometry, nr, wie, veld }]; wie/veld = de boer onder wie het bewaard staat ("" = niemand bekend).
   let trekPerc = store.get("kaartTrekPercelen", []), percNr = 0, percNu = null; // percNu: key van het laatst aangetikte perceel (tot je het tabblad verlaat)

@@ -41,6 +41,9 @@ a = g.get({ code: "Test1", apparaat: "app-nieuw", naam: "Nieuwe" });
 ok(a.ok && a.alleenKijken && a.rijen.length === 2, "kijken: ophalen mag (alleenKijken)");
 p = g.post({ code: "Test1", apparaat: "app-nieuw", naam: "Nieuwe", rijen: [{ id: "naam:x", soort: "naam", data: {} }] });
 ok(!p.ok && p.fout === "kijken" && !g.sheets.data.rows.some(r => r[0] === "naam:x"), "kijken: schrijven geweigerd");
+// Apparaat-id's van anderen gaan nooit mee (anders kan een geblokkeerde telefoon zich voordoen als een ander)
+[["kijken", a], ["toegestaan", g.get({ code: "Test1", apparaat: "app-piet", naam: "Piet" })], ["zonder id geweigerd", g.get({ code: "Test1" })]].forEach(([wie, x]) =>
+  ok(!/app-|"apparaat"/.test(JSON.stringify(x)), "geen apparaat-id's in het antwoord (" + wie + ")"));
 // Toestaan
 b = g.post({ beheer: "beheer-geheim-1", actie: "zet", apparaat: "app-nieuw", status: "toegestaan" });
 ok(b.ok && b.apparaten.find(x => x.apparaat === "app-nieuw").status === "toegestaan", "beheer: toegestaan");

@@ -153,7 +153,8 @@ function doGet(e) {
   for (let i = 1; i < v.length; i++) {
     const r = v[i];
     if (!r[0] || String(r[6]).trim()) continue;
-    rijen.push({ id: String(r[0]), soort: String(r[1]), van: String(r[3]), apparaat: String(r[4]),
+    // Nooit het apparaat-id (r[4]) meesturen: daarmee kan een geblokkeerde telefoon zich voordoen als een ander
+    rijen.push({ id: String(r[0]), soort: String(r[1]), van: String(r[3]),
       bijgewerkt: r[5] instanceof Date ? r[5].getTime() : 0, data: String(r[7]) });
   }
   const uit = { ok: true, rijen: rijen };

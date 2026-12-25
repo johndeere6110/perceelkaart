@@ -40,6 +40,8 @@ Binnen het scriptslot (`LockService.getScriptLock()`):
    - `wacht` en scripteigenschap `NIEUW` = `kijken` → lezen mag (zet `alleenKijken: true` in het antwoord),
      schrijven niet: `{ok: false, fout: "kijken"}`;
    - `wacht` (anders) → `{ok: false, fout: "wacht"}` en **geen gegevens**.
+5. Stuur in het antwoord aan de app **nooit apparaat-id's** mee (ook niet per regel): met het id van een ander komt een
+   geblokkeerde telefoon er weer in. Alleen de beheer-API geeft ze terug.
 
 ### Melden (nieuwe telefoon)
 Tekst: `<naam> (<toestel>): wacht op jouw goedkeuring.`, of `…: mag alleen kijken tot jij hem toestaat.` (NIEUW = kijken),
